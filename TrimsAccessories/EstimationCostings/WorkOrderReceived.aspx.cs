@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 ﻿using Nexa_ERP.Connection;
 using System;
 using System.Collections.Generic;
@@ -1259,3 +1260,6 @@ namespace Nexa_ERP.TrimsAccessories.EstimationCostings
         }
     }
 }
+=======
+﻿
+>>>>>>> Stashed changes
