@@ -1,9 +1,9 @@
-﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="ModelSetup.aspx.cs" Inherits="Nexa_ERP.TrimsAccessories.MsterSetup.ModelSetup" %>
+﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="BrandModelSetup.aspx.cs" Inherits="Nexa_ERP.TrimsAccessories.MsterSetup.ModelSetup" %>
 
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head runat="server">
-    <title>Model Setup</title>
+    <title>Brand/Model Setup</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
     <style>
         body { 
@@ -23,22 +23,27 @@
             <div class="card shadow-sm">
                 <!-- হেডার (আপনার Item Name Setup এর স্টাইল অনুযায়ী) -->
                 <div class="card-header card-header-custom py-2">
-                    <h5 class="mb-0">Model Setup</h5>
+                    <h5 class="mb-0">Brand/Model Setup</h5>
                 </div>
                 <div class="card-body">
                     <div class="row">
                         <!-- বাম সাইড: ইনপুট ফর্ম -->
                         <div class="col-md-5 border-end pe-md-4">
-                            <h6 class="text-primary fw-bold mb-3">Add / Update Model</h6>
+                            <h6 class="text-primary fw-bold mb-3">Add / Update Brand/Model</h6>
                             
                             <div class="mb-3">
-                                <label class="form-label fw-bold">Model ID</label>
-                                <asp:TextBox ID="txtModelID" runat="server" CssClass="form-control" placeholder="Model ID Auto Generated" ReadOnly="true"></asp:TextBox>
+                                <label class="form-label fw-bold">Brand/Model ID</label>
+                                <asp:TextBox ID="txtBrandModelID" runat="server" CssClass="form-control" placeholder="ID Auto Generated" ReadOnly="true"></asp:TextBox>
                             </div>
                             
                             <div class="mb-3">
+                                <label class="form-label fw-bold">Brand Name</label>
+                                <asp:TextBox ID="txtBrandName" runat="server" CssClass="form-control" placeholder="Enter Brand Name" MaxLength="100"></asp:TextBox>
+                            </div>
+
+                            <div class="mb-3">
                                 <label class="form-label fw-bold">Model Name</label>
-                                <asp:TextBox ID="txtModelName" runat="server" CssClass="form-control" placeholder="Enter Model Name"></asp:TextBox>
+                                <asp:TextBox ID="txtModelName" runat="server" CssClass="form-control" placeholder="Enter Model Name" MaxLength="100"></asp:TextBox>
                             </div>
 
                             <div class="mb-3">
@@ -57,21 +62,25 @@
 
                         <!-- ডান সাইড: গ্রিড ভিউ / টেবিল -->
                         <div class="col-md-7 ps-md-4 mt-4 mt-md-0">
-                            <h6 class="text-primary fw-bold mb-3">Model List</h6>
+                            <h6 class="text-primary fw-bold mb-3">Brand/Model List</h6>
                             <div class="table-responsive">
-                                <asp:GridView ID="gvModels" runat="server" 
-                                    DataKeyNames="ModelID" 
+                                <asp:GridView ID="gvBrandModels" runat="server" 
+                                    DataKeyNames="BrandModelID" 
                                     CssClass="table table-bordered table-striped table-hover align-middle" 
                                     AutoGenerateColumns="False" 
-                                    EmptyDataText="No models found." 
-                                    OnSelectedIndexChanged="gvModels_SelectedIndexChanged">
+                                    EmptyDataText="No brand/model found." 
+                                    OnSelectedIndexChanged="gvBrandModels_SelectedIndexChanged"
+                                    OnRowDeleting="gvBrandModels_RowDeleting">
                                     <Columns>
                                         <asp:BoundField DataField="SlNo" HeaderText="Sl No" />
+                                        <asp:BoundField DataField="BrandName" HeaderText="Brand Name" />
                                         <asp:BoundField DataField="ModelName" HeaderText="Model Name" />
                                         <asp:BoundField DataField="Status" HeaderText="Status" />
-                                        <asp:TemplateField HeaderText="Action">
+                                        <asp:TemplateField HeaderText="Action" ItemStyle-Wrap="false">
                                             <ItemTemplate>
                                                 <asp:Button ID="btnEdit" runat="server" CssClass="btn btn-sm btn-primary" Text="Edit" CommandName="Select" />
+                                                <asp:Button ID="btnDelete" runat="server" CssClass="btn btn-sm btn-danger" Text="Delete" CommandName="Delete"
+                                                    OnClientClick="return confirm('Are you sure you want to delete this record?');" />
                                             </ItemTemplate>
                                         </asp:TemplateField>
                                     </Columns>

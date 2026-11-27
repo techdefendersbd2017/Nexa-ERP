@@ -11,7 +11,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
 {
 
 
-    public partial class SubCategory
+    public partial class ItemSubGroup
     {
 
         /// <summary>
@@ -24,31 +24,31 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         protected global::System.Web.UI.HtmlControls.HtmlForm form1;
 
         /// <summary>
-        /// txtSubCategoryId control.
+        /// txtSubGroupId control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtSubCategoryId;
+        protected global::System.Web.UI.WebControls.TextBox txtSubGroupId;
 
         /// <summary>
-        /// ddlItemCategory control.
+        /// ddlItemGroup control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlItemCategory;
+        protected global::System.Web.UI.WebControls.DropDownList ddlItemGroup;
 
         /// <summary>
-        /// txtSubCategoryName control.
+        /// txtSubGroupName control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtSubCategoryName;
+        protected global::System.Web.UI.WebControls.TextBox txtSubGroupName;
 
         /// <summary>
         /// ddlStatus control.
@@ -87,12 +87,12 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         protected global::System.Web.UI.WebControls.TextBox txtSearch;
 
         /// <summary>
-        /// gvSubCategory control.
+        /// gvSubGroup control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.GridView gvSubCategory;
+        protected global::System.Web.UI.WebControls.GridView gvSubGroup;
     }
 }

@@ -33,22 +33,22 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         protected global::System.Web.UI.WebControls.TextBox txtItemID;
 
         /// <summary>
-        /// ddlItemCategory control.
+        /// ddlItemGroup control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlItemCategory;
+        protected global::System.Web.UI.WebControls.DropDownList ddlItemGroup;
 
         /// <summary>
-        /// ddlSubCategory control.
+        /// ddlSubGroup control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlSubCategory;
+        protected global::System.Web.UI.WebControls.DropDownList ddlSubGroup;
 
         /// <summary>
         /// txtItemName control.

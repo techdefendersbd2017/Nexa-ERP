@@ -18,27 +18,35 @@
                 </div>
                 <div class="card-body">
                     <div class="row">
-                        <!-- বাম সাইড: ইনপুট ফর্ম -->
+
+                        <!-- Left Side: Input Form -->
                         <div class="col-md-5 border-end pe-md-4">
                             <h6 class="text-primary fw-bold mb-3">Add / Update Item Name</h6>
+
                             <div class="mb-3">
                                 <label class="form-label fw-bold">Item ID</label>
-                                <asp:TextBox ID="txtItemID" runat="server" CssClass="form-control" placeholder="Item ID Auto Generated" ReadOnly="true"></asp:TextBox>
+                                <asp:TextBox ID="txtItemID" runat="server" CssClass="form-control"
+                                    placeholder="Item ID Auto Generated" ReadOnly="true"></asp:TextBox>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label fw-bold">Item Category</label>
-                                <asp:DropDownList ID="ddlItemCategory" runat="server" AutoPostBack="true" CssClass="form-select form-select-sm searchable-dropdown" OnSelectedIndexChanged="ddlItemCategory_SelectedIndexChanged"></asp:DropDownList>
+                                <label class="form-label fw-bold">Item Group</label>
+                                <asp:DropDownList ID="ddlItemGroup" runat="server" AutoPostBack="true"
+                                    CssClass="form-select form-select-sm"
+                                    OnSelectedIndexChanged="ddlItemGroup_SelectedIndexChanged"></asp:DropDownList>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label fw-bold">Sub Category</label>
-                                <asp:DropDownList ID="ddlSubCategory" runat="server" AutoPostBack="true" CssClass="form-select form-select-sm searchable-dropdown" OnSelectedIndexChanged="ddlSubCategory_SelectedIndexChanged">                                    
-                                    <asp:ListItem Text="--Select Sub Category--" Value="0" Selected="True"></asp:ListItem>
+                                <label class="form-label fw-bold">Sub Group</label>
+                                <asp:DropDownList ID="ddlSubGroup" runat="server" AutoPostBack="true"
+                                    CssClass="form-select form-select-sm"
+                                    OnSelectedIndexChanged="ddlSubGroup_SelectedIndexChanged">
+                                    <asp:ListItem Text="--Select Sub Group--" Value="0" Selected="True"></asp:ListItem>
                                 </asp:DropDownList>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label fw-bold">Item Name</label>
-                                <asp:TextBox ID="txtItemName" runat="server" CssClass="form-control" placeholder="Enter Item Name"></asp:TextBox>
-                            </div>                            
+                                <asp:TextBox ID="txtItemName" runat="server" CssClass="form-control"
+                                    placeholder="Enter Item Name"></asp:TextBox>
+                            </div>
                             <div class="mb-3">
                                 <label class="form-label fw-bold">Item Types</label>
                                 <asp:DropDownList ID="ddlItemsType" runat="server" CssClass="form-select">
@@ -50,7 +58,7 @@
                             </div>
                             <div class="mb-3">
                                 <label class="form-label fw-bold">Unit</label>
-                                <asp:DropDownList ID="ddlUnit" runat="server" CssClass="form-select"> </asp:DropDownList>
+                                <asp:DropDownList ID="ddlUnit" runat="server" CssClass="form-select"></asp:DropDownList>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label fw-bold">Status</label>
@@ -60,39 +68,57 @@
                                 </asp:DropDownList>
                             </div>
                             <div class="d-flex gap-2">
-                                <asp:Button ID="btnSave" runat="server" CssClass="btn btn-success px-4" Text="Save" OnClick="btnSave_Click" />
-                                <asp:Button ID="btnCancel" runat="server" CssClass="btn btn-secondary px-4" Text="Cancel" OnClick="btnRefresh_Click" />
+                                <asp:Button ID="btnSave" runat="server" CssClass="btn btn-success px-4"
+                                    Text="Save" OnClick="btnSave_Click" />
+                                <asp:Button ID="btnCancel" runat="server" CssClass="btn btn-secondary px-4"
+                                    Text="Cancel" OnClick="btnRefresh_Click" />
                             </div>
                         </div>
 
-                        <!-- ডান সাইড: গ্রিড ভিউ -->
+                        <!-- Right Side: Grid View -->
                         <div class="col-md-7 ps-md-4 mt-4 mt-md-0">
-                            <!-- হেডিং এবং সার্চ বক্সের জন্য ফ্লেক্স লেআউট -->
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <h6 class="text-primary fw-bold mb-0">Item List</h6>
                                 <div class="input-group" style="width: 280px; margin-left: 40px;">
-                                    <asp:TextBox ID="txtSearch" runat="server" AutoPostBack="true" CssClass="form-control form-control-sm" placeholder="Search by Item Name..." OnTextChanged="txtSearch_TextChanged"></asp:TextBox>
+                                    <asp:TextBox ID="txtSearch" runat="server" AutoPostBack="true"
+                                        CssClass="form-control form-control-sm"
+                                        placeholder="Search by Item Name..."
+                                        OnTextChanged="txtSearch_TextChanged"></asp:TextBox>
                                 </div>
                             </div>
 
                             <div class="table-responsive">
-                                <asp:GridView ID="gvItemName" runat="server" CssClass="table table-bordered table-striped table-hover align-middle" AutoGenerateColumns="False" EmptyDataText="No items found." OnSelectedIndexChanged="gvItemName_SelectedIndexChanged">
+                                <asp:GridView ID="gvItemName" runat="server"
+                                    CssClass="table table-bordered table-striped table-hover align-middle"
+                                    AutoGenerateColumns="False" EmptyDataText="No items found."
+                                    DataKeyNames="ItemId,GroupId,SubGroupId,UnitId,ItemType,ItemName,Status"
+                                    OnSelectedIndexChanged="gvItemName_SelectedIndexChanged"
+                                    OnRowCommand="gvItemName_RowCommand">
                                     <Columns>
-                                        <asp:BoundField DataField="ItemId" HeaderText="ID"/>
-                                        <asp:BoundField DataField="CategoryName" HeaderText="Category" />
-                                        <asp:BoundField DataField="SubCategoryName" HeaderText="Sub Category" />
+                                        <asp:BoundField DataField="ItemId" HeaderText="ID" />
+                                        <asp:BoundField DataField="GroupName" HeaderText="Group" />
+                                        <asp:BoundField DataField="SubGroupName" HeaderText="Sub Group" />
                                         <asp:BoundField DataField="ItemName" HeaderText="Item Name" />
+                                        <asp:BoundField DataField="ItemTypeName" HeaderText="Type" />
                                         <asp:BoundField DataField="Unit" HeaderText="Unit" />
                                         <asp:BoundField DataField="Status" HeaderText="Status" />
                                         <asp:TemplateField HeaderText="Action">
                                             <ItemTemplate>
-                                                <asp:Button ID="btnEdit" runat="server" CssClass="btn btn-sm btn-primary" Text="Edit" CommandName="Select" />
+                                                <asp:Button ID="btnEdit" runat="server"
+                                                    CssClass="btn btn-sm btn-primary"
+                                                    Text="Edit" CommandName="Select" />
+                                                <asp:Button ID="btnDelete" runat="server"
+                                                    CssClass="btn btn-sm btn-danger"
+                                                    Text="Delete" CommandName="DeleteRow"
+                                                    CommandArgument='<%# Eval("ItemId") %>'
+                                                    OnClientClick="return confirm('Are you sure you want to delete this item?');" />
                                             </ItemTemplate>
                                         </asp:TemplateField>
                                     </Columns>
                                 </asp:GridView>
                             </div>
                         </div>
+
                     </div>
                 </div>
             </div>
