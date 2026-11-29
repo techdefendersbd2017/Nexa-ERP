@@ -42,22 +42,22 @@ namespace Nexa_ERP.Procurement
         protected global::System.Web.UI.WebControls.HiddenField HiddenField1;
 
         /// <summary>
-        /// DropDownList1 control.
+        /// ddlSearchBranch control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList DropDownList1;
+        protected global::System.Web.UI.WebControls.DropDownList ddlSearchBranch;
 
         /// <summary>
-        /// TextBox1 control.
+        /// txtSearchRequisitionNo control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox TextBox1;
+        protected global::System.Web.UI.WebControls.TextBox txtSearchRequisitionNo;
 
         /// <summary>
         /// ddlRequisitionStatus control.
@@ -69,22 +69,22 @@ namespace Nexa_ERP.Procurement
         protected global::System.Web.UI.WebControls.DropDownList ddlRequisitionStatus;
 
         /// <summary>
-        /// ddlFrom control.
+        /// txtFromDate control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlFrom;
+        protected global::System.Web.UI.WebControls.TextBox txtFromDate;
 
         /// <summary>
-        /// ddlTo control.
+        /// txtToDate control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlTo;
+        protected global::System.Web.UI.WebControls.TextBox txtToDate;
 
         /// <summary>
         /// btnSearch control.
@@ -105,6 +105,15 @@ namespace Nexa_ERP.Procurement
         protected global::System.Web.UI.WebControls.ListView ListView1;
 
         /// <summary>
+        /// lblFormTitle control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblFormTitle;
+
+        /// <summary>
         /// lnkBackToList control.
         /// </summary>
         /// <remarks>
@@ -123,121 +132,130 @@ namespace Nexa_ERP.Procurement
         protected global::System.Web.UI.WebControls.HiddenField hfUserId;
 
         /// <summary>
-        /// ddlCompany control.
+        /// hfRequisitionId control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlCompany;
+        protected global::System.Web.UI.WebControls.HiddenField hfRequisitionId;
 
         /// <summary>
-        /// txtRequisitionType control.
+        /// hfEditId control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtRequisitionType;
+        protected global::System.Web.UI.WebControls.HiddenField hfEditId;
 
         /// <summary>
-        /// txtRequisionNo control.
+        /// btnLoadEdit control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtRequisionNo;
+        protected global::System.Web.UI.WebControls.LinkButton btnLoadEdit;
 
         /// <summary>
-        /// ddlRequisitionDate control.
+        /// ddlBranch control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlRequisitionDate;
+        protected global::System.Web.UI.WebControls.DropDownList ddlBranch;
 
         /// <summary>
-        /// txtPurchaseType control.
+        /// ddlDepartment control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtPurchaseType;
+        protected global::System.Web.UI.WebControls.DropDownList ddlDepartment;
 
         /// <summary>
-        /// txtReceivingStore control.
+        /// ddlRequisitionType control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtReceivingStore;
+        protected global::System.Web.UI.WebControls.DropDownList ddlRequisitionType;
 
         /// <summary>
-        /// txtPriorityType control.
+        /// txtRequisitionNo control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtPriorityType;
+        protected global::System.Web.UI.WebControls.TextBox txtRequisitionNo;
 
         /// <summary>
-        /// txtRequisionBy control.
+        /// txtRequisitionDate control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtRequisionBy;
+        protected global::System.Web.UI.WebControls.TextBox txtRequisitionDate;
 
         /// <summary>
-        /// txtCurrency control.
+        /// ddlPurchaseType control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtCurrency;
+        protected global::System.Web.UI.WebControls.DropDownList ddlPurchaseType;
 
         /// <summary>
-        /// txtconvRate control.
+        /// ddlReceivingStore control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtconvRate;
+        protected global::System.Web.UI.WebControls.DropDownList ddlReceivingStore;
 
         /// <summary>
-        /// txtRemarks1 control.
+        /// ddlPriorityType control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtRemarks1;
+        protected global::System.Web.UI.WebControls.DropDownList ddlPriorityType;
 
         /// <summary>
-        /// GridView22 control.
+        /// txtRequisitionBy control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.GridView GridView22;
+        protected global::System.Web.UI.WebControls.TextBox txtRequisitionBy;
 
         /// <summary>
-        /// txtItemName control.
+        /// txtMasterRemarks control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtItemName;
+        protected global::System.Web.UI.WebControls.TextBox txtMasterRemarks;
+
+        /// <summary>
+        /// ddlItemName control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlItemName;
 
         /// <summary>
         /// txtRequisitionQty control.
@@ -265,6 +283,24 @@ namespace Nexa_ERP.Procurement
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtUnit;
+
+        /// <summary>
+        /// txtRate control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtRate;
+
+        /// <summary>
+        /// ddlCurrency control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlCurrency;
 
         /// <summary>
         /// txtOrigin control.
