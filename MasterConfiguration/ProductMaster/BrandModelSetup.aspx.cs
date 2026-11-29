@@ -17,23 +17,23 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         {
             if (!IsPostBack)
             {
-                LoadModelInformation();
+                LoadBrandModelInformation();
             }
         }
 
         // গ্রিডভিউতে মডেলের তালিকা লোড করার মেথড
-        private void LoadModelInformation()
+        private void LoadBrandModelInformation()
         {
             try
             {
                 con = conn.openConnection();
-                string query = "SELECT ModelID, ROW_NUMBER() OVER(ORDER BY ModelID) AS SlNo, ModelName, Status FROM ModelSetup ORDER BY ModelName ASC";
+                string query = "SELECT BrandModelID, ROW_NUMBER() OVER(ORDER BY BrandName, ModelName) AS SlNo, BrandName, ModelName, Status FROM BrandModelSetup ORDER BY BrandName, ModelName";
                 SqlDataAdapter da = new SqlDataAdapter(query, con);
                 DataTable dt = new DataTable();
                 da.Fill(dt);
 
-                gvModels.DataSource = dt;
-                gvModels.DataBind();
+                gvBrandModels.DataSource = dt;
+                gvBrandModels.DataBind();
                 con.Close();
             }
             catch (Exception ex)
@@ -49,25 +49,26 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         // ফর্ম ক্লিয়ার বা রিসেট করার মেথড
         private void clearform()
         {
-            txtModelID.Text = string.Empty;
+            txtBrandModelID.Text = string.Empty;
+            txtBrandName.Text = string.Empty;
             txtModelName.Text = string.Empty;
             ddlStatus.SelectedValue = "Active";
             btnSave.Text = "Save";
         }
 
         // গ্রিডভিউ থেকে এডিট (Select) করার জন্য
-        protected void gvModels_SelectedIndexChanged(object sender, EventArgs e)
+        protected void gvBrandModels_SelectedIndexChanged(object sender, EventArgs e)
         {
-            // GridView-এর DataKeyNames এ "ModelID" সেট থাকতে হবে
-            string modelId = gvModels.SelectedDataKey.Value.ToString();
-            txtModelID.Text = modelId;
+            // GridView-এর DataKeyNames এ "BrandModelID" সেট থাকতে হবে
+            string brandModelId = gvBrandModels.SelectedDataKey.Value.ToString();
+            txtBrandModelID.Text = brandModelId;
 
             try
             {
-                string sql = "SELECT * FROM ModelSetup WHERE ModelID = @ModelID";
+                string sql = "SELECT BrandName, ModelName, Status FROM BrandModelSetup WHERE BrandModelID = @BrandModelID";
                 con = conn.openConnection();
                 cmd = new SqlCommand(sql, con);
-                cmd.Parameters.AddWithValue("@ModelID", modelId);
+                cmd.Parameters.AddWithValue("@BrandModelID", brandModelId);
 
                 using (SqlDataReader reader = cmd.ExecuteReader())
                 {
@@ -75,6 +76,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
                     {
                         while (reader.Read())
                         {
+                            txtBrandName.Text = reader["BrandName"].ToString();
                             txtModelName.Text = reader["ModelName"].ToString();
                             ddlStatus.SelectedValue = reader["Status"].ToString();
                             btnSave.Text = "Update"; // এডিট মোডে আসলে বাটন টেক্সট Update হয়ে যাবে
@@ -110,45 +112,91 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         // সেভ অথবা আপডেট বাটন ক্লিক
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string brandName = txtBrandName.Text.Trim();
+            string modelName = txtModelName.Text.Trim();
+
+            if (brandName.Length == 0 || modelName.Length == 0)
+            {
+                ShowAlert("Brand Name and Model Name are required.");
+                return;
+            }
+
             try
             {
                 con = conn.openConnection();
-                using (SqlCommand cmd = new SqlCommand("sp_ModelSetup_SaveUpdate", con))
+                using (SqlCommand cmd = new SqlCommand("sp_BrandModelSetup_SaveUpdate", con))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
-                    int modelId = 0;
-                    if (!string.IsNullOrEmpty(txtModelID.Text.Trim()))
+                    int brandModelId = 0;
+                    if (!string.IsNullOrEmpty(txtBrandModelID.Text.Trim()))
                     {
-                        int.TryParse(txtModelID.Text.Trim(), out modelId);
+                        int.TryParse(txtBrandModelID.Text.Trim(), out brandModelId);
                     }
 
-                    cmd.Parameters.AddWithValue("@ModelID", modelId == 0 ? (object)DBNull.Value : modelId);
-                    cmd.Parameters.AddWithValue("@ModelName", string.IsNullOrEmpty(txtModelName.Text.Trim()) ? (object)DBNull.Value : txtModelName.Text.Trim());
+                    cmd.Parameters.AddWithValue("@BrandModelID", brandModelId == 0 ? (object)DBNull.Value : brandModelId);
+                    cmd.Parameters.AddWithValue("@BrandName", brandName);
+                    cmd.Parameters.AddWithValue("@ModelName", modelName);
                     cmd.Parameters.AddWithValue("@Status", ddlStatus.SelectedValue);
 
                     cmd.ExecuteNonQuery();
 
-                    if (modelId == 0)
-                    {
-                        ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Model Saved Successfully!');", true);
-                    }
-                    else
-                    {
-                        ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Model Updated Successfully!');", true);
-                    }
+                    ShowAlert(brandModelId == 0 ? "Brand/Model Saved Successfully!" : "Brand/Model Updated Successfully!");
 
                     clearform();
-                    LoadModelInformation();
+                    LoadBrandModelInformation();
                 }
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Error: " + ex.Message.Replace("'", "\\'") + "');", true);
+                ShowAlert("Error: " + ex.Message);
             }
             finally
             {
                 if (con != null && con.State == ConnectionState.Open) con.Close();
             }
+        }
+
+        // গ্রিডভিউ থেকে ডিলেট করার জন্য
+        protected void gvBrandModels_RowDeleting(object sender, GridViewDeleteEventArgs e)
+        {
+            int brandModelId = Convert.ToInt32(gvBrandModels.DataKeys[e.RowIndex].Value);
+
+            try
+            {
+                con = conn.openConnection();
+                using (SqlCommand cmd = new SqlCommand("sp_BrandModelSetup_Delete", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@BrandModelID", brandModelId);
+                    cmd.ExecuteNonQuery();
+                }
+
+                ShowAlert("Brand/Model Deleted Successfully!");
+                clearform();
+                LoadBrandModelInformation();
+            }
+            catch (SqlException ex)
+            {
+                // 547 = অন্য টেবিলে ব্যবহৃত হলে (Foreign Key)
+                ShowAlert(ex.Number == 547
+                    ? "This Brand/Model is already in use and cannot be deleted."
+                    : "Error: " + ex.Message);
+            }
+            catch (Exception ex)
+            {
+                ShowAlert("Error: " + ex.Message);
+            }
+            finally
+            {
+                if (con != null && con.State == ConnectionState.Open) con.Close();
+            }
+        }
+
+        // অ্যালার্ট দেখানোর মেথড
+        private void ShowAlert(string message)
+        {
+            ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
+                "alert('" + System.Web.HttpUtility.JavaScriptStringEncode(message) + "');", true);
         }
     }
 }

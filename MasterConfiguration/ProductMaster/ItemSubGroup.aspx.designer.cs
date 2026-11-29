@@ -11,7 +11,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
 {
 
 
-    public partial class ModelSetup
+    public partial class ItemSubGroup
     {
 
         /// <summary>
@@ -24,22 +24,31 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         protected global::System.Web.UI.HtmlControls.HtmlForm form1;
 
         /// <summary>
-        /// txtModelID control.
+        /// txtSubGroupId control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtModelID;
+        protected global::System.Web.UI.WebControls.TextBox txtSubGroupId;
 
         /// <summary>
-        /// txtModelName control.
+        /// ddlItemGroup control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtModelName;
+        protected global::System.Web.UI.WebControls.DropDownList ddlItemGroup;
+
+        /// <summary>
+        /// txtSubGroupName control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtSubGroupName;
 
         /// <summary>
         /// ddlStatus control.
@@ -69,12 +78,21 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         protected global::System.Web.UI.WebControls.Button btnCancel;
 
         /// <summary>
-        /// gvModels control.
+        /// txtSearch control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.GridView gvModels;
+        protected global::System.Web.UI.WebControls.TextBox txtSearch;
+
+        /// <summary>
+        /// gvSubGroup control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.GridView gvSubGroup;
     }
 }

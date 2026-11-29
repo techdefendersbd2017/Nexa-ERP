@@ -44,7 +44,7 @@ namespace Nexa_ERP
                     while (reader.Read())
                     {
                         lblUser.Text = reader[4].ToString();
-                        lblUserName.Text = reader[4].ToString(); 
+                        lblUserName.Text = reader[4].ToString();
                     }
                 }
                 reader.Close();
@@ -58,6 +58,14 @@ namespace Nexa_ERP
                 CloseConnection();
             }
             UserToRolePermission();
+
+            // ---- অন্যান্য পেজ (যেমন Purchase Requisition Approval) এর জন্য Session এ রাখা ----
+            // iframe এর পেজগুলো একই Session ব্যবহার করে, তাই এখানে সেট করলেই সব পেজে পাওয়া যাবে।
+            Session["UserId"] = User_ID;
+            if (!string.IsNullOrEmpty(Role_ID))
+                Session["RoleId"] = Role_ID;
+            else
+                Session.Remove("RoleId");
 
             if (!IsPostBack)
             {

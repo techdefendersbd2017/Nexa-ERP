@@ -63,7 +63,7 @@ namespace Nexa_ERP.ERPConfiguration
             {
                 con = conn.openConnection();
                 {
-                    string query = "SELECT * FROM Module_Information";
+                    string query = "SELECT * FROM Module_Information order By SortingNo Asc";
                     using (SqlCommand cmd = new SqlCommand(query, con))
                     {
                         SqlDataAdapter da = new SqlDataAdapter(cmd);
@@ -92,7 +92,7 @@ namespace Nexa_ERP.ERPConfiguration
             {
                 con = conn.openConnection();
                 {
-                    string query = "SELECT * FROM Menu_Information where Module_ID='" + ddlmodule.SelectedValue + "'";
+                    string query = "SELECT * FROM Menu_Information where Module_ID='" + ddlmodule.SelectedValue + "' order By SortingNo Asc";
                     using (SqlCommand cmd = new SqlCommand(query, con))
                     {
                         SqlDataAdapter da = new SqlDataAdapter(cmd);
@@ -169,7 +169,7 @@ namespace Nexa_ERP.ERPConfiguration
             txtformID.Text= gvModule.SelectedRow.Cells[1].Text;
             try
             {
-                string sql = "Select * from Form_Information where Form_ID='" + txtformID.Text + "'";
+                string sql = "Select * from Form_Information where Form_ID='" + txtformID.Text + "' order By SortingNo Asc";
                 con = conn.openConnection();
                 cmd = new SqlCommand(sql, con);
                 SqlDataReader reader = cmd.ExecuteReader();

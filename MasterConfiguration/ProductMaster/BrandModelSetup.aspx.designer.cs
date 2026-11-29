@@ -11,7 +11,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
 {
 
 
-    public partial class SubCategory
+    public partial class ModelSetup
     {
 
         /// <summary>
@@ -24,31 +24,31 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         protected global::System.Web.UI.HtmlControls.HtmlForm form1;
 
         /// <summary>
-        /// txtSubCategoryId control.
+        /// txtBrandModelID control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtSubCategoryId;
+        protected global::System.Web.UI.WebControls.TextBox txtBrandModelID;
 
         /// <summary>
-        /// ddlItemCategory control.
+        /// txtBrandName control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlItemCategory;
+        protected global::System.Web.UI.WebControls.TextBox txtBrandName;
 
         /// <summary>
-        /// txtSubCategoryName control.
+        /// txtModelName control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtSubCategoryName;
+        protected global::System.Web.UI.WebControls.TextBox txtModelName;
 
         /// <summary>
         /// ddlStatus control.
@@ -78,21 +78,12 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         protected global::System.Web.UI.WebControls.Button btnCancel;
 
         /// <summary>
-        /// txtSearch control.
+        /// gvBrandModels control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtSearch;
-
-        /// <summary>
-        /// gvSubCategory control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.GridView gvSubCategory;
+        protected global::System.Web.UI.WebControls.GridView gvBrandModels;
     }
 }

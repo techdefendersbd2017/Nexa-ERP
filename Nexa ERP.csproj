@@ -208,6 +208,7 @@
   <ItemGroup>
     <Content Include="AccountsModule\MasterData\bankInformation.aspx" />
     <Content Include="AccountsModule\MasterData\ChartOfAccounts.aspx" />
+    <Content Include="Approval\purchaseRequisitionApproval.aspx" />
     <Content Include="Assets\CompanyInformationHR.js" />
     <Content Include="Assets\EmployeeEntry.js" />
     <Content Include="Assets\EmployeeInformation.js" />
@@ -456,6 +457,7 @@ function showNotification%28message%29 {
     <Content Include="HRMPayroll\HRMPayrollReports\PayrollReports\SalarySheetBanglaCompliance.aspx" />
     <Content Include="HRMPayroll\HRMPayrollReports\Payroll_Reports.aspx" />
     <Content Include="HRMPayroll\Payrollinformation\BankAccountNumberUpload.aspx" />
+    <Content Include="MasterConfiguration\ApprovalLayerSetup\purchaseRequisitionApprovalSetup.aspx" />
     <Content Include="MasterConfiguration\BuyerManagement\GarmentType.aspx" />
     <Content Include="MasterConfiguration\BuyerManagement\ProductCategory.aspx" />
     <Content Include="MasterConfiguration\BuyerManagement\Season.aspx" />
@@ -564,6 +566,7 @@ function showNotification%28message%29 {
     <Content Include="Planning\ProductionPlanning.aspx" />
     <Content Include="Procurement\purchaseOrder.aspx" />
     <Content Include="Procurement\purchaseRequisition.aspx" />
+    <Content Include="Procurement\Reports\purchaseRequisitionReport.aspx" />
     <Content Include="Procurement\supplierRateEntry.aspx" />
     <Content Include="Production\Cutting\BodyPartsNameEntry.aspx" />
     <Content Include="Production\Cutting\cuttingContrastFabricsEntry.aspx" />
@@ -609,12 +612,12 @@ function showNotification%28message%29 {
     <Content Include="TrimsAccessories\EstimationCostings\OrdersReports\ReceivedOrdersReportsWithAmount.aspx" />
     <Content Include="TrimsAccessories\EstimationCostings\PriceQuotationWithMultiItems.aspx" />
     <Content Include="TrimsAccessories\EstimationCostings\WorkOrderReceived.aspx" />
-    <Content Include="MasterConfiguration\ProductMaster\ItemCategory.aspx" />
+    <Content Include="MasterConfiguration\ProductMaster\ItemGroup.aspx" />
     <Content Include="MasterConfiguration\ProductMaster\ItemName.aspx" />
-    <Content Include="MasterConfiguration\ProductMaster\ModelSetup.aspx" />
+    <Content Include="MasterConfiguration\ProductMaster\BrandModelSetup.aspx" />
     <Content Include="MasterConfiguration\ProductMaster\RawMaterial.aspx" />
     <Content Include="MasterConfiguration\ProductMaster\SizeCreate.aspx" />
-    <Content Include="MasterConfiguration\ProductMaster\SubCategory.aspx" />
+    <Content Include="MasterConfiguration\ProductMaster\ItemSubGroup.aspx" />
     <Content Include="TrimsAccessories\SheetNesting.aspx" />
     <Content Include="TrimsAccessories\TrimsProduction\DailyProductionAchievement.aspx" />
     <Content Include="TrimsAccessories\TrimsProduction\DailyProductionTarget.aspx" />
@@ -637,6 +640,13 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="AccountsModule\MasterData\ChartOfAccounts.aspx.designer.cs">
       <DependentUpon>ChartOfAccounts.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Approval\purchaseRequisitionApproval.aspx.cs">
+      <DependentUpon>purchaseRequisitionApproval.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Approval\purchaseRequisitionApproval.aspx.designer.cs">
+      <DependentUpon>purchaseRequisitionApproval.aspx</DependentUpon>
     </Compile>
     <Compile Include="ERPConfiguration\UserAuthorization\ChartOfMenus.aspx.cs">
       <DependentUpon>ChartOfMenus.aspx</DependentUpon>
@@ -977,6 +987,13 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="HRMPayroll\Payrollinformation\BankAccountNumberUpload.aspx.designer.cs">
       <DependentUpon>BankAccountNumberUpload.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="MasterConfiguration\ApprovalLayerSetup\purchaseRequisitionApprovalSetup.aspx.cs">
+      <DependentUpon>purchaseRequisitionApprovalSetup.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="MasterConfiguration\ApprovalLayerSetup\purchaseRequisitionApprovalSetup.aspx.designer.cs">
+      <DependentUpon>purchaseRequisitionApprovalSetup.aspx</DependentUpon>
     </Compile>
     <Compile Include="MasterConfiguration\BuyerManagement\GarmentType.aspx.cs">
       <DependentUpon>GarmentType.aspx</DependentUpon>
@@ -1704,6 +1721,13 @@ function showNotification%28message%29 {
     <Compile Include="Procurement\purchaseRequisition.aspx.designer.cs">
       <DependentUpon>purchaseRequisition.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Procurement\Reports\purchaseRequisitionReport.aspx.cs">
+      <DependentUpon>purchaseRequisitionReport.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Procurement\Reports\purchaseRequisitionReport.aspx.designer.cs">
+      <DependentUpon>purchaseRequisitionReport.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Procurement\supplierRateEntry.aspx.cs">
       <DependentUpon>supplierRateEntry.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -2021,12 +2045,12 @@ function showNotification%28message%29 {
     <Compile Include="TrimsAccessories\EstimationCostings\WorkOrderReceived.aspx.designer.cs">
       <DependentUpon>WorkOrderReceived.aspx</DependentUpon>
     </Compile>
-    <Compile Include="MasterConfiguration\ProductMaster\ItemCategory.aspx.cs">
-      <DependentUpon>ItemCategory.aspx</DependentUpon>
+    <Compile Include="MasterConfiguration\ProductMaster\ItemGroup.aspx.cs">
+      <DependentUpon>ItemGroup.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="MasterConfiguration\ProductMaster\ItemCategory.aspx.designer.cs">
-      <DependentUpon>ItemCategory.aspx</DependentUpon>
+    <Compile Include="MasterConfiguration\ProductMaster\ItemGroup.aspx.designer.cs">
+      <DependentUpon>ItemGroup.aspx</DependentUpon>
     </Compile>
     <Compile Include="MasterConfiguration\ProductMaster\ItemName.aspx.cs">
       <DependentUpon>ItemName.aspx</DependentUpon>
@@ -2035,12 +2059,12 @@ function showNotification%28message%29 {
     <Compile Include="MasterConfiguration\ProductMaster\ItemName.aspx.designer.cs">
       <DependentUpon>ItemName.aspx</DependentUpon>
     </Compile>
-    <Compile Include="MasterConfiguration\ProductMaster\ModelSetup.aspx.cs">
-      <DependentUpon>ModelSetup.aspx</DependentUpon>
+    <Compile Include="MasterConfiguration\ProductMaster\BrandModelSetup.aspx.cs">
+      <DependentUpon>BrandModelSetup.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="MasterConfiguration\ProductMaster\ModelSetup.aspx.designer.cs">
-      <DependentUpon>ModelSetup.aspx</DependentUpon>
+    <Compile Include="MasterConfiguration\ProductMaster\BrandModelSetup.aspx.designer.cs">
+      <DependentUpon>BrandModelSetup.aspx</DependentUpon>
     </Compile>
     <Compile Include="MasterConfiguration\ProductMaster\RawMaterial.aspx.cs">
       <DependentUpon>RawMaterial.aspx</DependentUpon>
@@ -2056,12 +2080,12 @@ function showNotification%28message%29 {
     <Compile Include="MasterConfiguration\ProductMaster\SizeCreate.aspx.designer.cs">
       <DependentUpon>SizeCreate.aspx</DependentUpon>
     </Compile>
-    <Compile Include="MasterConfiguration\ProductMaster\SubCategory.aspx.cs">
-      <DependentUpon>SubCategory.aspx</DependentUpon>
+    <Compile Include="MasterConfiguration\ProductMaster\ItemSubGroup.aspx.cs">
+      <DependentUpon>ItemSubGroup.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="MasterConfiguration\ProductMaster\SubCategory.aspx.designer.cs">
-      <DependentUpon>SubCategory.aspx</DependentUpon>
+    <Compile Include="MasterConfiguration\ProductMaster\ItemSubGroup.aspx.designer.cs">
+      <DependentUpon>ItemSubGroup.aspx</DependentUpon>
     </Compile>
     <Compile Include="TrimsAccessories\SheetNesting.aspx.cs">
       <DependentUpon>SheetNesting.aspx</DependentUpon>
