@@ -368,8 +368,20 @@ namespace Nexa_ERP.Procurement
             int editId;
             bool isEdit = int.TryParse(hfRequisitionId.Value, out editId);
 
+            // অন্য ট্যাব/ইউজার ইতিমধ্যে Submit করে ফেললে পুরোনো ফর্ম দিয়ে overwrite করা যাবে না
+            // (নইলে CurrentLevel = NULL হয়ে Approval আটকে যায়)
+            if (isEdit && !IsRequisitionDraft(editId))
+            {
+                ShowAlert("Only a Draft requisition can be edited. This requisition is no longer a Draft.");
+                ResetForm();
+                LoadRequisitionList();
+                SwitchPage("List");
+                return;
+            }
+
             string newNo = null;
             bool saved = false;
+            string postSaveError = null;   // Master সেভ হওয়ার পর Department/Approval ধাপে ভুল হলে
 
             try
             {
@@ -448,10 +460,17 @@ namespace Nexa_ERP.Procurement
                     }
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex)
+            {
+                // saved = true মানে Master সেভ হয়ে গেছে, ব্যর্থ হয়েছে পরের ধাপ
+                if (saved) postSaveError = ex.Message; else ShowAlert(ex.Message);
+            }
             finally { CloseConnection(); }
 
             if (!saved) return;
+
+            // Update এ SP নম্বর ফেরত না দিলে ফর্মের নম্বরটাই দেখাবে (ResetForm এর আগে ধরে রাখা)
+            string shownNo = string.IsNullOrEmpty(newNo) ? txtRequisitionNo.Text : newNo;
 
             string action = statusId == 2 ? "Submitted" : (isEdit ? "Updated" : "Saved");
             ResetForm();
@@ -460,7 +479,32 @@ namespace Nexa_ERP.Procurement
             // Edit শেষে List এ ফিরে যাবে
             if (isEdit) SwitchPage("List");
 
-            ShowAlert(action + " successfully. Requisition No: " + newNo);
+            if (postSaveError != null)
+            {
+                ShowAlert("Saved (Requisition No: " + shownNo + ") but the department/approval step failed: "
+                          + postSaveError + " — open it from the list; if it shows Submitted, use Return to Draft and submit again.");
+                return;
+            }
+
+            ShowAlert(action + " successfully. Requisition No: " + shownNo);
+        }
+
+        // শুধু Draft (StatusId = 1) হলে true
+        private bool IsRequisitionDraft(int reqId)
+        {
+            try
+            {
+                con = conn.openConnection();
+                using (SqlCommand cmd = new SqlCommand(
+                    "SELECT StatusId FROM dbo.PurchaseRequisitionMaster WHERE RequisitionId = @Id", con))
+                {
+                    cmd.Parameters.Add("@Id", SqlDbType.Int).Value = reqId;
+                    object o = cmd.ExecuteScalar();
+                    return o != null && o != DBNull.Value && Convert.ToInt32(o) == DraftStatusId;
+                }
+            }
+            catch (Exception ex) { ShowAlert(ex.Message); return false; }
+            finally { CloseConnection(); }
         }
 
         // ঐ Department এ অন্তত একটি Approval Level আছে কিনা

@@ -160,7 +160,7 @@
                                                 CssClass="text-[#255C8C] hover:text-[#1d4970] no-underline">
                                                 <i class="fa-solid fa-eye"></i>
                                             </asp:LinkButton>
-                                            <a href='Reports/purchaseRequisitionReport.aspx?id=<%# Eval("RequisitionId") %>' target="_blank"
+                                            <a href='../Procurement/Reports/purchaseRequisitionReport.aspx?id=<%# Eval("RequisitionId") %>' target="_blank"
                                                 class="ml-3 text-[#255C8C] hover:text-[#1d4970] no-underline" title="View Report">
                                                 <i class="fa-solid fa-file-lines"></i>
                                             </a>
@@ -348,7 +348,7 @@
 
         function openReport() {
     var id = document.getElementById('<%= hfRequisitionId.ClientID %>').value;
-    if (id) window.open('Reports/purchaseRequisitionReport.aspx?id=' + id, '_blank');
+    if (id) window.open('../Procurement/Reports/purchaseRequisitionReport.aspx?id=' + id, '_blank');
     return false;
 }
 </script>

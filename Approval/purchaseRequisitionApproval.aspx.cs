@@ -25,9 +25,20 @@ namespace Nexa_ERP.Procurement
 
         private const string BtnBase = "flex items-center gap-1.5 rounded text-white px-4 py-1.5 shadow-sm transition duration-200 ease-in-out font-medium text-sm no-underline justify-center ";
 
+        // ⚠ Role/User সবসময় Session থেকে — hidden field ব্রাউজারে বদলানো যায়,
+        //   তাই Approve/Reject এর অনুমতি তার ওপর নির্ভর করতে পারে না।
         private int MyRoleId
         {
-            get { int r; return int.TryParse(hfRoleId.Value, out r) ? r : 0; }
+            get
+            {
+                int r;
+                return (Session["RoleId"] != null && int.TryParse(Session["RoleId"].ToString(), out r)) ? r : 0;
+            }
+        }
+
+        private string MyUserId
+        {
+            get { return Session["UserId"] != null ? Session["UserId"].ToString() : ""; }
         }
 
         // =============================================================
@@ -42,8 +53,11 @@ namespace Nexa_ERP.Procurement
             if (Session["RoleId"] != null) hfRoleId.Value = Session["RoleId"].ToString();
 
             // Session এ RoleId না থাকলে (এবং কোয়েরি দেওয়া থাকলে) ডাটাবেস থেকে আনা
-            if (MyRoleId == 0 && UserRoleLookupSql.Length > 0 && !string.IsNullOrEmpty(hfUserId.Value))
-                hfRoleId.Value = LookupRoleId(hfUserId.Value).ToString();
+            if (MyRoleId == 0 && UserRoleLookupSql.Length > 0 && !string.IsNullOrEmpty(MyUserId))
+            {
+                int looked = LookupRoleId(MyUserId);
+                if (looked > 0) { Session["RoleId"] = looked.ToString(); hfRoleId.Value = looked.ToString(); }
+            }
 
             ShowWhoAmI();
 
@@ -174,7 +188,12 @@ namespace Nexa_ERP.Procurement
                         init.ExecuteNonQuery();
                     }
                 }
-                catch (SqlException ex) { if (ex.Number != 2812 && ex.Number != 208) throw; }
+                catch (SqlException ex)
+                {
+                    // Init ব্যর্থ হলেও লিস্ট দেখাবে; শুধু সতর্কবার্তা দিবে
+                    if (ex.Number != 2812 && ex.Number != 208)
+                        ShowAlert("Approval chain initialisation failed: " + ex.Message);
+                }
 
                 using (SqlCommand cmd = new SqlCommand(sql, con))
                 {
@@ -422,7 +441,7 @@ namespace Nexa_ERP.Procurement
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
                     cmd.Parameters.Add("@RequisitionId", SqlDbType.Int).Value = reqId;
-                    cmd.Parameters.Add("@UserId", SqlDbType.NVarChar, 50).Value = hfUserId.Value ?? "";
+                    cmd.Parameters.Add("@UserId", SqlDbType.NVarChar, 50).Value = MyUserId;
                     cmd.Parameters.Add("@RoleId", SqlDbType.Int).Value = MyRoleId;
                     cmd.Parameters.Add("@Action", SqlDbType.Int).Value = action;
                     cmd.Parameters.Add("@Remarks", SqlDbType.NVarChar, 500).Value = txtApprovalRemarks.Text.Trim();
