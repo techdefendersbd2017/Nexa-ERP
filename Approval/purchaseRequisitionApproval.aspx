@@ -225,6 +225,7 @@
                                                 <th class="px-2 py-1.5 text-left">#</th>
                                                 <th class="px-2 py-1.5 text-left">Item Name</th>
                                                 <th class="px-2 py-1.5 text-right">Req. Qty</th>
+                                                <th class="px-2 py-1.5 text-right">Approved Qty</th>
                                                 <th class="px-2 py-1.5 text-right">Stock Qty</th>
                                                 <th class="px-2 py-1.5 text-left">Unit</th>
                                                 <th class="px-2 py-1.5 text-right">Rate</th>
@@ -243,6 +244,12 @@
                                         <td class="px-2 py-1"><%# Container.DataItemIndex + 1 %></td>
                                         <td class="px-2 py-1"><%# Eval("ItemName") %></td>
                                         <td class="px-2 py-1 text-right"><%# Eval("ReqQty", "{0:N2}") %></td>
+                                        <td class="px-2 py-1 text-right">
+                                            <asp:HiddenField ID="hfItemId" runat="server" Value='<%# Eval("ItemId") %>' />
+                                            <%-- Req. Qty অপরিবর্তিত থাকে; Authorized Person শুধু Approved Qty বদলাতে পারে --%>
+                                            <asp:Label ID="lblApprQty" runat="server" Visible='<%# !CanEditQty %>' Text='<%# Eval("ApprQty", "{0:N2}") %>'></asp:Label>
+                                            <asp:TextBox ID="txtApprQty" runat="server" Visible='<%# CanEditQty %>' Text='<%# Eval("ApprQty", "{0:0.####}") %>' ToolTip="Authorized approver can set the approved quantity (Req. Qty stays unchanged)" CssClass="w-24 text-right border rounded outline-none border-amber-400 bg-amber-50 px-2 py-0.5 focus:border-[#255C8C]"></asp:TextBox>
+                                        </td>
                                         <td class="px-2 py-1 text-right"><%# Eval("StockQty", "{0:N2}") %></td>
                                         <td class="px-2 py-1"><%# Eval("UnitName") %></td>
                                         <td class="px-2 py-1 text-right"><%# Eval("Rate", "{0:N2}") %></td>

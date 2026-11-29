@@ -117,6 +117,7 @@
                                     <th class="px-2 py-1.5 text-left">Specification</th>
                                     <th class="px-2 py-1.5 text-center">Unit</th>
                                     <th class="px-2 py-1.5 text-right">Req. Qty</th>
+                                    <th class="px-2 py-1.5 text-right">Approved Qty</th>
                                     <th class="px-2 py-1.5 text-right">Stock Qty</th>
                                     <th class="px-2 py-1.5 text-right">Rate</th>
                                     <th class="px-2 py-1.5 text-center">Currency</th>
@@ -138,6 +139,7 @@
                             <td class="px-2 py-1"><%# Server.HtmlEncode(Convert.ToString(Eval("ItemSpecification"))) %></td>
                             <td class="px-2 py-1 text-center"><%# Server.HtmlEncode(Convert.ToString(Eval("UnitName"))) %></td>
                             <td class="px-2 py-1 text-right"><%# Eval("ReqQty", "{0:N2}") %></td>
+                            <td class="px-2 py-1 text-right"><%# Eval("ApprQty", "{0:N2}") %></td>
                             <td class="px-2 py-1 text-right"><%# Eval("StockQty", "{0:N2}") %></td>
                             <td class="px-2 py-1 text-right"><%# Eval("Rate", "{0:N2}") %></td>
                             <td class="px-2 py-1 text-center"><%# Server.HtmlEncode(Convert.ToString(Eval("CurrencyCode"))) %></td>

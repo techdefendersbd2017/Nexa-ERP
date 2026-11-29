@@ -457,6 +457,9 @@ function showNotification%28message%29 {
     <Content Include="HRMPayroll\HRMPayrollReports\PayrollReports\SalarySheetBanglaCompliance.aspx" />
     <Content Include="HRMPayroll\HRMPayrollReports\Payroll_Reports.aspx" />
     <Content Include="HRMPayroll\Payrollinformation\BankAccountNumberUpload.aspx" />
+    <Content Include="Inventory\GoodsReceive.aspx" />
+    <Content Include="Inventory\InventoryConfiguration\StorePermission.aspx" />
+    <Content Include="Inventory\StoreReports\StockReport.aspx" />
     <Content Include="MasterConfiguration\ApprovalLayerSetup\purchaseRequisitionApprovalSetup.aspx" />
     <Content Include="MasterConfiguration\BuyerManagement\GarmentType.aspx" />
     <Content Include="MasterConfiguration\BuyerManagement\ProductCategory.aspx" />
@@ -564,10 +567,12 @@ function showNotification%28message%29 {
     <Content Include="MerchandisingMarketing\OrderInformation\StyleInformation.aspx" />
     <Content Include="MerchandisingMarketing\OrderInformation\StyleRegistrationSystem.aspx" />
     <Content Include="Planning\ProductionPlanning.aspx" />
+    <Content Include="Procurement\PurchaseManager.aspx" />
     <Content Include="Procurement\purchaseOrder.aspx" />
     <Content Include="Procurement\purchaseRequisition.aspx" />
     <Content Include="Procurement\Reports\purchaseRequisitionReport.aspx" />
     <Content Include="Procurement\supplierRateEntry.aspx" />
+    <Content Include="Procurement\SupplierSetup.aspx" />
     <Content Include="Production\Cutting\BodyPartsNameEntry.aspx" />
     <Content Include="Production\Cutting\cuttingContrastFabricsEntry.aspx" />
     <Content Include="Production\Cutting\cuttingNumberWiseRecutEntry.aspx" />
@@ -987,6 +992,27 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="HRMPayroll\Payrollinformation\BankAccountNumberUpload.aspx.designer.cs">
       <DependentUpon>BankAccountNumberUpload.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Inventory\GoodsReceive.aspx.cs">
+      <DependentUpon>GoodsReceive.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Inventory\GoodsReceive.aspx.designer.cs">
+      <DependentUpon>GoodsReceive.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Inventory\InventoryConfiguration\StorePermission.aspx.cs">
+      <DependentUpon>StorePermission.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Inventory\InventoryConfiguration\StorePermission.aspx.designer.cs">
+      <DependentUpon>StorePermission.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Inventory\StoreReports\StockReport.aspx.cs">
+      <DependentUpon>StockReport.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Inventory\StoreReports\StockReport.aspx.designer.cs">
+      <DependentUpon>StockReport.aspx</DependentUpon>
     </Compile>
     <Compile Include="MasterConfiguration\ApprovalLayerSetup\purchaseRequisitionApprovalSetup.aspx.cs">
       <DependentUpon>purchaseRequisitionApprovalSetup.aspx</DependentUpon>
@@ -1707,6 +1733,13 @@ function showNotification%28message%29 {
     <Compile Include="Planning\ProductionPlanning.aspx.designer.cs">
       <DependentUpon>ProductionPlanning.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Procurement\PurchaseManager.aspx.cs">
+      <DependentUpon>PurchaseManager.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Procurement\PurchaseManager.aspx.designer.cs">
+      <DependentUpon>PurchaseManager.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Procurement\purchaseOrder.aspx.cs">
       <DependentUpon>purchaseOrder.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -1734,6 +1767,13 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="Procurement\supplierRateEntry.aspx.designer.cs">
       <DependentUpon>supplierRateEntry.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Procurement\SupplierSetup.aspx.cs">
+      <DependentUpon>SupplierSetup.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Procurement\SupplierSetup.aspx.designer.cs">
+      <DependentUpon>SupplierSetup.aspx</DependentUpon>
     </Compile>
     <Compile Include="Production\Cutting\BodyPartsNameEntry.aspx.cs">
       <DependentUpon>BodyPartsNameEntry.aspx</DependentUpon>

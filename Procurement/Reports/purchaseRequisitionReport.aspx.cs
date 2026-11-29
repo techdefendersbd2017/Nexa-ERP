@@ -90,7 +90,7 @@ namespace Nexa_ERP.Procurement
 
                 using (SqlCommand cmd = new SqlCommand(
                     @"SELECT i.ItemName, d.ItemSpecification, u.UnitName,
-                             d.ReqQty, d.StockQty, d.Rate,
+                             d.ReqQty, ISNULL(d.ApprovedQty, d.ReqQty) AS ApprQty, d.StockQty, d.Rate,
                              c.CurrencyCode,
                              ISNULL(d.ReqQty, 0) * ISNULL(d.Rate, 0) AS Amount,
                              d.Origin, d.Remarks
