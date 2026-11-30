@@ -24,13 +24,13 @@ namespace Nexa_ERP.Inventory
         protected global::System.Web.UI.HtmlControls.HtmlForm form1;
 
         /// <summary>
-        /// hfRequisitionId control.
+        /// hfPoId control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.HiddenField hfRequisitionId;
+        protected global::System.Web.UI.WebControls.HiddenField hfPoId;
 
         /// <summary>
         /// pnlWho control.
@@ -78,13 +78,22 @@ namespace Nexa_ERP.Inventory
         protected global::System.Web.UI.WebControls.DropDownList ddlStore;
 
         /// <summary>
-        /// txtSearchReqNo control.
+        /// txtSearchPoNo control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtSearchReqNo;
+        protected global::System.Web.UI.WebControls.TextBox txtSearchPoNo;
+
+        /// <summary>
+        /// txtSearchSupplier control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtSearchSupplier;
 
         /// <summary>
         /// btnSearch control.
@@ -132,6 +141,33 @@ namespace Nexa_ERP.Inventory
         protected global::System.Web.UI.WebControls.LinkButton btnBackTop;
 
         /// <summary>
+        /// lblPoNo control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblPoNo;
+
+        /// <summary>
+        /// lblPoDate control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblPoDate;
+
+        /// <summary>
+        /// lblSupplier control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblSupplier;
+
+        /// <summary>
         /// lblReqNo control.
         /// </summary>
         /// <remarks>
@@ -139,33 +175,6 @@ namespace Nexa_ERP.Inventory
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblReqNo;
-
-        /// <summary>
-        /// lblReqDate control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblReqDate;
-
-        /// <summary>
-        /// lblBranch control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblBranch;
-
-        /// <summary>
-        /// lblDepartment control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblDepartment;
 
         /// <summary>
         /// lblStore control.
@@ -177,13 +186,22 @@ namespace Nexa_ERP.Inventory
         protected global::System.Web.UI.WebControls.Label lblStore;
 
         /// <summary>
-        /// lblReqBy control.
+        /// lblCurrency control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblReqBy;
+        protected global::System.Web.UI.WebControls.Label lblCurrency;
+
+        /// <summary>
+        /// lblPoBy control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblPoBy;
 
         /// <summary>
         /// lblMasterRemarks control.

@@ -69,6 +69,42 @@ namespace Nexa_ERP.Procurement
         protected global::System.Web.UI.WebControls.Panel pnlList;
 
         /// <summary>
+        /// pnlWork control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlWork;
+
+        /// <summary>
+        /// txtSearchReq control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtSearchReq;
+
+        /// <summary>
+        /// btnSearchReq control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.LinkButton btnSearchReq;
+
+        /// <summary>
+        /// lvWork control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.ListView lvWork;
+
+        /// <summary>
         /// btnNew control.
         /// </summary>
         /// <remarks>
@@ -186,6 +222,24 @@ namespace Nexa_ERP.Procurement
         protected global::System.Web.UI.WebControls.Label lblReqType;
 
         /// <summary>
+        /// lblBranch control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblBranch;
+
+        /// <summary>
+        /// lblDept control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblDept;
+
+        /// <summary>
         /// lblStore control.
         /// </summary>
         /// <remarks>
@@ -213,6 +267,24 @@ namespace Nexa_ERP.Procurement
         protected global::System.Web.UI.WebControls.Label lblPurchaseType;
 
         /// <summary>
+        /// lblReqBy control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblReqBy;
+
+        /// <summary>
+        /// lblApproved control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblApproved;
+
+        /// <summary>
         /// ddlSupplier control.
         /// </summary>
         /// <remarks>
@@ -231,6 +303,15 @@ namespace Nexa_ERP.Procurement
         protected global::System.Web.UI.WebControls.TextBox txtPoDate;
 
         /// <summary>
+        /// txtDeliveryDate control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtDeliveryDate;
+
+        /// <summary>
         /// ddlCurrency control.
         /// </summary>
         /// <remarks>
@@ -247,6 +328,15 @@ namespace Nexa_ERP.Procurement
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtConvRate;
+
+        /// <summary>
+        /// txtPaymentTerms control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtPaymentTerms;
 
         /// <summary>
         /// txtRemarks control.
@@ -357,6 +447,15 @@ namespace Nexa_ERP.Procurement
         protected global::System.Web.UI.WebControls.Label lblVReq;
 
         /// <summary>
+        /// lblVStore control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblVStore;
+
+        /// <summary>
         /// lblVCurrency control.
         /// </summary>
         /// <remarks>
@@ -364,6 +463,24 @@ namespace Nexa_ERP.Procurement
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblVCurrency;
+
+        /// <summary>
+        /// lblVDelivery control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblVDelivery;
+
+        /// <summary>
+        /// lblVPayment control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblVPayment;
 
         /// <summary>
         /// lblVBy control.
@@ -400,6 +517,15 @@ namespace Nexa_ERP.Procurement
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblVTotal;
+
+        /// <summary>
+        /// lvGrn control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.ListView lvGrn;
 
         /// <summary>
         /// pnlCancelBox control.

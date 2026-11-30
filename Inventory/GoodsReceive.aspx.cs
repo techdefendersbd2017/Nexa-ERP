@@ -1,10 +1,8 @@
 ﻿using Nexa_ERP.Connection;
 using System;
-using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
-using System.Linq;
 using System.Text;
 using System.Web;
 using System.Web.UI;
@@ -12,12 +10,17 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.Inventory
 {
+    /// <summary>
+    /// Goods Receive — এখন Purchase Order (PO) এর বিপরীতে।
+    ///   Requisition → (Purchase Manager) PO → (Store) Goods Receive → Stock Ledger
+    /// শুধু সেই PO দেখা ও Receive করা যায় যার Receiving Store এ লগইন User এর CanReceive Permission আছে।
+    /// </summary>
     public partial class GoodsReceive : System.Web.UI.Page
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
 
-        private const int ApprovedStatusId = 3;
+        private const int PoConfirmedStatusId = 1;
 
         // ⚠ User সবসময় Session থেকে (hidden field ভরসা করা যায় না)
         private string MyUserId
@@ -35,7 +38,7 @@ namespace Nexa_ERP.Inventory
             }
         }
 
-        // এই Requisition এর Store এ আমার Receive Permission আছে কিনা (ListView2/3 থেকে ব্যবহৃত)
+        // এই PO এর Store এ আমার Receive Permission আছে কিনা (ListView2/3 থেকে ব্যবহৃত)
         protected bool CanReceiveNow
         {
             get { return ViewState["CanReceiveNow"] != null && (bool)ViewState["CanReceiveNow"]; }
@@ -51,7 +54,7 @@ namespace Nexa_ERP.Inventory
 
             BindStores();
             ShowWhoAmI();
-            LoadRequisitionList();
+            LoadPoList();
         }
 
         // শুধু যে Store এ আমার CanReceive = 1
@@ -113,34 +116,31 @@ namespace Nexa_ERP.Inventory
         }
 
         // =============================================================
-        //  List
+        //  List : আমার Store এর Confirmed PO
         // =============================================================
-        protected void btnSearch_Click(object sender, EventArgs e) { LoadRequisitionList(); }
+        protected void btnSearch_Click(object sender, EventArgs e) { LoadPoList(); }
 
-        private void LoadRequisitionList()
+        private void LoadPoList()
         {
             int storeId;
             int? pStore = int.TryParse(ddlStore.SelectedValue, out storeId) ? (int?)storeId : null;
 
             const string sql = @"
-                SELECT  m.RequisitionId, m.RequisitionNo, m.RequisitionDate, b.BranchName, s.StoreName, m.RequisitionBy,
-                        SUM(v.ApprovedQty) AS AppQty, SUM(v.ReceivedQty) AS RcvQty, SUM(v.BalanceQty) AS BalQty
-                FROM    dbo.PurchaseRequisitionMaster m
-                        INNER JOIN dbo.fn_EffectiveStorePermission(@U, @R) p ON p.StoreId = m.ReceivingStoreId
-                               AND p.CanReceive = 1
-                        INNER JOIN dbo.vw_PRReceiveStatus v ON v.RequisitionId = m.RequisitionId
-                        LEFT JOIN dbo.BranchInformation b ON b.BranchID = m.BranchId
-                        LEFT JOIN dbo.CrateStore s ON s.StoreId = m.ReceivingStoreId
-                WHERE   m.StatusId = @Approved
-                  AND   (@StoreId IS NULL OR m.ReceivingStoreId = @StoreId)
-                  AND   (@ReqNo = '' OR m.RequisitionNo LIKE '%' + @ReqNo + '%')
-                GROUP BY m.RequisitionId, m.RequisitionNo, m.RequisitionDate, b.BranchName, s.StoreName, m.RequisitionBy
-                HAVING  (@RS = ''
-                         OR (@RS = 'O' AND SUM(v.BalanceQty) > 0)
-                         OR (@RS = 'P' AND SUM(v.ReceivedQty) = 0)
-                         OR (@RS = 'H' AND SUM(v.ReceivedQty) > 0 AND SUM(v.BalanceQty) > 0)
-                         OR (@RS = 'C' AND SUM(v.BalanceQty) <= 0))
-                ORDER BY m.RequisitionId DESC";
+                SELECT TOP 500
+                        s.PoId, s.PoNo, s.PoDate, s.SupplierName, s.RequisitionNo, s.StoreName, s.DeliveryDate,
+                        s.PoQty, s.ReceivedQty, s.BalanceQty
+                FROM    dbo.vw_PoSummary s
+                        INNER JOIN dbo.fn_EffectiveStorePermission(@U, @R) p ON p.StoreId = s.StoreId AND p.CanReceive = 1
+                WHERE   s.StatusId = @Confirmed
+                  AND   (@StoreId IS NULL OR s.StoreId = @StoreId)
+                  AND   (@PoNo = N'' OR s.PoNo LIKE N'%' + @PoNo + N'%')
+                  AND   (@Sup  = N'' OR s.SupplierName LIKE N'%' + @Sup + N'%')
+                  AND   (@RS = ''
+                         OR (@RS = 'O' AND s.BalanceQty > 0)
+                         OR (@RS = 'P' AND s.ReceivedQty = 0)
+                         OR (@RS = 'H' AND s.ReceivedQty > 0 AND s.BalanceQty > 0)
+                         OR (@RS = 'C' AND s.BalanceQty <= 0))
+                ORDER BY s.PoId DESC";
 
             try
             {
@@ -149,9 +149,10 @@ namespace Nexa_ERP.Inventory
                 {
                     cmd.Parameters.Add("@U", SqlDbType.NVarChar, 50).Value = MyUserId;
                     cmd.Parameters.Add("@R", SqlDbType.Int).Value = MyRoleId;
-                    cmd.Parameters.Add("@Approved", SqlDbType.Int).Value = ApprovedStatusId;
+                    cmd.Parameters.Add("@Confirmed", SqlDbType.Int).Value = PoConfirmedStatusId;
                     cmd.Parameters.Add("@StoreId", SqlDbType.Int).Value = (object)pStore ?? DBNull.Value;
-                    cmd.Parameters.Add("@ReqNo", SqlDbType.NVarChar, 30).Value = txtSearchReqNo.Text.Trim();
+                    cmd.Parameters.Add("@PoNo", SqlDbType.NVarChar, 30).Value = txtSearchPoNo.Text.Trim();
+                    cmd.Parameters.Add("@Sup", SqlDbType.NVarChar, 100).Value = txtSearchSupplier.Text.Trim();
                     cmd.Parameters.Add("@RS", SqlDbType.VarChar, 1).Value = ddlRcvStatus.SelectedValue;
 
                     DataTable dt = new DataTable();
@@ -160,7 +161,6 @@ namespace Nexa_ERP.Inventory
                     ListView1.DataBind();
                 }
             }
-            catch (SqlException ex) { if (ex.Number != 208) ShowAlert(ex.Message); }
             catch (Exception ex) { ShowAlert(ex.Message); }
             finally { CloseConnection(); }
         }
@@ -174,7 +174,7 @@ namespace Nexa_ERP.Inventory
         // =============================================================
         //  Detail
         // =============================================================
-        private void LoadDetail(int reqId)
+        private void LoadDetail(int poId)
         {
             DataTable master = new DataTable(), items = new DataTable(), history = new DataTable();
             bool allowed = false;
@@ -184,15 +184,12 @@ namespace Nexa_ERP.Inventory
                 con = conn.openConnection();
 
                 using (SqlCommand cmd = new SqlCommand(
-                    @"SELECT m.RequisitionNo, m.RequisitionDate, m.RequisitionBy, m.Remarks, m.StatusId, m.ReceivingStoreId,
-                             b.BranchName, dp.DepartmentName, s.StoreName
-                      FROM   dbo.PurchaseRequisitionMaster m
-                             LEFT JOIN dbo.BranchInformation b  ON b.BranchID = m.BranchId
-                             LEFT JOIN dbo.Department        dp ON dp.DepartmentId = m.DepartmentId
-                             LEFT JOIN dbo.CrateStore        s  ON s.StoreId = m.ReceivingStoreId
-                      WHERE  m.RequisitionId = @Id", con))
+                    @"SELECT PoNo, PoDate, StatusId, SupplierName, RequisitionNo, StoreId, StoreName,
+                             CurrencyName, ConvRate, CreatedBy, Remarks
+                      FROM   dbo.vw_PoSummary
+                      WHERE  PoId = @Id", con))
                 {
-                    cmd.Parameters.Add("@Id", SqlDbType.Int).Value = reqId;
+                    cmd.Parameters.Add("@Id", SqlDbType.Int).Value = poId;
                     new SqlDataAdapter(cmd).Fill(master);
                 }
 
@@ -204,21 +201,21 @@ namespace Nexa_ERP.Inventory
                     {
                         cmd.Parameters.Add("@U", SqlDbType.NVarChar, 50).Value = MyUserId;
                         cmd.Parameters.Add("@R", SqlDbType.Int).Value = MyRoleId;
-                        cmd.Parameters.Add("@S", SqlDbType.Int).Value = master.Rows[0]["ReceivingStoreId"] == DBNull.Value ? 0 : Convert.ToInt32(master.Rows[0]["ReceivingStoreId"]);
+                        cmd.Parameters.Add("@S", SqlDbType.Int).Value = master.Rows[0]["StoreId"] == DBNull.Value ? 0 : Convert.ToInt32(master.Rows[0]["StoreId"]);
                         allowed = Convert.ToInt32(cmd.ExecuteScalar()) > 0;
                     }
                 }
 
                 using (SqlCommand cmd = new SqlCommand(
-                    @"SELECT d.ItemId, i.ItemName, u.UnitName, v.ApprovedQty, v.ReceivedQty, v.BalanceQty
-                      FROM   dbo.PurchaseRequisitionDetails d
-                             INNER JOIN dbo.vw_PRReceiveStatus v ON v.RequisitionId = d.RequisitionId AND v.ItemId = d.ItemId
+                    @"SELECT d.ItemId, i.ItemName, u.UnitName, v.PoQty, v.ReceivedQty, v.BalanceQty
+                      FROM   dbo.PurchaseOrderDetails d
+                             INNER JOIN dbo.vw_PoReceiveStatus v ON v.PoId = d.PoId AND v.ItemId = d.ItemId
                              INNER JOIN dbo.ItemName i ON i.ItemId = d.ItemId
-                             LEFT JOIN  dbo.ItemUnit u ON u.UnitId = i.UnitId
-                      WHERE  d.RequisitionId = @Id
-                      ORDER BY d.ItemId", con))
+                             LEFT  JOIN dbo.ItemUnit u ON u.UnitId = i.UnitId
+                      WHERE  d.PoId = @Id
+                      ORDER BY d.PoDetailId", con))
                 {
-                    cmd.Parameters.Add("@Id", SqlDbType.Int).Value = reqId;
+                    cmd.Parameters.Add("@Id", SqlDbType.Int).Value = poId;
                     new SqlDataAdapter(cmd).Fill(items);
                 }
 
@@ -226,39 +223,41 @@ namespace Nexa_ERP.Inventory
                     @"SELECT g.ReceiveId, g.ReceiveNo, g.ReceiveDate, g.ChallanNo, g.Remarks, g.ReceivedBy, g.StatusId,
                              (SELECT SUM(x.ReceiveQty) FROM dbo.GoodsReceiveDetails x WHERE x.ReceiveId = g.ReceiveId) AS TotalQty
                       FROM   dbo.GoodsReceiveMaster g
-                      WHERE  g.RequisitionId = @Id
+                      WHERE  g.PoId = @Id
                       ORDER BY g.ReceiveId DESC", con))
                 {
-                    cmd.Parameters.Add("@Id", SqlDbType.Int).Value = reqId;
+                    cmd.Parameters.Add("@Id", SqlDbType.Int).Value = poId;
                     new SqlDataAdapter(cmd).Fill(history);
                 }
             }
             catch (Exception ex) { CloseConnection(); ShowAlert(ex.Message); return; }
             finally { CloseConnection(); }
 
-            if (master.Rows.Count == 0) { ShowAlert("Requisition not found."); LoadRequisitionList(); return; }
-            if (!allowed) { ShowAlert("Your role does not have Receive permission for this store."); LoadRequisitionList(); return; }
+            if (master.Rows.Count == 0) { ShowAlert("Purchase Order not found."); LoadPoList(); return; }
+            if (!allowed) { ShowAlert("Your role does not have Receive permission for this store."); LoadPoList(); return; }
 
             DataRow m = master.Rows[0];
-            bool approved = Convert.ToInt32(m["StatusId"]) == ApprovedStatusId;
+            bool confirmed = Convert.ToInt32(m["StatusId"]) == PoConfirmedStatusId;
             decimal balance = 0;
             foreach (DataRow r in items.Rows) balance += Convert.ToDecimal(r["BalanceQty"]);
 
-            CanReceiveNow = allowed && approved;     // bind এর আগে ঠিক করা
+            CanReceiveNow = allowed && confirmed;     // bind এর আগে ঠিক করা
 
-            lblReqNo.Text = m["RequisitionNo"].ToString();
-            lblReqDate.Text = Convert.ToDateTime(m["RequisitionDate"]).ToString("dd-MMM-yyyy");
-            lblBranch.Text = m["BranchName"].ToString();
-            lblDepartment.Text = m["DepartmentName"].ToString();
-            lblStore.Text = m["StoreName"].ToString();
-            lblReqBy.Text = m["RequisitionBy"].ToString();
-            lblMasterRemarks.Text = m["Remarks"].ToString();
+            lblPoNo.Text = Convert.ToString(m["PoNo"]);
+            lblPoDate.Text = Convert.ToDateTime(m["PoDate"]).ToString("dd-MMM-yyyy");
+            lblSupplier.Text = Convert.ToString(m["SupplierName"]);
+            lblReqNo.Text = Convert.ToString(m["RequisitionNo"]);
+            lblStore.Text = Convert.ToString(m["StoreName"]);
+            lblCurrency.Text = Convert.ToString(m["CurrencyName"]) + " (Rate " + Convert.ToDecimal(m["ConvRate"]).ToString("0.######") + ")";
+            lblPoBy.Text = Convert.ToString(m["CreatedBy"]);
+            lblMasterRemarks.Text = Convert.ToString(m["Remarks"]);
 
             ListView2.DataSource = items; ListView2.DataBind();
             ListView3.DataSource = history; ListView3.DataBind();
 
-            hfRequisitionId.Value = reqId.ToString();
-            lblFormTitle.Text = "Goods Receive (" + lblReqNo.Text + ")";
+            hfPoId.Value = poId.ToString();
+            ViewState["SaveToken"] = Guid.NewGuid();     // একই ফর্ম দুইবার Save ঠেকানোর জন্য
+            lblFormTitle.Text = "Goods Receive (" + lblPoNo.Text + ")";
             txtReceiveDate.Text = DateTime.Today.ToString("yyyy-MM-dd");
             txtChallan.Text = string.Empty;
             txtRemarks.Text = string.Empty;
@@ -269,14 +268,14 @@ namespace Nexa_ERP.Inventory
 
             pnlMsg.Visible = true;
             const string box = "mt-4 rounded border px-3 py-2 text-sm ";
-            if (!approved)
+            if (!confirmed)
             {
-                lblMsg.Text = "This requisition is not fully approved yet, so it cannot be received.";
+                lblMsg.Text = "This Purchase Order is cancelled, so it cannot be received.";
                 pnlMsg.CssClass = box + "bg-red-50 border-red-300 text-red-800";
             }
             else if (balance <= 0)
             {
-                lblMsg.Text = "All approved quantity has been received.";
+                lblMsg.Text = "All quantity of this Purchase Order has been received.";
                 pnlMsg.CssClass = box + "bg-green-50 border-green-300 text-green-800";
             }
             else
@@ -291,10 +290,10 @@ namespace Nexa_ERP.Inventory
 
         protected void btnBack_Click(object sender, EventArgs e)
         {
-            hfRequisitionId.Value = string.Empty;
+            hfPoId.Value = string.Empty;
             pnlDetail.Visible = false;
             pnlList.Visible = true;
-            LoadRequisitionList();
+            LoadPoList();
         }
 
         // =============================================================
@@ -302,11 +301,11 @@ namespace Nexa_ERP.Inventory
         // =============================================================
         protected void btnReceive_Click(object sender, EventArgs e)
         {
-            int reqId;
-            if (!int.TryParse(hfRequisitionId.Value, out reqId)) { ShowAlert("No requisition selected."); return; }
+            int poId;
+            if (!int.TryParse(hfPoId.Value, out poId)) { ShowAlert("No purchase order selected."); return; }
 
             DateTime rd;
-            if (!DateTime.TryParse(txtReceiveDate.Text, CultureInfo.InvariantCulture, DateTimeStyles.None, out rd))
+            if (!DateTime.TryParseExact(txtReceiveDate.Text.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out rd))
             { ShowAlert("Please select a valid Receive Date."); return; }
 
             StringBuilder xml = new StringBuilder("<rows>");
@@ -321,25 +320,29 @@ namespace Nexa_ERP.Inventory
                 if (txt.Length == 0) continue;
 
                 decimal q; int itemId;
-                if (!decimal.TryParse(txt, out q) || q < 0) { ShowAlert("Receive Qty must be a valid number."); return; }
+                if (!decimal.TryParse(txt, NumberStyles.Number, CultureInfo.InvariantCulture, out q) || q < 0 || q >= 1000000000m)
+                { ShowAlert("Receive Qty must be a valid number."); return; }
                 if (q == 0 || !int.TryParse(h.Value, out itemId)) continue;
 
-                xml.Append("<row i=\"" + itemId + "\" q=\"" + q.ToString(CultureInfo.InvariantCulture) + "\"/>");
+                xml.Append("<row i=\"" + itemId + "\" q=\"" + Math.Round(q, 4).ToString(CultureInfo.InvariantCulture) + "\"/>");
                 count++;
             }
             xml.Append("</rows>");
 
             if (count == 0) { ShowAlert("Enter at least one Receive Qty."); return; }
 
-            RunProc("dbo.sp_GoodsReceive_Save", reqId, cmd =>
+            Guid token = ViewState["SaveToken"] is Guid ? (Guid)ViewState["SaveToken"] : Guid.NewGuid();
+
+            RunProc("dbo.sp_GoodsReceive_Save", poId, cmd =>
             {
-                cmd.Parameters.Add("@RequisitionId", SqlDbType.Int).Value = reqId;
+                cmd.Parameters.Add("@PoId", SqlDbType.Int).Value = poId;
                 cmd.Parameters.Add("@ReceiveDate", SqlDbType.Date).Value = rd;
                 cmd.Parameters.Add("@ChallanNo", SqlDbType.NVarChar, 50).Value = txtChallan.Text.Trim();
                 cmd.Parameters.Add("@Remarks", SqlDbType.NVarChar, 500).Value = txtRemarks.Text.Trim();
                 cmd.Parameters.Add("@UserId", SqlDbType.NVarChar, 50).Value = MyUserId;
                 cmd.Parameters.Add("@RoleId", SqlDbType.Int).Value = MyRoleId;
                 cmd.Parameters.Add("@DetailXml", SqlDbType.Xml).Value = xml.ToString();
+                cmd.Parameters.Add("@SaveToken", SqlDbType.UniqueIdentifier).Value = token;
             });
         }
 
@@ -350,14 +353,14 @@ namespace Nexa_ERP.Inventory
         {
             if (e.CommandName != "CancelRcv") return;
 
-            int reqId;
-            if (!int.TryParse(hfRequisitionId.Value, out reqId)) return;
+            int poId;
+            if (!int.TryParse(hfPoId.Value, out poId)) return;
 
             if (string.IsNullOrWhiteSpace(txtRemarks.Text))
             { ShowAlert("Please write the reason in Remarks to cancel."); return; }
 
             int receiveId = Convert.ToInt32(e.CommandArgument);
-            RunProc("dbo.sp_GoodsReceive_Cancel", reqId, cmd =>
+            RunProc("dbo.sp_GoodsReceive_Cancel", poId, cmd =>
             {
                 cmd.Parameters.Add("@ReceiveId", SqlDbType.Int).Value = receiveId;
                 cmd.Parameters.Add("@UserId", SqlDbType.NVarChar, 50).Value = MyUserId;
@@ -367,9 +370,9 @@ namespace Nexa_ERP.Inventory
         }
 
         // Stored procedure চালিয়ে ফলাফল দেখায়, তারপর Detail রিফ্রেশ করে
-        private void RunProc(string procName, int reqId, Action<SqlCommand> addParams)
+        private void RunProc(string procName, int poId, Action<SqlCommand> addParams)
         {
-            int code = -1; string message = "";
+            string message = "";
             try
             {
                 con = conn.openConnection();
@@ -382,14 +385,13 @@ namespace Nexa_ERP.Inventory
                     cmd.Parameters.Add(pCode);
                     cmd.Parameters.Add(pMsg);
                     cmd.ExecuteNonQuery();
-                    code = Convert.ToInt32(pCode.Value);
                     message = Convert.ToString(pMsg.Value);
                 }
             }
             catch (Exception ex) { message = ex.Message; }
             finally { CloseConnection(); }
 
-            LoadDetail(reqId);
+            LoadDetail(poId);
             ShowAlert(message);
         }
 
@@ -403,7 +405,7 @@ namespace Nexa_ERP.Inventory
 
         private void ShowAlert(string message)
         {
-            string safe = (message ?? string.Empty).Replace("\\", "\\\\").Replace("'", "\\'").Replace("\r", " ").Replace("\n", " ");
+            string safe = HttpUtility.JavaScriptStringEncode(message ?? string.Empty);
             ScriptManager.RegisterStartupScript(this, this.GetType(), Guid.NewGuid().ToString(), "alert('" + safe + "');", true);
         }
     }
