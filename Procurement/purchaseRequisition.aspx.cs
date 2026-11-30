@@ -10,8 +10,11 @@ namespace Nexa_ERP.Procurement
 {
     public partial class purchaseRequisition : System.Web.UI.Page
     {
-        SqlConnection con;
-        DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
+        // প্রতিবার নতুন object, কারণ using শেষে Dispose হলে পুরনো connection এর ConnectionString মুছে যায়
+        private static SqlConnection OpenDb()
+        {
+            return new DatabaseConnectionMerchandising().openConnection();
+        }
 
         // শুধু Draft অবস্থার রিকুইজিশন Edit করা যাবে
         private const int DraftStatusId = 1;
@@ -30,6 +33,11 @@ namespace Nexa_ERP.Procurement
                 }
                 return dt;
             }
+        }
+
+        private string MyUserId
+        {
+            get { return Session["UserId"] != null ? Session["UserId"].ToString() : ""; }
         }
 
         // =============================================================
@@ -107,41 +115,42 @@ namespace Nexa_ERP.Procurement
 
             try
             {
-                con = conn.openConnection();
-
-                using (SqlCommand cmd = new SqlCommand(
-                    @"SELECT RequisitionId, RequisitionNo, RequisitionDate, BranchId, DepartmentId, RequisitionTypeId,
-                             ReceivingStoreId, PurchaseType, PriorityType, RequisitionBy, Remarks, StatusId
-                      FROM   dbo.PurchaseRequisitionMaster
-                      WHERE  RequisitionId = @Id", con))
+                using (SqlConnection con = OpenDb())
                 {
-                    cmd.Parameters.Add("@Id", SqlDbType.Int).Value = reqId;
-                    new SqlDataAdapter(cmd).Fill(master);
-                }
+                    using (SqlCommand cmd = new SqlCommand(
+                        @"SELECT RequisitionId, RequisitionNo, RequisitionDate, BranchId, DepartmentId, RequisitionTypeId,
+                                 ReceivingStoreId, PurchaseType, PriorityType, RequisitionBy, Remarks, StatusId
+                          FROM   dbo.PurchaseRequisitionMaster
+                          WHERE  RequisitionId = @Id", con))
+                    using (SqlDataAdapter adapter = new SqlDataAdapter(cmd))
+                    {
+                        cmd.Parameters.Add("@Id", SqlDbType.Int).Value = reqId;
+                        adapter.Fill(master);
+                    }
 
-                using (SqlCommand cmd = new SqlCommand(
-                    @"SELECT d.ItemId, i.ItemName, d.ReqQty, d.StockQty, u.UnitName, d.Rate,
-                             d.CurrencyId, c.CurrencyCode + ' - ' + c.CurrencyName AS CurrencyText,
-                             d.Origin, d.ItemSpecification, d.Remarks
-                      FROM   dbo.PurchaseRequisitionDetails d
-                             INNER JOIN dbo.ItemName i ON i.ItemId = d.ItemId
-                             LEFT JOIN  dbo.ItemUnit u ON u.UnitId = i.UnitId
-                             LEFT JOIN  dbo.Currency c ON c.CurrencyId = d.CurrencyId
-                      WHERE  d.RequisitionId = @Id
-                      ORDER BY d.ItemId", con))
-                {
-                    cmd.Parameters.Add("@Id", SqlDbType.Int).Value = reqId;
-                    new SqlDataAdapter(cmd).Fill(src);
+                    using (SqlCommand cmd = new SqlCommand(
+                        @"SELECT d.ItemId, i.ItemName, d.ReqQty, d.StockQty, u.UnitName, d.Rate,
+                                 d.CurrencyId, c.CurrencyCode + ' - ' + c.CurrencyName AS CurrencyText,
+                                 d.Origin, d.ItemSpecification, d.Remarks
+                          FROM   dbo.PurchaseRequisitionDetails d
+                                 INNER JOIN dbo.ItemName i ON i.ItemId = d.ItemId
+                                 LEFT JOIN  dbo.ItemUnit u ON u.UnitId = i.UnitId
+                                 LEFT JOIN  dbo.Currency c ON c.CurrencyId = d.CurrencyId
+                          WHERE  d.RequisitionId = @Id
+                          ORDER BY d.ItemId", con))
+                    using (SqlDataAdapter adapter = new SqlDataAdapter(cmd))
+                    {
+                        cmd.Parameters.Add("@Id", SqlDbType.Int).Value = reqId;
+                        adapter.Fill(src);
+                    }
                 }
             }
             catch (Exception ex)
             {
-                CloseConnection();
                 SwitchPage("List");
                 ShowAlert(ex.Message);
                 return;
             }
-            finally { CloseConnection(); }
 
             if (master.Rows.Count == 0)
             {
@@ -369,98 +378,139 @@ namespace Nexa_ERP.Procurement
             bool isEdit = int.TryParse(hfRequisitionId.Value, out editId);
 
             string newNo = null;
-            bool saved = false;
+            bool notDraft = false;
 
+            // Master, Details, Department ও Approval Chain একটি Transaction এ।
+            // কোনো ধাপ ব্যর্থ হলে কিছুই সেভ হবে না (Commit না হলে using শেষে Rollback)।
             try
             {
-                con = conn.openConnection();
-                string procName = isEdit ? "dbo.sp_PurchaseRequisition_Update"
-                                         : "dbo.sp_PurchaseRequisition_Save";
-
-                using (SqlCommand cmd = new SqlCommand(procName, con))
+                using (SqlConnection con = OpenDb())
+                using (SqlTransaction tran = con.BeginTransaction())
                 {
-                    cmd.CommandType = CommandType.StoredProcedure;
-
-                    if (isEdit)
-                        cmd.Parameters.AddWithValue("@RequisitionId", editId);
-
-                    cmd.Parameters.AddWithValue("@BranchId", Convert.ToInt32(ddlBranch.SelectedValue));
-                    cmd.Parameters.AddWithValue("@RequisitionTypeId", Convert.ToInt32(ddlRequisitionType.SelectedValue));
-                    cmd.Parameters.AddWithValue("@RequisitionDate", reqDate);
-                    cmd.Parameters.AddWithValue("@PurchaseType", ddlPurchaseType.SelectedValue);
-                    cmd.Parameters.AddWithValue("@ReceivingStoreId", Convert.ToInt32(ddlReceivingStore.SelectedValue));
-                    cmd.Parameters.AddWithValue("@PriorityType", ddlPriorityType.SelectedValue);
-                    cmd.Parameters.AddWithValue("@RequisitionBy", txtRequisitionBy.Text.Trim());
-                    cmd.Parameters.AddWithValue("@Remarks", txtMasterRemarks.Text.Trim());
-                    cmd.Parameters.AddWithValue("@StatusId", statusId);
-
-                    if (!isEdit)
-                        cmd.Parameters.AddWithValue("@CreatedBy", hfUserId.Value ?? "");
-
-                    // Detail এর সব row একসাথে Table-Valued Parameter হিসেবে যাবে
-                    DataTable items = RequisitionItems.DefaultView.ToTable(false,
-                        "ItemId", "ReqQty", "StockQty", "Rate", "CurrencyId",
-                        "Origin", "ItemSpecification", "Remarks");
-
-                    SqlParameter pItems = cmd.Parameters.AddWithValue("@Items", items);
-                    pItems.SqlDbType = SqlDbType.Structured;
-                    pItems.TypeName = "dbo.PurchaseRequisitionItemType";
-
-                    var outNo = new SqlParameter("@NewRequisitionNo", SqlDbType.NVarChar, 30)
+                    // অন্য ট্যাব/ইউজার ইতিমধ্যে Submit করে ফেললে পুরোনো ফর্ম দিয়ে overwrite করা যাবে না
+                    if (isEdit && !IsRequisitionDraft(con, tran, editId))
                     {
-                        Direction = ParameterDirection.Output
-                    };
-                    cmd.Parameters.Add(outNo);
-
-                    cmd.ExecuteNonQuery();
-
-                    newNo = Convert.ToString(outNo.Value);
-                    saved = true;
-                }
-
-                // ---- Department বসানো + Submit হলে Approval Chain তৈরি ----
-                int savedId = isEdit ? editId : 0;
-                if (savedId == 0)
-                {
-                    using (SqlCommand f = new SqlCommand(
-                        "SELECT RequisitionId FROM dbo.PurchaseRequisitionMaster WHERE RequisitionNo = @No", con))
-                    {
-                        f.Parameters.Add("@No", SqlDbType.NVarChar, 30).Value = newNo;
-                        savedId = Convert.ToInt32(f.ExecuteScalar());
+                        notDraft = true;
                     }
-                }
-
-                using (SqlCommand d = new SqlCommand(
-                    "UPDATE dbo.PurchaseRequisitionMaster SET DepartmentId = @Dept, CurrentLevel = NULL WHERE RequisitionId = @Id", con))
-                {
-                    d.Parameters.Add("@Dept", SqlDbType.Int).Value = Convert.ToInt32(ddlDepartment.SelectedValue);
-                    d.Parameters.Add("@Id", SqlDbType.Int).Value = savedId;
-                    d.ExecuteNonQuery();
-                }
-
-                if (statusId == SubmittedStatusId)
-                {
-                    using (SqlCommand init = new SqlCommand("dbo.sp_PRApproval_Init", con))
+                    else
                     {
-                        init.CommandType = CommandType.StoredProcedure;
-                        init.Parameters.Add("@RequisitionId", SqlDbType.Int).Value = savedId;
-                        init.ExecuteNonQuery();
+                        string procName = isEdit ? "dbo.sp_PurchaseRequisition_Update"
+                                                 : "dbo.sp_PurchaseRequisition_Save";
+
+                        using (SqlCommand cmd = new SqlCommand(procName, con, tran))
+                        {
+                            cmd.CommandType = CommandType.StoredProcedure;
+
+                            if (isEdit)
+                                cmd.Parameters.Add("@RequisitionId", SqlDbType.Int).Value = editId;
+
+                            cmd.Parameters.Add("@BranchId", SqlDbType.Int).Value = Convert.ToInt32(ddlBranch.SelectedValue);
+                            cmd.Parameters.Add("@RequisitionTypeId", SqlDbType.Int).Value = Convert.ToInt32(ddlRequisitionType.SelectedValue);
+                            cmd.Parameters.Add("@RequisitionDate", SqlDbType.Date).Value = reqDate;
+                            cmd.Parameters.AddWithValue("@PurchaseType", ddlPurchaseType.SelectedValue);
+                            cmd.Parameters.Add("@ReceivingStoreId", SqlDbType.Int).Value = Convert.ToInt32(ddlReceivingStore.SelectedValue);
+                            cmd.Parameters.AddWithValue("@PriorityType", ddlPriorityType.SelectedValue);
+                            cmd.Parameters.AddWithValue("@RequisitionBy", txtRequisitionBy.Text.Trim());
+                            cmd.Parameters.AddWithValue("@Remarks", txtMasterRemarks.Text.Trim());
+                            cmd.Parameters.Add("@StatusId", SqlDbType.Int).Value = statusId;
+
+                            if (!isEdit)
+                                cmd.Parameters.AddWithValue("@CreatedBy", MyUserId);
+
+                            // Detail এর সব row একসাথে Table-Valued Parameter হিসেবে যাবে
+                            DataTable items = RequisitionItems.DefaultView.ToTable(false,
+                                "ItemId", "ReqQty", "StockQty", "Rate", "CurrencyId",
+                                "Origin", "ItemSpecification", "Remarks");
+
+                            SqlParameter pItems = cmd.Parameters.Add("@Items", SqlDbType.Structured);
+                            pItems.TypeName = "dbo.PurchaseRequisitionItemType";
+                            pItems.Value = items;
+
+                            var outNo = new SqlParameter("@NewRequisitionNo", SqlDbType.NVarChar, 30)
+                            {
+                                Direction = ParameterDirection.Output
+                            };
+                            cmd.Parameters.Add(outNo);
+
+                            cmd.ExecuteNonQuery();
+
+                            newNo = Convert.ToString(outNo.Value);
+                        }
+
+                        // ---- Department বসানো + Submit হলে Approval Chain তৈরি ----
+                        int savedId = editId;
+                        if (!isEdit)
+                        {
+                            using (SqlCommand f = new SqlCommand(
+                                "SELECT RequisitionId FROM dbo.PurchaseRequisitionMaster WHERE RequisitionNo = @No", con, tran))
+                            {
+                                f.Parameters.Add("@No", SqlDbType.NVarChar, 30).Value = newNo;
+                                object id = f.ExecuteScalar();
+                                if (id == null) throw new InvalidOperationException("Saved requisition was not found.");
+                                savedId = Convert.ToInt32(id);
+                            }
+                        }
+
+                        using (SqlCommand d = new SqlCommand(
+                            "UPDATE dbo.PurchaseRequisitionMaster SET DepartmentId = @Dept, CurrentLevel = NULL WHERE RequisitionId = @Id", con, tran))
+                        {
+                            d.Parameters.Add("@Dept", SqlDbType.Int).Value = Convert.ToInt32(ddlDepartment.SelectedValue);
+                            d.Parameters.Add("@Id", SqlDbType.Int).Value = savedId;
+                            d.ExecuteNonQuery();
+                        }
+
+                        if (statusId == SubmittedStatusId)
+                        {
+                            using (SqlCommand init = new SqlCommand("dbo.sp_PRApproval_Init", con, tran))
+                            {
+                                init.CommandType = CommandType.StoredProcedure;
+                                init.Parameters.Add("@RequisitionId", SqlDbType.Int).Value = savedId;
+                                init.ExecuteNonQuery();
+                            }
+                        }
+
+                        tran.Commit();
                     }
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
-            finally { CloseConnection(); }
+            catch (Exception ex)
+            {
+                ShowAlert(ex.Message);
+                return;
+            }
 
-            if (!saved) return;
+            if (notDraft)
+            {
+                ShowAlert("Only a Draft requisition can be edited. This requisition is no longer a Draft.");
+                ResetForm();
+                LoadRequisitionList();
+                SwitchPage("List");
+                return;
+            }
 
-            string action = statusId == 2 ? "Submitted" : (isEdit ? "Updated" : "Saved");
+            // Update এ SP নম্বর ফেরত না দিলে ফর্মের নম্বরটাই দেখাবে (ResetForm এর আগে ধরে রাখা)
+            string shownNo = string.IsNullOrEmpty(newNo) ? txtRequisitionNo.Text : newNo;
+
+            string action = statusId == SubmittedStatusId ? "Submitted" : (isEdit ? "Updated" : "Saved");
             ResetForm();
             LoadRequisitionList();
 
             // Edit শেষে List এ ফিরে যাবে
             if (isEdit) SwitchPage("List");
 
-            ShowAlert(action + " successfully. Requisition No: " + newNo);
+            ShowAlert(action + " successfully. Requisition No: " + shownNo);
+        }
+
+        // শুধু Draft (StatusId = 1) হলে true। Transaction শেষ না হওয়া পর্যন্ত সারিটি lock থাকে
+        private static bool IsRequisitionDraft(SqlConnection con, SqlTransaction tran, int reqId)
+        {
+            using (SqlCommand cmd = new SqlCommand(
+                "SELECT StatusId FROM dbo.PurchaseRequisitionMaster WITH (UPDLOCK, HOLDLOCK) WHERE RequisitionId = @Id", con, tran))
+            {
+                cmd.Parameters.Add("@Id", SqlDbType.Int).Value = reqId;
+                object o = cmd.ExecuteScalar();
+                return o != null && o != DBNull.Value && Convert.ToInt32(o) == DraftStatusId;
+            }
         }
 
         // ঐ Department এ অন্তত একটি Approval Level আছে কিনা
@@ -468,7 +518,7 @@ namespace Nexa_ERP.Procurement
         {
             try
             {
-                con = conn.openConnection();
+                using (SqlConnection con = OpenDb())
                 using (SqlCommand cmd = new SqlCommand(
                     "SELECT COUNT(*) FROM dbo.PRApprovalLayer WHERE DepartmentId = @D", con))
                 {
@@ -477,7 +527,6 @@ namespace Nexa_ERP.Procurement
                 }
             }
             catch (Exception ex) { ShowAlert(ex.Message); return false; }
-            finally { CloseConnection(); }
         }
 
         // =============================================================
@@ -546,25 +595,30 @@ namespace Nexa_ERP.Procurement
 
             try
             {
-                con = conn.openConnection();
-                // WHERE এ StatusId = Submitted থাকায় Approved/Rejected/Draft রিকুইজিশনে কিছু বদলাবে না।
-                // কোনো Level এ Approve/Reject হয়ে গেলে (ApprovalStatus <> 0) আর ফেরানো যাবে না।
-                using (SqlCommand cmd = new SqlCommand(
-                    @"UPDATE m
-                         SET StatusId = @Draft, CurrentLevel = NULL
-                        FROM dbo.PurchaseRequisitionMaster m
-                       WHERE m.RequisitionId = @Id
-                         AND m.StatusId = @Submitted
-                         AND NOT EXISTS (SELECT 1 FROM dbo.PurchaseRequisitionApproval a
-                                          WHERE a.RequisitionId = m.RequisitionId AND a.ApprovalStatus <> 0);
-
-                      IF @@ROWCOUNT > 0
-                          DELETE FROM dbo.PurchaseRequisitionApproval WHERE RequisitionId = @Id;", con))
+                using (SqlConnection con = OpenDb())
+                using (SqlTransaction tran = con.BeginTransaction())
                 {
-                    cmd.Parameters.Add("@Draft", SqlDbType.Int).Value = DraftStatusId;
-                    cmd.Parameters.Add("@Submitted", SqlDbType.Int).Value = SubmittedStatusId;
-                    cmd.Parameters.Add("@Id", SqlDbType.Int).Value = reqId;
-                    affected = cmd.ExecuteNonQuery();
+                    // WHERE এ StatusId = Submitted থাকায় Approved/Rejected/Draft রিকুইজিশনে কিছু বদলাবে না।
+                    // কোনো Level এ Approve/Reject হয়ে গেলে (ApprovalStatus <> 0) আর ফেরানো যাবে না।
+                    using (SqlCommand cmd = new SqlCommand(
+                        @"UPDATE m
+                             SET StatusId = @Draft, CurrentLevel = NULL
+                            FROM dbo.PurchaseRequisitionMaster m
+                           WHERE m.RequisitionId = @Id
+                             AND m.StatusId = @Submitted
+                             AND NOT EXISTS (SELECT 1 FROM dbo.PurchaseRequisitionApproval a
+                                              WHERE a.RequisitionId = m.RequisitionId AND a.ApprovalStatus <> 0);
+
+                          IF @@ROWCOUNT > 0
+                              DELETE FROM dbo.PurchaseRequisitionApproval WHERE RequisitionId = @Id;", con, tran))
+                    {
+                        cmd.Parameters.Add("@Draft", SqlDbType.Int).Value = DraftStatusId;
+                        cmd.Parameters.Add("@Submitted", SqlDbType.Int).Value = SubmittedStatusId;
+                        cmd.Parameters.Add("@Id", SqlDbType.Int).Value = reqId;
+                        affected = cmd.ExecuteNonQuery();
+                    }
+
+                    tran.Commit();
                 }
             }
             catch (Exception ex)
@@ -572,7 +626,6 @@ namespace Nexa_ERP.Procurement
                 ShowAlert(ex.Message);
                 return;
             }
-            finally { CloseConnection(); }
 
             LoadRequisitionList();
 
@@ -623,7 +676,7 @@ namespace Nexa_ERP.Procurement
 
             try
             {
-                con = conn.openConnection();
+                using (SqlConnection con = OpenDb())
                 using (SqlCommand cmd = new SqlCommand(sql, con))
                 {
                     cmd.Parameters.Add("@BranchId", SqlDbType.Int).Value = (object)pBranch ?? DBNull.Value;
@@ -645,7 +698,6 @@ namespace Nexa_ERP.Procurement
                 if (ex.Number != 208) ShowAlert(ex.Message);
             }
             catch (Exception ex) { ShowAlert(ex.Message); }
-            finally { CloseConnection(); }
         }
 
         // =============================================================
@@ -757,7 +809,7 @@ namespace Nexa_ERP.Procurement
 
             try
             {
-                con = conn.openConnection();
+                using (SqlConnection con = OpenDb())
                 using (SqlCommand cmd = new SqlCommand(
                     @"SELECT i.ItemId, i.ItemName, u.UnitName
                       FROM dbo.ItemName i
@@ -774,7 +826,6 @@ namespace Nexa_ERP.Procurement
                 }
             }
             catch (Exception ex) { ShowAlert(ex.Message); }
-            finally { CloseConnection(); }
         }
 
         // =============================================================
@@ -789,7 +840,7 @@ namespace Nexa_ERP.Procurement
 
             try
             {
-                con = conn.openConnection();
+                using (SqlConnection con = OpenDb())
                 using (SqlCommand cmd = new SqlCommand(
                     @"SELECT ISNULL(MAX(CAST(RIGHT(RequisitionNo, 4) AS INT)), 0) + 1
                       FROM dbo.PurchaseRequisitionMaster
@@ -804,7 +855,6 @@ namespace Nexa_ERP.Procurement
                 // 208 = টেবিল এখনও তৈরি হয়নি, তখন প্রথম নম্বর দেখাবে
                 if (ex.Number != 208) ShowAlert(ex.Message);
             }
-            finally { CloseConnection(); }
 
             return prefix + next.ToString("D4");
         }
@@ -818,7 +868,7 @@ namespace Nexa_ERP.Procurement
         {
             try
             {
-                con = conn.openConnection();
+                using (SqlConnection con = OpenDb())
                 using (SqlCommand cmd = new SqlCommand(sql, con))
                 {
                     cmd.Parameters.AddRange(parameters);
@@ -830,6 +880,7 @@ namespace Nexa_ERP.Procurement
                     ddl.DataTextField = textField;
                     ddl.DataValueField = valueField;
                     ddl.DataBind();
+                    cmd.Parameters.Clear();
                 }
             }
             catch (Exception ex)
@@ -837,15 +888,8 @@ namespace Nexa_ERP.Procurement
                 ddl.Items.Clear();
                 ShowAlert(ex.Message);
             }
-            finally { CloseConnection(); }
 
             ddl.Items.Insert(0, new ListItem(placeholder, ""));
-        }
-
-        private void CloseConnection()
-        {
-            if (con != null && con.State == ConnectionState.Open)
-                con.Close();
         }
 
         // "List" অথবা "Requisition" — পেজ লোড হওয়ার পর কোনটা দেখাবে

@@ -22,13 +22,14 @@ namespace Nexa_ERP.MasterConfiguration.ApprovalLayerSetup
             if (Session["UserId"] != null)
                 hfUserId.Value = Session["UserId"].ToString();
 
-            // ⚠ Department / Role টেবিলের নাম মিলিয়ে নিন
+            // ⚠ Department টেবিলের নাম মিলিয়ে নিন
             BindDropDown(ddlDepartment,
                 "SELECT DepartmentId, DepartmentName FROM dbo.Department ORDER BY DepartmentName",
                 "DepartmentName", "DepartmentId", "--Select Department--");
 
             BindDropDown(ddlRole,
-                "SELECT RoleId, RoleName FROM dbo.Role ORDER BY RoleName",
+                // Role আছে NexaMaster এ; NexaDBs এর dbo.View_Role (Approval পেজের মতোই) থেকে শুধু Active Role
+                "SELECT role_id AS RoleId, role_name AS RoleName FROM dbo.View_Role WHERE is_active = 1 ORDER BY role_name",
                 "RoleName", "RoleId", "--Select Role--");
 
             LoadLayers();
@@ -56,9 +57,9 @@ namespace Nexa_ERP.MasterConfiguration.ApprovalLayerSetup
             {
                 con = conn.openConnection();
                 using (SqlCommand cmd = new SqlCommand(
-                    @"SELECT l.LayerId, l.LevelNo, l.RoleId, r.RoleName
+                    @"SELECT l.LayerId, l.LevelNo, l.RoleId, r.role_name AS RoleName
                       FROM   dbo.PRApprovalLayer l
-                             LEFT JOIN dbo.Role r ON r.RoleId = l.RoleId
+                             LEFT JOIN dbo.View_Role r ON r.role_id = l.RoleId
                       WHERE  l.DepartmentId = @D
                       ORDER BY l.LevelNo", con))
                 {
@@ -91,9 +92,9 @@ namespace Nexa_ERP.MasterConfiguration.ApprovalLayerSetup
                 using (SqlCommand cmd = new SqlCommand(
                     @"SELECT d.DepartmentId, d.DepartmentName,
                              (SELECT COUNT(*) FROM dbo.PRApprovalLayer l WHERE l.DepartmentId = d.DepartmentId) AS TotalLevels,
-                             STUFF((SELECT ' > ' + ISNULL(r.RoleName, '?')
+                             STUFF((SELECT ' > ' + ISNULL(r.role_name, '?')
                                     FROM   dbo.PRApprovalLayer l
-                                           LEFT JOIN dbo.Role r ON r.RoleId = l.RoleId
+                                           LEFT JOIN dbo.View_Role r ON r.role_id = l.RoleId
                                     WHERE  l.DepartmentId = d.DepartmentId
                                     ORDER BY l.LevelNo
                                     FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 3, '') AS Chain

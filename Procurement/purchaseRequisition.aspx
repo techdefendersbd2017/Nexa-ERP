@@ -76,7 +76,7 @@
                     <p class="text-xl mb-1 font-medium">Purchase Requisition List</p>
                 </div>
                 <!-- Green Add New Button -->
-                <asp:LinkButton ID="lnkAddNew" runat="server" PostBackUrl="~/eSTrimCode/purchaseRequisition.aspx" CssClass="flex gap-1.5 items-center bg-[#16A34A] hover:bg-[#15803D] text-white transition-all duration-200 px-3 py-2 rounded cursor-pointer shadow-md font-medium text-sm no-underline justify-center ">
+                <asp:LinkButton ID="lnkAddNew" runat="server" CssClass="flex gap-1.5 items-center bg-[#16A34A] hover:bg-[#15803D] text-white transition-all duration-200 px-3 py-2 rounded cursor-pointer shadow-md font-medium text-sm no-underline justify-center ">
                     <i class="fa-solid fa-plus text-xs"></i>
                     <span>Add New</span>
                 </asp:LinkButton>
@@ -218,7 +218,7 @@
                 <div class="text-white">
                     <p class="text-xl mb-1 font-medium"><asp:Label ID="lblFormTitle" runat="server" Text="Purchase Requisition"></asp:Label></p>
                 </div>
-                <asp:LinkButton ID="lnkBackToList" runat="server" PostBackUrl="~/eSTrimCode/purchaseRequisitionList.aspx" CssClass="flex gap-2 items-center bg-[#f0f0f0] hover:bg-[#cbd5e1] text-gray-700 transition-all duration-200 px-3 py-2 rounded cursor-pointer no-underline font-medium text-sm">
+                <asp:LinkButton ID="lnkBackToList" runat="server" CssClass="flex gap-2 items-center bg-[#f0f0f0] hover:bg-[#cbd5e1] text-gray-700 transition-all duration-200 px-3 py-2 rounded cursor-pointer no-underline font-medium text-sm">
                     <i class="fa-solid fa-arrow-left text-gray-500"></i>
                     <span>Back To List</span>
                 </asp:LinkButton>
