@@ -455,6 +455,7 @@ function showNotification%28message%29 {
     <Content Include="HRMPayroll\HRMPayrollReports\LeaveReports.aspx" />
     <Content Include="HRMPayroll\HRMPayrollReports\PayrollReports\SalarySheetBangla.aspx" />
     <Content Include="HRMPayroll\HRMPayrollReports\PayrollReports\SalarySheetBanglaCompliance.aspx" />
+    <Content Include="HRMPayroll\HRMPayrollReports\PayrollReports\SalarySheetBanglaPecock.aspx" />
     <Content Include="HRMPayroll\HRMPayrollReports\Payroll_Reports.aspx" />
     <Content Include="HRMPayroll\Payrollinformation\BankAccountNumberUpload.aspx" />
     <Content Include="Inventory\GoodsReceive.aspx" />
@@ -978,6 +979,13 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="HRMPayroll\HRMPayrollReports\PayrollReports\SalarySheetBanglaCompliance.aspx.designer.cs">
       <DependentUpon>SalarySheetBanglaCompliance.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="HRMPayroll\HRMPayrollReports\PayrollReports\SalarySheetBanglaPecock.aspx.cs">
+      <DependentUpon>SalarySheetBanglaPecock.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="HRMPayroll\HRMPayrollReports\PayrollReports\SalarySheetBanglaPecock.aspx.designer.cs">
+      <DependentUpon>SalarySheetBanglaPecock.aspx</DependentUpon>
     </Compile>
     <Compile Include="HRMPayroll\HRMPayrollReports\Payroll_Reports.aspx.cs">
       <DependentUpon>Payroll_Reports.aspx</DependentUpon>
