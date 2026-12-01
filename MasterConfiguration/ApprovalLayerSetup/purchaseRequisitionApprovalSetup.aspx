@@ -84,7 +84,7 @@
                     </div>
 
                     <p class="text-xs text-gray-500 mt-2">
-                        একটি Department এ যত খুশি Level রাখা যাবে (২, ৩ বা আরও বেশি)। প্রতিটি Level এ Role অথবা নির্দিষ্ট User দেওয়া যাবে। Level ১ থেকে ক্রমানুসারে Approval হবে। একই Level এ একাধিক Role/User রাখতে "Add To" থেকে সেই Level বেছে নিন — ওই Level এর যেকোনো একজন Approve করলেই পরের Level এ যাবে।
+                        একটি Department এ সর্বোচ্চ ৪টি Level রাখা যাবে। প্রতিটি Level এ Role অথবা নির্দিষ্ট User দেওয়া যাবে। Level ১ থেকে ক্রমানুসারে Approval হবে; শেষ Level টিই Final। একই Level এ একাধিক Role/User রাখতে "Add To" থেকে সেই Level বেছে নিন — ওই Level এর যেকোনো একজন Approve করলেই পরের Level এ যাবে।
                         পরিবর্তন শুধু এরপর Submit হওয়া Requisition এ প্রযোজ্য হবে; আগে Submit হওয়া গুলো আগের Chain এই চলবে।
                     </p>
 
@@ -94,7 +94,7 @@
                                 <table class="w-full text-sm bg-white">
                                     <thead class="bg-[#255C8C] text-white">
                                         <tr>
-                                            <th class="px-2 py-1.5 text-left w-24">Level</th>
+                                            <th class="px-2 py-1.5 text-left w-40">Level</th>
                                             <th class="px-2 py-1.5 text-left w-24">Type</th>
                                             <th class="px-2 py-1.5 text-left">Approver</th>
                                             <th class="px-2 py-1.5 text-center w-40">Action</th>
@@ -107,7 +107,7 @@
                             </LayoutTemplate>
                             <ItemTemplate>
                                 <tr class='border-b border-gray-200 hover:bg-gray-50 <%# (bool)Eval("IsFirst") ? "border-t-2 border-t-gray-400" : "" %>'>
-                                    <td class="px-2 py-1 font-medium"><%# (bool)Eval("IsFirst") ? "Level " + Eval("LevelNo") : "" %></td>
+                                    <td class="px-2 py-1 font-medium"><%# (bool)Eval("IsFirst") ? "Level " + Eval("LevelNo") + ((bool)Eval("IsFinal") ? " <span class='ml-1 px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700'>Final</span>" : "") : "" %></td>
                                     <td class="px-2 py-1"><span class='px-2 py-0.5 rounded-full text-xs font-medium <%# Eval("ApproverType").ToString() == "User" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700" %>'><%#: Eval("ApproverType") %></span></td>
                                     <td class="px-2 py-1">
                                         <div class="font-medium"><%#: Eval("ApproverName") %></div>

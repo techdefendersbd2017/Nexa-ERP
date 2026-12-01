@@ -24,6 +24,9 @@ namespace Nexa_ERP.MasterConfiguration.ApprovalLayerSetup
               FROM   dbo.View_User
               ORDER BY username";
 
+        // একটি Department এ সর্বোচ্চ কতটি Level রাখা যাবে
+        private const int MaxLevels = 4;
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (IsPostBack) return;
@@ -170,6 +173,13 @@ namespace Nexa_ERP.MasterConfiguration.ApprovalLayerSetup
                     row["SubText"] = "User not found";
                 }
             }
+
+            // শেষ Level = Final (শুধু দেখানোর জন্য; Approve এর সময় MAX(LevelNo) থেকেই নির্ধারিত হবে)
+            dt.Columns.Add("IsFinal", typeof(bool));
+            int maxLv = 0;
+            foreach (DataRow row in dt.Rows) maxLv = Math.Max(maxLv, Convert.ToInt32(row["LevelNo"]));
+            foreach (DataRow row in dt.Rows) row["IsFinal"] = Convert.ToInt32(row["LevelNo"]) == maxLv;
+
             return dt;
         }
 
@@ -186,14 +196,19 @@ namespace Nexa_ERP.MasterConfiguration.ApprovalLayerSetup
         private void BindLevelDropDown(DataTable dt)
         {
             ddlLevel.Items.Clear();
-            ddlLevel.Items.Add(new ListItem("New Level", ""));
 
             HashSet<int> seen = new HashSet<int>();
+            List<ListItem> existing = new List<ListItem>();
             foreach (DataRow r in dt.Rows)
             {
                 int lv = Convert.ToInt32(r["LevelNo"]);
-                if (seen.Add(lv)) ddlLevel.Items.Add(new ListItem("Level " + lv, lv.ToString()));
+                if (seen.Add(lv)) existing.Add(new ListItem("Level " + lv, lv.ToString()));
             }
+
+            // সর্বোচ্চ Level এ পৌঁছালে "New Level" দেখানো হবে না
+            if (existing.Count < MaxLevels)
+                ddlLevel.Items.Add(new ListItem("New Level", ""));
+            foreach (ListItem li in existing) ddlLevel.Items.Add(li);
         }
 
         // =============================================================
@@ -287,6 +302,20 @@ namespace Nexa_ERP.MasterConfiguration.ApprovalLayerSetup
                         ShowAlert(byUser ? "This user is already added for this department."
                                          : "This role is already added for this department.");
                         return;
+                    }
+                }
+
+                if (pLevel == DBNull.Value)
+                {
+                    using (SqlCommand mc = new SqlCommand(
+                        "SELECT COUNT(DISTINCT LevelNo) FROM dbo.PRApprovalLayer WHERE DepartmentId = @C", con))
+                    {
+                        mc.Parameters.Add("@C", SqlDbType.Int).Value = dept;
+                        if (Convert.ToInt32(mc.ExecuteScalar()) >= MaxLevels)
+                        {
+                            ShowAlert("Maximum " + MaxLevels + " levels are allowed. Select an existing level in 'Add To'.");
+                            return;
+                        }
                     }
                 }
 
