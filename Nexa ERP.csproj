@@ -462,6 +462,7 @@ function showNotification%28message%29 {
     <Content Include="Inventory\InventoryConfiguration\StorePermission.aspx" />
     <Content Include="Inventory\StoreReports\StockReport.aspx" />
     <Content Include="MasterConfiguration\ApprovalLayerSetup\purchaseRequisitionApprovalSetup.aspx" />
+    <Content Include="MasterConfiguration\ApprovalLayerSetup\StoreRequisitionApprovalLayer.aspx" />
     <Content Include="MasterConfiguration\BuyerManagement\GarmentType.aspx" />
     <Content Include="MasterConfiguration\BuyerManagement\ProductCategory.aspx" />
     <Content Include="MasterConfiguration\BuyerManagement\Season.aspx" />
@@ -1028,6 +1029,13 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="MasterConfiguration\ApprovalLayerSetup\purchaseRequisitionApprovalSetup.aspx.designer.cs">
       <DependentUpon>purchaseRequisitionApprovalSetup.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="MasterConfiguration\ApprovalLayerSetup\StoreRequisitionApprovalLayer.aspx.cs">
+      <DependentUpon>StoreRequisitionApprovalLayer.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="MasterConfiguration\ApprovalLayerSetup\StoreRequisitionApprovalLayer.aspx.designer.cs">
+      <DependentUpon>StoreRequisitionApprovalLayer.aspx</DependentUpon>
     </Compile>
     <Compile Include="MasterConfiguration\BuyerManagement\GarmentType.aspx.cs">
       <DependentUpon>GarmentType.aspx</DependentUpon>
