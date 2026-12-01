@@ -198,8 +198,38 @@
         padding-top: 16px;
     }
 
+    /* ===== Grid Search ===== */
+    .search-bar {
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--border-soft);
+        background: #fafbfc;
+    }
+
+    .search-bar .input-group-text {
+        background: #fff;
+        border: 1px solid #d7dce3;
+        color: var(--text-muted);
+    }
+
+    .search-bar .btn {
+        padding: 8px 14px;
+    }
+
+    .search-info {
+        margin-top: 6px;
+        font-size: 0.78rem;
+        color: var(--text-muted);
+    }
+
+    .no-result {
+        padding: 24px;
+        text-align: center;
+        color: var(--text-muted);
+        font-size: 0.88rem;
+    }
+
     .grid-wrapper {
-        max-height: calc(100vh - 220px);
+        max-height: calc(100vh - 300px);
         overflow-y: auto;
         overflow-x: auto;
     }
@@ -552,6 +582,20 @@
                     <h4 class="mb-0">Designation List</h4>
                 </div>
 
+                <!-- ===== Search Box ===== -->
+                <div class="search-bar">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <asp:TextBox ID="txtSearch" runat="server" ClientIDMode="Static" CssClass="form-control"
+                            placeholder="Search by ID, Designation Name or Grade..." autocomplete="off"
+                            aria-label="Search designation"></asp:TextBox>
+                        <button type="button" id="btnClearSearch" class="btn btn-secondary" title="Clear search">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                    <div id="searchInfo" class="search-info"></div>
+                </div>
+
                 <div class="grid-wrapper">
                     <asp:GridView ID="gvDesignation"
                         runat="server"
@@ -572,6 +616,10 @@
                         </Columns>
 
                     </asp:GridView>
+
+                    <div id="noResult" class="no-result d-none">
+                        <i class="bi bi-inbox"></i> No matching designation found.
+                    </div>
                 </div>
 
             </div>
@@ -582,5 +630,75 @@
 
 </div>
 </form>
+
+<script>
+(function () {
+    var input = document.getElementById('txtSearch');
+    var clearButton = document.getElementById('btnClearSearch');
+    var info = document.getElementById('searchInfo');
+    var noResult = document.getElementById('noResult');
+    var grid = document.getElementById('<%= gvDesignation.ClientID %>');
+
+        function filterGrid() {
+            // গ্রিডে কোনো ডাটা না থাকলে GridView টেবিল তৈরি করে না
+            if (!grid) {
+                info.textContent = 'No data available.';
+                return;
+            }
+
+            var keyword = input.value.trim().toLowerCase();
+            var total = 0;
+            var visible = 0;
+
+            for (var i = 0; i < grid.rows.length; i++) {
+                var row = grid.rows[i];
+
+                // হেডার রো বাদ
+                if (row.getElementsByTagName('th').length > 0) {
+                    continue;
+                }
+
+                // প্রথম কলাম (Select) বাদ দিয়ে বাকি কলামে সার্চ
+                var match = keyword === '';
+                for (var j = 1; j < row.cells.length && !match; j++) {
+                    match = row.cells[j].textContent.toLowerCase().indexOf(keyword) !== -1;
+                }
+
+                row.style.display = match ? '' : 'none';
+                total++;
+                if (match) {
+                    visible++;
+                }
+            }
+
+            info.textContent = 'Showing ' + visible + ' of ' + total + ' records';
+            noResult.classList.toggle('d-none', !(total > 0 && visible === 0));
+        }
+
+        input.addEventListener('input', filterGrid);
+
+        input.addEventListener('keydown', function (e) {
+            // Enter চাপলে যেন ফর্ম সাবমিট (Save) না হয়
+            if (e.key === 'Enter') {
+                e.preventDefault();
+            }
+            // Esc চাপলে সার্চ মুছে যাবে
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                input.value = '';
+                filterGrid();
+            }
+        });
+
+        clearButton.addEventListener('click', function () {
+            input.value = '';
+            filterGrid();
+            input.focus();
+        });
+
+        // পোস্টব্যাকের (যেমন Select) পরেও আগের সার্চ বহাল থাকবে
+        filterGrid();
+    })();
+</script>
 </body>
 </html>

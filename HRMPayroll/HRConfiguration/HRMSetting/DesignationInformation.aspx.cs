@@ -244,16 +244,16 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
 
                     cmd.Parameters.Add("@Designation_Code", SqlDbType.BigInt).Value = txtDesignationId.Text == "" ? 0 : Convert.ToInt64(txtDesignationId.Text);
 
-                    cmd.Parameters.Add("@Desigation_name", SqlDbType.VarChar).Value = txtDesignationName.Text;
-                    cmd.Parameters.Add("@Designation_Bangla", SqlDbType.VarChar).Value = txtDesignationNameBangla.Text;
-                    cmd.Parameters.Add("@Grade", SqlDbType.VarChar).Value = txtGrade.Text;
+                    cmd.Parameters.Add("@Desigation_name", SqlDbType.NVarChar).Value = txtDesignationName.Text;
+                    cmd.Parameters.Add("@Designation_Bangla", SqlDbType.NVarChar).Value = txtDesignationNameBangla.Text;
+                    cmd.Parameters.Add("@Grade", SqlDbType.NVarChar).Value = txtGrade.Text;
                     cmd.Parameters.Add("@Attendance_Bonus", SqlDbType.BigInt).Value = txtAttBonus.Text == "" ? 0 : Convert.ToInt64(txtAttBonus.Text);
                     cmd.Parameters.Add("@Minimum_Wages", SqlDbType.BigInt).Value = txtMinimumWages.Text == "" ? 0 : Convert.ToInt64(txtMinimumWages.Text);
-                    cmd.Parameters.Add("@Designation_Catagory", SqlDbType.VarChar).Value = txtWorkType.Text;
-                    cmd.Parameters.Add("@Designation_Catagory_Bangla", SqlDbType.VarChar).Value = txtWorkTypeBangla.Text;
+                    cmd.Parameters.Add("@Designation_Catagory", SqlDbType.NVarChar).Value = txtWorkType.Text;
+                    cmd.Parameters.Add("@Designation_Catagory_Bangla", SqlDbType.NVarChar).Value = txtWorkTypeBangla.Text;
 
                     // FIXED: Passing Name instead of Code/SelectedValue to match stored procedure logic
-                    cmd.Parameters.Add("@Tafsil_Name", SqlDbType.VarChar).Value = ddlTafsil.SelectedItem != null ? ddlTafsil.SelectedItem.Text : "";
+                    cmd.Parameters.Add("@Tafsil_Name", SqlDbType.NVarChar).Value = ddlTafsil.SelectedItem != null ? ddlTafsil.SelectedItem.Text : "";
 
                     //========== Tiffin ==========
                     cmd.Parameters.Add("@F_Tifin_Min", SqlDbType.BigInt).Value = txtTiffin1stMin.Text == "" ? 0 : Convert.ToInt64(txtTiffin1stMin.Text);
@@ -290,7 +290,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
 
                     //========== Others ==========
                     // FIXED: Passing Name instead of SelectedValue to match stored procedure parameter `@Designation_Category_Name`
-                    cmd.Parameters.Add("@Designation_Category_Name", SqlDbType.VarChar).Value = ddlDesignationLeval.SelectedItem != null ? ddlDesignationLeval.SelectedItem.Text : "";
+                    cmd.Parameters.Add("@Designation_Category_Name", SqlDbType.NVarChar).Value = ddlDesignationLeval.SelectedItem != null ? ddlDesignationLeval.SelectedItem.Text : "";
 
                     cmd.ExecuteNonQuery();
                 }
