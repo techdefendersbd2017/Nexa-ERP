@@ -4,12 +4,21 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
+using System.Security;
+using System.Text;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.Procurement
 {
+    /// <summary>
+    /// Purchase Order
+    ///   1) Approved Requisition (StatusId = 3) গুলো Purchase Manager এর Worklist এ আসে
+    ///   2) Purchase Manager Worklist থেকে "Create PO" চাপলে সেই Requisition এর Item সহ PO ফর্ম খোলে
+    ///   3) PO Save / Cancel সবই Stored Procedure এ (Permission, Balance, Lock সব DB তে যাচাই হয়)
+    ///   4) PO হয়ে গেলে Store এর লোক Goods Receive পেজ থেকে PO অনুযায়ী মাল Receive করে
+    /// </summary>
     public partial class purchaseOrder : System.Web.UI.Page
     {
         // প্রতিবার নতুন object, কারণ using শেষে Dispose হলে পুরনো connection এর ConnectionString মুছে যায়
@@ -18,45 +27,46 @@ namespace Nexa_ERP.Procurement
             return new DatabaseConnectionMerchandising().openConnection();
         }
 
-        private const int StatusConfirmed = 1;
-        private const int StatusCancelled = 2;
-
-        // একটি Requisition Item এর Approved, আগের PO ও বাকি Qty
+        // Requisition এর Item : Approved, আগের PO ও বাকি Qty
         private const string ReqItemSql =
-            @"SELECT i.ReqDetailId, i.ItemId, i.ItemName, i.UnitName,
-                     CAST(i.ApprovedQty AS DECIMAL(18,4))                       AS ApprovedQty,
-                     CAST(ISNULL(p.Qty, 0) AS DECIMAL(18,4))                    AS PoQty,
-                     CAST(i.ApprovedQty - ISNULL(p.Qty, 0) AS DECIMAL(18,4))    AS BalanceQty,
-                     CAST(ISNULL(i.Rate, 0) AS DECIMAL(18,4))                   AS Rate
-              FROM   dbo.vw_PO_RequisitionItem i
-                     OUTER APPLY (SELECT SUM(d.PoQty) AS Qty
-                                  FROM   dbo.PurchaseOrderDetail d
-                                         INNER JOIN dbo.PurchaseOrderMaster m ON m.PoId = d.PoId
-                                  WHERE  d.ReqDetailId = i.ReqDetailId AND m.StatusId = 1) p
-              WHERE  i.ReqId = @ReqId AND i.ApprovedQty - ISNULL(p.Qty, 0) > 0
-              ORDER BY i.ReqDetailId";
+            @"SELECT v.ItemId, i.ItemName, u.UnitName,
+                     CAST(v.ApprovedQty AS DECIMAL(18,4)) AS ApprovedQty,
+                     CAST(v.PoQty       AS DECIMAL(18,4)) AS PoQty,
+                     CAST(v.BalanceQty  AS DECIMAL(18,4)) AS BalanceQty,
+                     CAST(ISNULL(v.Rate, 0) AS DECIMAL(18,4)) AS Rate
+              FROM   dbo.vw_PRPoStatus v
+                     INNER JOIN dbo.ItemName i ON i.ItemId = v.ItemId
+                     LEFT  JOIN dbo.ItemUnit u ON u.UnitId = i.UnitId
+              WHERE  v.RequisitionId = @ReqId AND v.BalanceQty > 0
+              ORDER BY i.ItemName";
 
         private class PoLine
         {
-            public int ReqDetailId;
             public int ItemId;
-            public string ItemName;
-            public string UnitName;
             public decimal Qty;
             public decimal Rate;
             public string Remarks;
         }
 
-        #region Permission
+        #region Session / Permission
 
         private string MyUserId
         {
             get { return Session["UserId"] != null ? Session["UserId"].ToString().Trim() : ""; }
         }
 
+        private int MyRoleId
+        {
+            get
+            {
+                int r;
+                return (Session["RoleId"] != null && int.TryParse(Session["RoleId"].ToString(), out r)) ? r : 0;
+            }
+        }
+
         private bool? canManage;
 
-        // User এর নিজের সারি থাকলে সেটাই চূড়ান্ত, না থাকলে Role এর সারি
+        // Purchase Manager কিনা — DB ফাংশনই চূড়ান্ত (User এর নিজের সারি থাকলে সেটা, না থাকলে Role এর সারি)
         private bool CanManage
         {
             get
@@ -64,19 +74,12 @@ namespace Nexa_ERP.Procurement
                 if (canManage.HasValue) return canManage.Value;
                 if (MyUserId.Length == 0) return false;
 
-                int roleId;
-                bool hasRole = int.TryParse(Convert.ToString(Session["RoleId"]), out roleId);
-
                 try
                 {
-                    DataTable dt = Query(
-                        @"SELECT TOP 1 IsActive FROM dbo.PurchaseManager
-                          WHERE  UserId = @U OR RoleId = @R
-                          ORDER BY CASE WHEN UserId IS NOT NULL THEN 0 ELSE 1 END",
+                    object v = Scalar("SELECT dbo.fn_IsPurchaseManager(@U, @R)",
                         P("@U", SqlDbType.NVarChar, MyUserId),
-                        P("@R", SqlDbType.Int, hasRole ? (object)roleId : DBNull.Value));
-
-                    canManage = dt.Rows.Count > 0 && Convert.ToBoolean(dt.Rows[0]["IsActive"]);
+                        P("@R", SqlDbType.Int, MyRoleId));
+                    canManage = v != null && v != DBNull.Value && Convert.ToBoolean(v);
                 }
                 catch (Exception ex)
                 {
@@ -102,6 +105,7 @@ namespace Nexa_ERP.Procurement
             BindDropDown(ddlSearchSupplier,
                 "SELECT SupplierId, SupplierName FROM dbo.vw_PO_Supplier ORDER BY SupplierName",
                 "SupplierName", "SupplierId", "--Select Supplier--");
+            LoadWork();
             LoadList();
         }
 
@@ -110,22 +114,75 @@ namespace Nexa_ERP.Procurement
         {
             bool manager = CanManage;
             btnNew.Visible = manager;
+            pnlWork.Visible = manager;
             lblWho.Text = manager
-                ? "আপনি <b>Purchase Manager</b> — Purchase Order তৈরি ও Cancel করতে পারবেন।"
+                ? "আপনি <b>Purchase Manager</b> — Approved Requisition থেকে Purchase Order তৈরি ও Cancel করতে পারবেন।"
                 : "আপনি শুধু দেখতে পারবেন। Purchase Order তৈরি বা Cancel করতে পারে শুধু Purchase Manager।";
             pnlWho.CssClass = "flex items-center gap-2 rounded-lg border-l-4 px-4 py-2.5 text-sm " +
                 (manager ? "bg-blue-50 border-blue-500 text-blue-900" : "bg-amber-50 border-amber-500 text-amber-900");
         }
 
+        #region Badges (aspx থেকে ব্যবহৃত)
+
+        protected string GetPoBadge(object status)
+        {
+            switch (Convert.ToString(status))
+            {
+                case "Completed": return "bg-green-100 text-green-700";
+                case "Partial": return "bg-blue-100 text-blue-700";
+                case "Cancelled": return "bg-red-100 text-red-700";
+                default: return "bg-amber-100 text-amber-700";   // Pending
+            }
+        }
+
+        protected string GetPriorityBadge(object priority)
+        {
+            string p = (Convert.ToString(priority) ?? "").ToLowerInvariant();
+            if (p.Contains("urgent") || p.Contains("high") || p.Contains("emergency")) return "bg-red-100 text-red-700";
+            return "bg-slate-100 text-slate-700";
+        }
+
+        #endregion
+
+        #region Worklist (Approved Requisition — PO বাকি)
+
+        private void LoadWork()
+        {
+            if (!CanManage) return;
+            try
+            {
+                lvWork.DataSource = Query(
+                    @"SELECT TOP 200 RequisitionId, RequisitionNo, RequisitionDate, BranchName, DepartmentName, StoreName,
+                             PriorityType, TotalItems, ApprovedQty, PoQty, BalanceQty, EstAmount, PoStatusText
+                      FROM   dbo.vw_PR_PoWorklist
+                      WHERE  BalanceQty > 0
+                        AND  (@Req = N'' OR CHARINDEX(@Req, RequisitionNo) > 0)
+                      ORDER BY ISNULL(ApprovedDate, RequisitionDate), RequisitionId",
+                    P("@Req", SqlDbType.NVarChar, txtSearchReq.Text.Trim()));
+                lvWork.DataBind();
+            }
+            catch (Exception ex) { ShowAlert(ex.Message); }
+        }
+
+        protected void btnSearchReq_Click(object sender, EventArgs e) { LoadWork(); }
+
+        protected void lvWork_ItemCommand(object sender, ListViewCommandEventArgs e)
+        {
+            int reqId;
+            if (e.CommandName == "CreatePo" && int.TryParse(Convert.ToString(e.CommandArgument), out reqId))
+                OpenNew(reqId);
+        }
+
+        #endregion
+
         #region PO List
 
         private void LoadList()
         {
-            int supplierId, statusId;
+            int supplierId;
             DateTime from, to;
 
             object supplier = int.TryParse(ddlSearchSupplier.SelectedValue, out supplierId) ? (object)supplierId : DBNull.Value;
-            object status = int.TryParse(ddlPoStatus.SelectedValue, out statusId) ? (object)statusId : DBNull.Value;
             object fromDate = TryDate(txtFromDate.Text, out from) ? (object)from : DBNull.Value;
             object toDate = TryDate(txtToDate.Text, out to) ? (object)to : DBNull.Value;
 
@@ -138,22 +195,17 @@ namespace Nexa_ERP.Procurement
             try
             {
                 ListView1.DataSource = Query(
-                    @"SELECT TOP 500 m.PoId, m.PoNo, m.PoDate, m.SupplierName, m.RequisitionNo,
-                             m.CurrencyName, m.CreatedBy, m.StatusId,
-                             COUNT(d.PoDetailId)      AS TotalItems,
-                             ISNULL(SUM(d.Amount), 0) AS TotalAmount
-                      FROM   dbo.PurchaseOrderMaster m
-                             LEFT JOIN dbo.PurchaseOrderDetail d ON d.PoId = m.PoId
-                      WHERE  (@Supplier IS NULL OR m.SupplierId = @Supplier)
-                        AND  (@Status   IS NULL OR m.StatusId   = @Status)
-                        AND  (@From     IS NULL OR m.PoDate    >= @From)
-                        AND  (@To       IS NULL OR m.PoDate    <= @To)
-                        AND  (@PoNo = N'' OR CHARINDEX(@PoNo, m.PoNo) > 0)
-                      GROUP BY m.PoId, m.PoNo, m.PoDate, m.SupplierName, m.RequisitionNo,
-                               m.CurrencyName, m.CreatedBy, m.StatusId
-                      ORDER BY m.PoId DESC",
+                    @"SELECT TOP 500 PoId, PoNo, PoDate, SupplierName, RequisitionNo, StoreName, CurrencyName, CreatedBy,
+                             TotalItems, PoAmount, PoQty, ReceivedQty, PoStatusText
+                      FROM   dbo.vw_PoSummary
+                      WHERE  (@Supplier IS NULL OR SupplierId = @Supplier)
+                        AND  (@Status = N'' OR PoStatusText = @Status)
+                        AND  (@From IS NULL OR PoDate >= @From)
+                        AND  (@To   IS NULL OR PoDate <= @To)
+                        AND  (@PoNo = N'' OR CHARINDEX(@PoNo, PoNo) > 0)
+                      ORDER BY PoId DESC",
                     P("@Supplier", SqlDbType.Int, supplier),
-                    P("@Status", SqlDbType.Int, status),
+                    P("@Status", SqlDbType.NVarChar, ddlPoStatus.SelectedValue),
                     P("@From", SqlDbType.Date, fromDate),
                     P("@To", SqlDbType.Date, toDate),
                     P("@PoNo", SqlDbType.NVarChar, txtSearchPoNo.Text.Trim()));
@@ -174,6 +226,7 @@ namespace Nexa_ERP.Procurement
         protected void btnBack_Click(object sender, EventArgs e)
         {
             ShowPanel(pnlList);
+            LoadWork();
             LoadList();
         }
 
@@ -182,6 +235,12 @@ namespace Nexa_ERP.Procurement
         #region New PO
 
         protected void btnNew_Click(object sender, EventArgs e)
+        {
+            OpenNew(null);
+        }
+
+        // reqId দিলে (Worklist থেকে) সরাসরি সেই Requisition এর Item লোড হয়ে PO ফর্ম খোলে
+        private void OpenNew(int? reqId)
         {
             if (!CanManage) { ShowAlert("Only a Purchase Manager can create a Purchase Order."); return; }
 
@@ -194,36 +253,48 @@ namespace Nexa_ERP.Procurement
                 "CurrencyName", "CurrencyId", "--Select Currency--");
 
             txtPoDate.Text = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            txtDeliveryDate.Text = string.Empty;
             txtConvRate.Text = "1";
+            txtPaymentTerms.Text = string.Empty;
             txtRemarks.Text = string.Empty;
             ClearRequisition();
             ShowPanel(pnlNew);
+
+            if (reqId.HasValue)
+            {
+                ListItem li = ddlRequisition.Items.FindByValue(reqId.Value.ToString());
+                if (li == null)
+                {
+                    ShowAlert("This requisition has no PO balance left.");
+                    ShowPanel(pnlList);
+                    LoadWork();
+                    return;
+                }
+                ddlRequisition.ClearSelection();
+                li.Selected = true;
+                LoadRequisitionItems(reqId.Value);
+            }
         }
 
-        // যে Approved Requisition এর বাকি Qty আছে শুধু সেগুলো
+        // যে Approved Requisition এর PO-বাকি Qty আছে শুধু সেগুলো
         private void LoadRequisitions()
         {
             BindDropDown(ddlRequisition,
-                @"SELECT r.ReqId,
-                         r.ReqNo + ISNULL(N'  |  ' + CONVERT(NVARCHAR(11), r.ReqDate, 106), N'')
-                                 + ISNULL(N'  |  ' + r.StoreName, N'') AS ReqText
-                  FROM   dbo.vw_PO_Requisition r
-                  WHERE  EXISTS (SELECT 1
-                                 FROM   dbo.vw_PO_RequisitionItem i
-                                 WHERE  i.ReqId = r.ReqId
-                                   AND  i.ApprovedQty > ISNULL((SELECT SUM(d.PoQty)
-                                                                FROM   dbo.PurchaseOrderDetail d
-                                                                       INNER JOIN dbo.PurchaseOrderMaster m ON m.PoId = d.PoId
-                                                                WHERE  d.ReqDetailId = i.ReqDetailId AND m.StatusId = 1), 0))
-                  ORDER BY r.ReqId DESC",
-                "ReqText", "ReqId", "--Search Requisition No--");
+                @"SELECT RequisitionId,
+                         RequisitionNo + ISNULL(N'  |  ' + CONVERT(NVARCHAR(11), RequisitionDate, 106), N'')
+                                       + ISNULL(N'  |  ' + StoreName, N'') AS ReqText
+                  FROM   dbo.vw_PR_PoWorklist
+                  WHERE  BalanceQty > 0
+                  ORDER BY RequisitionId DESC",
+                "ReqText", "RequisitionId", "--Search Requisition No--");
         }
 
         private void ClearRequisition()
         {
             hfLoadedReq.Value = string.Empty;
             ViewState["SaveToken"] = null;
-            lblReqType.Text = lblStore.Text = lblPriority.Text = lblPurchaseType.Text = string.Empty;
+            lblReqType.Text = lblBranch.Text = lblDept.Text = lblStore.Text = string.Empty;
+            lblPriority.Text = lblPurchaseType.Text = lblReqBy.Text = lblApproved.Text = string.Empty;
             ListView2.DataSource = new DataTable();
             ListView2.DataBind();
         }
@@ -237,11 +308,16 @@ namespace Nexa_ERP.Procurement
                 ShowAlert("Please select a Requisition.");
                 return;
             }
+            LoadRequisitionItems(reqId);
+        }
 
+        private void LoadRequisitionItems(int reqId)
+        {
             try
             {
                 DataTable head = Query(
-                    "SELECT ReqType, StoreName, PriorityType, PurchaseType FROM dbo.vw_PO_Requisition WHERE ReqId = @ReqId",
+                    @"SELECT ReqType, BranchName, DepartmentName, StoreName, PriorityType, PurchaseType, RequisitionBy, ApprovedBy, ApprovedDate
+                      FROM   dbo.vw_PR_PoWorklist WHERE RequisitionId = @ReqId",
                     P("@ReqId", SqlDbType.Int, reqId));
                 if (head.Rows.Count == 0)
                 {
@@ -252,11 +328,25 @@ namespace Nexa_ERP.Procurement
 
                 DataRow r = head.Rows[0];
                 lblReqType.Text = Encode(r["ReqType"]);
+                lblBranch.Text = Encode(r["BranchName"]);
+                lblDept.Text = Encode(r["DepartmentName"]);
                 lblStore.Text = Encode(r["StoreName"]);
                 lblPriority.Text = Encode(r["PriorityType"]);
                 lblPurchaseType.Text = Encode(r["PurchaseType"]);
+                lblReqBy.Text = Encode(r["RequisitionBy"]);
+                lblApproved.Text = r["ApprovedDate"] == DBNull.Value
+                    ? string.Empty
+                    : Encode(Convert.ToDateTime(r["ApprovedDate"]).ToString("dd-MMM-yyyy") + (Convert.ToString(r["ApprovedBy"]).Length > 0 ? " (" + r["ApprovedBy"] + ")" : ""));
 
-                ListView2.DataSource = Query(ReqItemSql, P("@ReqId", SqlDbType.Int, reqId));
+                DataTable items = Query(ReqItemSql, P("@ReqId", SqlDbType.Int, reqId));
+                if (items.Rows.Count == 0)
+                {
+                    ClearRequisition();
+                    ShowAlert("All quantity of this requisition is already ordered.");
+                    return;
+                }
+
+                ListView2.DataSource = items;
                 ListView2.DataBind();
 
                 hfLoadedReq.Value = reqId.ToString();
@@ -274,7 +364,7 @@ namespace Nexa_ERP.Procurement
             if (!CanManage) { ShowAlert("Only a Purchase Manager can create a Purchase Order."); return; }
 
             int reqId, supplierId, currencyId;
-            DateTime poDate;
+            DateTime poDate, deliveryDate;
             decimal convRate;
 
             if (!int.TryParse(hfLoadedReq.Value, out reqId) || ViewState["SaveToken"] == null) { ShowAlert("Select a Requisition and press Load."); return; }
@@ -283,6 +373,14 @@ namespace Nexa_ERP.Procurement
             if (!TryDate(txtPoDate.Text, out poDate)) { ShowAlert("PO Date is required."); return; }
             if (!int.TryParse(ddlCurrency.SelectedValue, out currencyId)) { ShowAlert("Please select a Currency."); return; }
             if (!TryNumber(txtConvRate.Text, out convRate) || convRate <= 0) { ShowAlert("Conv. Rate must be greater than 0."); return; }
+
+            object delivery = DBNull.Value;
+            if (txtDeliveryDate.Text.Trim().Length > 0)
+            {
+                if (!TryDate(txtDeliveryDate.Text, out deliveryDate)) { ShowAlert("Expected Delivery Date is invalid."); return; }
+                if (deliveryDate < poDate) { ShowAlert("Delivery Date cannot be earlier than PO Date."); return; }
+                delivery = deliveryDate;
+            }
 
             // Grid থেকে Line পড়া (Qty ফাঁকা বা 0 হলে সেই Item বাদ)
             var lines = new List<PoLine>();
@@ -301,103 +399,65 @@ namespace Nexa_ERP.Procurement
 
                 lines.Add(new PoLine
                 {
-                    ReqDetailId = Convert.ToInt32(((HiddenField)item.FindControl("hfReqDetailId")).Value),
+                    ItemId = Convert.ToInt32(((HiddenField)item.FindControl("hfItemId")).Value),
                     Qty = qty,
                     Rate = Math.Round(rate, 4),
-                    Remarks = ((TextBox)item.FindControl("txtItemRemarks")).Text.Trim()
+                    Remarks = Cut(((TextBox)item.FindControl("txtItemRemarks")).Text.Trim(), 200)
                 });
             }
             if (lines.Count == 0) { ShowAlert("Enter PO Qty for at least one item."); return; }
 
-            string poNo;
+            // Detail XML (Special character যেন XML ভাঙতে না পারে, তাই Escape করা)
+            var xml = new StringBuilder("<rows>");
+            foreach (PoLine l in lines)
+                xml.Append("<row i=\"" + l.ItemId + "\" q=\"" + l.Qty.ToString(CultureInfo.InvariantCulture) +
+                           "\" r=\"" + l.Rate.ToString(CultureInfo.InvariantCulture) +
+                           "\" m=\"" + SecurityElement.Escape(l.Remarks ?? string.Empty) + "\"/>");
+            xml.Append("</rows>");
+
+            int code = 1, poId = 0;
+            string message;
             try
             {
                 using (SqlConnection con = OpenDb())
-                using (SqlTransaction tran = con.BeginTransaction())
+                using (SqlCommand cmd = new SqlCommand("dbo.sp_PurchaseOrder_Save", con))
                 {
-                    // একই Requisition এ একসাথে দুইজন Save করলে Balance যেন না ছাড়ায়
-                    object locked = Scalar(con, tran,
-                        @"DECLARE @r INT;
-                          EXEC @r = sp_getapplock @Resource = @Res, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
-                          SELECT @r;",
-                        P("@Res", SqlDbType.NVarChar, "PO_REQ_" + reqId));
-                    if (Convert.ToInt32(locked) < 0) { ShowAlert("Requisition is busy. Please try again."); return; }
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.Add("@RequisitionId", SqlDbType.Int).Value = reqId;
+                    cmd.Parameters.Add("@PoDate", SqlDbType.Date).Value = poDate;
+                    cmd.Parameters.Add("@SupplierId", SqlDbType.Int).Value = supplierId;
+                    cmd.Parameters.Add("@CurrencyId", SqlDbType.Int).Value = currencyId;
+                    cmd.Parameters.Add(Dec("@ConvRate", convRate, 4));
+                    cmd.Parameters.Add("@Remarks", SqlDbType.NVarChar, 500).Value = Cut(txtRemarks.Text.Trim(), 500);
+                    cmd.Parameters.Add("@UserId", SqlDbType.NVarChar, 50).Value = MyUserId;
+                    cmd.Parameters.Add("@RoleId", SqlDbType.Int).Value = MyRoleId;
+                    cmd.Parameters.Add("@DetailXml", SqlDbType.Xml).Value = xml.ToString();
+                    cmd.Parameters.Add("@DeliveryDate", SqlDbType.Date).Value = delivery;
+                    cmd.Parameters.Add("@PaymentTerms", SqlDbType.NVarChar, 200).Value = Cut(txtPaymentTerms.Text.Trim(), 200);
+                    cmd.Parameters.Add("@SaveToken", SqlDbType.UniqueIdentifier).Value = (Guid)ViewState["SaveToken"];
 
-                    Guid token = (Guid)ViewState["SaveToken"];
-                    if (Convert.ToInt32(Scalar(con, tran, "SELECT COUNT(*) FROM dbo.PurchaseOrderMaster WHERE SaveToken = @T",
-                            P("@T", SqlDbType.UniqueIdentifier, token))) > 0)
-                    {
-                        ShowAlert("This Purchase Order is already saved.");
-                        return;
-                    }
+                    var pCode = new SqlParameter("@ResultCode", SqlDbType.Int) { Direction = ParameterDirection.Output };
+                    var pMsg = new SqlParameter("@ResultMessage", SqlDbType.NVarChar, 200) { Direction = ParameterDirection.Output };
+                    var pPo = new SqlParameter("@PoId", SqlDbType.Int) { Direction = ParameterDirection.Output };
+                    cmd.Parameters.Add(pCode);
+                    cmd.Parameters.Add(pMsg);
+                    cmd.Parameters.Add(pPo);
 
-                    DataTable req = Query(con, tran, "SELECT ReqNo FROM dbo.vw_PO_Requisition WHERE ReqId = @ReqId", P("@ReqId", SqlDbType.Int, reqId));
-                    if (req.Rows.Count == 0) { ShowAlert("This Requisition is no longer approved."); return; }
+                    cmd.ExecuteNonQuery();
 
-                    object supplierName = Scalar(con, tran, "SELECT SupplierName FROM dbo.vw_PO_Supplier WHERE SupplierId = @Id", P("@Id", SqlDbType.Int, supplierId));
-                    object currencyName = Scalar(con, tran, "SELECT CurrencyName FROM dbo.vw_PO_Currency WHERE CurrencyId = @Id", P("@Id", SqlDbType.Int, currencyId));
-                    if (supplierName == null || currencyName == null) { ShowAlert("Supplier or Currency not found."); return; }
-
-                    // ডাটাবেস থেকে বর্তমান Balance যাচাই
-                    var balance = new Dictionary<int, DataRow>();
-                    foreach (DataRow row in Query(con, tran, ReqItemSql, P("@ReqId", SqlDbType.Int, reqId)).Rows)
-                        balance[Convert.ToInt32(row["ReqDetailId"])] = row;
-
-                    foreach (PoLine line in lines)
-                    {
-                        DataRow row;
-                        if (!balance.TryGetValue(line.ReqDetailId, out row)) { ShowAlert("An item has no balance left. Please press Load again."); return; }
-
-                        decimal bal = Convert.ToDecimal(row["BalanceQty"]);
-                        line.ItemId = Convert.ToInt32(row["ItemId"]);
-                        line.ItemName = Convert.ToString(row["ItemName"]);
-                        line.UnitName = Convert.ToString(row["UnitName"]);
-                        if (line.Qty > bal) { ShowAlert(line.ItemName + ": PO Qty cannot exceed Balance " + bal.ToString("0.####")); return; }
-                    }
-
-                    int poId = Convert.ToInt32(Scalar(con, tran,
-                        @"INSERT dbo.PurchaseOrderMaster
-                                (PoDate, ReqId, RequisitionNo, SupplierId, SupplierName, CurrencyId, CurrencyName, ConvRate, Remarks, StatusId, CreatedBy, SaveToken)
-                          VALUES (@Date, @ReqId, @ReqNo, @SupId, @SupName, @CurId, @CurName, @Conv, @Rm, @Status, @By, @T);
-                          SELECT CAST(SCOPE_IDENTITY() AS INT);",
-                        P("@Date", SqlDbType.Date, poDate),
-                        P("@ReqId", SqlDbType.Int, reqId),
-                        P("@ReqNo", SqlDbType.NVarChar, Convert.ToString(req.Rows[0]["ReqNo"])),
-                        P("@SupId", SqlDbType.Int, supplierId),
-                        P("@SupName", SqlDbType.NVarChar, Convert.ToString(supplierName)),
-                        P("@CurId", SqlDbType.Int, currencyId),
-                        P("@CurName", SqlDbType.NVarChar, Convert.ToString(currencyName)),
-                        Dec("@Conv", convRate, 6),
-                        P("@Rm", SqlDbType.NVarChar, Cut(txtRemarks.Text.Trim(), 500)),
-                        P("@Status", SqlDbType.TinyInt, StatusConfirmed),
-                        P("@By", SqlDbType.NVarChar, MyUserId),
-                        P("@T", SqlDbType.UniqueIdentifier, token)));
-
-                    foreach (PoLine line in lines)
-                    {
-                        Scalar(con, tran,
-                            @"INSERT dbo.PurchaseOrderDetail (PoId, ReqDetailId, ItemId, ItemName, UnitName, PoQty, Rate, Remarks)
-                              VALUES (@PoId, @ReqDetailId, @ItemId, @ItemName, @Unit, @Qty, @Rate, @Rm)",
-                            P("@PoId", SqlDbType.Int, poId),
-                            P("@ReqDetailId", SqlDbType.Int, line.ReqDetailId),
-                            P("@ItemId", SqlDbType.Int, line.ItemId),
-                            P("@ItemName", SqlDbType.NVarChar, line.ItemName),
-                            P("@Unit", SqlDbType.NVarChar, line.UnitName),
-                            Dec("@Qty", line.Qty, 4),
-                            Dec("@Rate", line.Rate, 4),
-                            P("@Rm", SqlDbType.NVarChar, Cut(line.Remarks, 300)));
-                    }
-
-                    poNo = Convert.ToString(Scalar(con, tran, "SELECT PoNo FROM dbo.PurchaseOrderMaster WHERE PoId = @Id", P("@Id", SqlDbType.Int, poId)));
-                    tran.Commit();   // Commit না হলে using শেষে নিজে থেকেই Rollback হয়
+                    code = Convert.ToInt32(pCode.Value);
+                    message = Convert.ToString(pMsg.Value);
+                    if (pPo.Value != DBNull.Value && pPo.Value != null) poId = Convert.ToInt32(pPo.Value);
                 }
             }
             catch (Exception ex) { ShowAlert(ex.Message); return; }
 
+            if (code != 0) { ShowAlert(message); return; }
+
+            // সফল : তৈরি হওয়া PO টাই সরাসরি দেখানো হয় (Print করা যাবে)
             ClearRequisition();
-            ShowPanel(pnlList);
-            LoadList();
-            ShowAlert("Purchase Order " + poNo + " created.");
+            ShowPo(poId);
+            ShowAlert(message);
         }
 
         #endregion
@@ -408,11 +468,12 @@ namespace Nexa_ERP.Procurement
         {
             try
             {
-                DataTable head = Query("SELECT * FROM dbo.PurchaseOrderMaster WHERE PoId = @Id", P("@Id", SqlDbType.Int, poId));
+                DataTable head = Query("SELECT * FROM dbo.vw_PoSummary WHERE PoId = @Id", P("@Id", SqlDbType.Int, poId));
                 if (head.Rows.Count == 0) { ShowAlert("Purchase Order not found."); return; }
 
                 DataRow r = head.Rows[0];
-                bool confirmed = Convert.ToInt32(r["StatusId"]) == StatusConfirmed;
+                bool confirmed = Convert.ToInt32(r["StatusId"]) == 1;
+                string state = Convert.ToString(r["PoStatusText"]);
 
                 hfPoId.Value = poId.ToString();
                 lblViewTitle.Text = "Purchase Order : " + Encode(r["PoNo"]);
@@ -420,12 +481,15 @@ namespace Nexa_ERP.Procurement
                 lblVPoDate.Text = Convert.ToDateTime(r["PoDate"]).ToString("dd-MMM-yyyy");
                 lblVSupplier.Text = Encode(r["SupplierName"]);
                 lblVReq.Text = Encode(r["RequisitionNo"]);
+                lblVStore.Text = Encode(r["StoreName"]);
                 lblVCurrency.Text = Encode(r["CurrencyName"]) + " (Rate " + Convert.ToDecimal(r["ConvRate"]).ToString("0.######") + ")";
+                lblVDelivery.Text = r["DeliveryDate"] == DBNull.Value ? "" : Convert.ToDateTime(r["DeliveryDate"]).ToString("dd-MMM-yyyy");
+                lblVPayment.Text = Encode(r["PaymentTerms"]);
                 lblVBy.Text = Encode(r["CreatedBy"]) + ", " + Convert.ToDateTime(r["CreatedDate"]).ToString("dd-MMM-yyyy hh:mm tt");
                 lblVRemarks.Text = Encode(r["Remarks"]);
 
                 if (confirmed)
-                    lblVStatus.Text = "<span class='px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700'>Confirmed</span>";
+                    lblVStatus.Text = "<span class='px-2 py-0.5 rounded-full text-xs font-medium " + GetPoBadge(state) + "'>" + Encode(state) + "</span>";
                 else
                 {
                     string info = Encode(r["CancelledBy"]);
@@ -435,17 +499,36 @@ namespace Nexa_ERP.Procurement
                 }
 
                 DataTable items = Query(
-                    "SELECT ItemName, UnitName, PoQty, Rate, Amount, Remarks FROM dbo.PurchaseOrderDetail WHERE PoId = @Id ORDER BY PoDetailId",
+                    @"SELECT i.ItemName, u.UnitName, d.PoQty, d.Rate, d.Amount, d.Remarks,
+                             ISNULL(v.ReceivedQty, 0) AS ReceivedQty,
+                             d.PoQty - ISNULL(v.ReceivedQty, 0) AS BalanceQty
+                      FROM   dbo.PurchaseOrderDetails d
+                             INNER JOIN dbo.ItemName i ON i.ItemId = d.ItemId
+                             LEFT  JOIN dbo.ItemUnit u ON u.UnitId = i.UnitId
+                             LEFT  JOIN dbo.vw_PoReceiveStatus v ON v.PoId = d.PoId AND v.ItemId = d.ItemId
+                      WHERE  d.PoId = @Id
+                      ORDER BY d.PoDetailId",
                     P("@Id", SqlDbType.Int, poId));
                 ListView3.DataSource = items;
                 ListView3.DataBind();
 
                 decimal total = 0;
                 foreach (DataRow row in items.Rows) total += Convert.ToDecimal(row["Amount"]);
-                lblVTotal.Text = total.ToString("N2");
+                lblVTotal.Text = total.ToString("N2") + " " + Encode(r["CurrencyName"]);
 
+                lvGrn.DataSource = Query(
+                    @"SELECT g.ReceiveNo, g.ReceiveDate, g.ChallanNo, g.ReceivedBy, g.StatusId,
+                             (SELECT SUM(x.ReceiveQty) FROM dbo.GoodsReceiveDetails x WHERE x.ReceiveId = g.ReceiveId) AS TotalQty
+                      FROM   dbo.GoodsReceiveMaster g
+                      WHERE  g.PoId = @Id
+                      ORDER BY g.ReceiveId DESC",
+                    P("@Id", SqlDbType.Int, poId));
+                lvGrn.DataBind();
+
+                // মাল Receive হয়ে গেলে Cancel বাটন দেখানোর মানে নেই (DB ও আটকাবে)
+                bool anyReceived = Convert.ToDecimal(r["ReceivedQty"]) > 0;
                 txtCancelRemarks.Text = string.Empty;
-                pnlCancelBox.Visible = btnCancelPo.Visible = confirmed && CanManage;
+                pnlCancelBox.Visible = btnCancelPo.Visible = confirmed && !anyReceived && CanManage;
                 ShowPanel(pnlView);
             }
             catch (Exception ex) { ShowAlert(ex.Message); }
@@ -460,24 +543,29 @@ namespace Nexa_ERP.Procurement
             if (!int.TryParse(hfPoId.Value, out poId)) return;
             if (reason.Length == 0) { ShowAlert("Cancel Reason is required."); return; }
 
-            int affected;
+            string message;
             try
             {
-                affected = Convert.ToInt32(Query(
-                    @"UPDATE dbo.PurchaseOrderMaster
-                      SET    StatusId = @Cancelled, CancelledBy = @By, CancelledDate = GETDATE(), CancelRemarks = @Rm
-                      WHERE  PoId = @Id AND StatusId = @Confirmed;
-                      SELECT @@ROWCOUNT;",
-                    P("@Cancelled", SqlDbType.TinyInt, StatusCancelled),
-                    P("@Confirmed", SqlDbType.TinyInt, StatusConfirmed),
-                    P("@By", SqlDbType.NVarChar, MyUserId),
-                    P("@Rm", SqlDbType.NVarChar, Cut(reason, 500)),
-                    P("@Id", SqlDbType.Int, poId)).Rows[0][0]);
+                using (SqlConnection con = OpenDb())
+                using (SqlCommand cmd = new SqlCommand("dbo.sp_PurchaseOrder_Cancel", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.Add("@PoId", SqlDbType.Int).Value = poId;
+                    cmd.Parameters.Add("@UserId", SqlDbType.NVarChar, 50).Value = MyUserId;
+                    cmd.Parameters.Add("@RoleId", SqlDbType.Int).Value = MyRoleId;
+                    cmd.Parameters.Add("@Remarks", SqlDbType.NVarChar, 500).Value = Cut(reason, 500);
+                    var pCode = new SqlParameter("@ResultCode", SqlDbType.Int) { Direction = ParameterDirection.Output };
+                    var pMsg = new SqlParameter("@ResultMessage", SqlDbType.NVarChar, 200) { Direction = ParameterDirection.Output };
+                    cmd.Parameters.Add(pCode);
+                    cmd.Parameters.Add(pMsg);
+                    cmd.ExecuteNonQuery();
+                    message = Convert.ToString(pMsg.Value);
+                }
             }
             catch (Exception ex) { ShowAlert(ex.Message); return; }
 
             ShowPo(poId);
-            ShowAlert(affected > 0 ? "Purchase Order cancelled." : "This Purchase Order is already cancelled.");
+            ShowAlert(message);
         }
 
         #endregion
@@ -518,12 +606,7 @@ namespace Nexa_ERP.Procurement
         private DataTable Query(string sql, params SqlParameter[] parameters)
         {
             using (SqlConnection con = OpenDb())
-                return Query(con, null, sql, parameters);
-        }
-
-        private static DataTable Query(SqlConnection con, SqlTransaction tran, string sql, params SqlParameter[] parameters)
-        {
-            using (SqlCommand cmd = new SqlCommand(sql, con, tran))
+            using (SqlCommand cmd = new SqlCommand(sql, con))
             using (SqlDataAdapter adapter = new SqlDataAdapter(cmd))
             {
                 cmd.Parameters.AddRange(parameters);
@@ -534,9 +617,10 @@ namespace Nexa_ERP.Procurement
             }
         }
 
-        private static object Scalar(SqlConnection con, SqlTransaction tran, string sql, params SqlParameter[] parameters)
+        private object Scalar(string sql, params SqlParameter[] parameters)
         {
-            using (SqlCommand cmd = new SqlCommand(sql, con, tran))
+            using (SqlConnection con = OpenDb())
+            using (SqlCommand cmd = new SqlCommand(sql, con))
             {
                 cmd.Parameters.AddRange(parameters);
                 object result = cmd.ExecuteScalar();
@@ -547,7 +631,7 @@ namespace Nexa_ERP.Procurement
 
         private static bool TryDate(string text, out DateTime date)
         {
-            return DateTime.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+            return DateTime.TryParseExact((text ?? "").Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
         }
 
         // Decimal(18,x) এর সীমার বাইরের সংখ্যা বাতিল
@@ -559,6 +643,7 @@ namespace Nexa_ERP.Procurement
 
         private static string Cut(string text, int max)
         {
+            text = text ?? string.Empty;
             return text.Length > max ? text.Substring(0, max) : text;
         }
 

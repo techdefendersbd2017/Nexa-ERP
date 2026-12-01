@@ -7,6 +7,7 @@
 
 <script runat="server">
     // ================== এই পেজের সব লজিক এখানে (code-behind লাগে না) ==================
+    // রিপোর্টটি শুধুমাত্র বাংলায়
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
     public class LeaveLine
@@ -19,7 +20,6 @@
 
     public bool HasData;
     public string Message = "";
-    public bool IsBangla = true;
 
     public string Company = "", CompanyAddress = "", LeaveTypeName = "";
     public string EmpName = "", Designation = "", CardNo = "", Section = "";
@@ -34,13 +34,10 @@
     // খালি রাখলে এই কর্মীর আগের সব আবেদনের মধ্যে সর্বশেষটি ধরা হবে।
     const string UsedStatusCondition = "";
 
-    // বাংলা হলে প্রথমটি, ইংরেজি হলে দ্বিতীয়টি
-    public string T(string bn, string en) { return IsBangla ? bn : en; }
-
     // বিজয় (ANSI) এ সেভ করা লেখা হলে "ansi" ক্লাস (SutonnyMJ ফন্টে দেখাবে); ইউনিকোড হলে স্বাভাবিক ফন্ট
     public string AnsiCls(string s)
     {
-        if (!IsBangla || string.IsNullOrEmpty(s)) return "";
+        if (string.IsNullOrEmpty(s)) return "";
         foreach (char c in s)
             if (c >= '\u0980' && c <= '\u09FF') return "";
         return "ansi";
@@ -48,23 +45,20 @@
 
     protected void Page_Load(object sender, EventArgs e)
     {
-        string name = Session["LeaveRpt_Name"] as string;
         string prm = Session["LeaveRpt_Prm"] as string;
 
         if (string.IsNullOrEmpty(prm))
         {
-            Message = "No report data. Please open this report from the Leave Application page.";
+            Message = "রিপোর্টের কোনো তথ্য নেই। অনুগ্রহ করে ছুটির আবেদন পেজ থেকে রিপোর্টটি খুলুন।";
             return;
         }
-
-        IsBangla = name != "Leave_Application_RPT_English";
 
         try
         {
             DataTable dt = LoadData(prm);
             if (dt.Rows.Count == 0)
             {
-                Message = "No data found for this application. (Save the application first and make sure the employee's leave balance exists.)";
+                Message = "এই আবেদনের কোনো তথ্য পাওয়া যায়নি। (আগে আবেদনটি সেভ করুন এবং কর্মীর ছুটির ব্যালেন্স আছে কিনা নিশ্চিত করুন।)";
                 return;
             }
 
@@ -75,7 +69,7 @@
         }
         catch (Exception ex)
         {
-            Message = "Error: " + ex.Message;
+            Message = "ত্রুটি: " + ex.Message;
         }
     }
 
@@ -144,7 +138,7 @@ WHERE 1=1 " + prm + " ORDER BY Emp_Wise_Dtls.Leave_code";
                     if (dt.Rows.Count > 0)
                     {
                         DataRow r = dt.Rows[0];
-                        LastLeaveName = IsBangla ? Col(r, "Leave_Name_Bangla") : Col(r, "Leave_Name");
+                        LastLeaveName = Col(r, "Leave_Name_Bangla");
                         LastLeaveFrom = Fmt(r, "From_Date", "dd/MM/yyyy");
                         LastLeaveTill = Fmt(r, "Till_Date", "dd/MM/yyyy");
                         LastLeaveDays = N(Col(r, "Apply_Days"));
@@ -163,7 +157,7 @@ WHERE 1=1 " + prm + " ORDER BY Emp_Wise_Dtls.Leave_code";
     {
         Company = Col(r, "Conmany_Bangla");
         CompanyAddress = Col(r, "Bangla_Address");
-        LeaveTypeName = IsBangla ? Col(r, "Aply_Leave_Name_Bangla") : Col(r, "Leave_Type");
+        LeaveTypeName = Col(r, "Aply_Leave_Name_Bangla");
 
         EmpName = Col(r, "Bangla_name");
         Designation = Col(r, "Designation_Bangla");
@@ -189,7 +183,7 @@ WHERE 1=1 " + prm + " ORDER BY Emp_Wise_Dtls.Leave_code";
         {
             lines.Add(new LeaveLine
             {
-                Name = IsBangla ? Col(r, "Leave_Name_Bangla") : Col(r, "Leave_Name"),
+                Name = Col(r, "Leave_Name_Bangla"),
                 Total = N(Col(r, "Total_Days")),
                 Used = N(Col(r, "Total_User")),
                 Remaining = N(Col(r, "Total_Remaining"))
@@ -210,10 +204,10 @@ WHERE 1=1 " + prm + " ORDER BY Emp_Wise_Dtls.Leave_code";
         return DateTime.TryParse(Col(r, col), out d) ? N(d.ToString(format, Inv)) : "";
     }
 
-    // বাংলা রিপোর্টে ইংরেজি অঙ্ক -> বাংলা অঙ্ক
+    // ইংরেজি অঙ্ক -> বাংলা অঙ্ক
     string N(string s)
     {
-        if (!IsBangla || string.IsNullOrEmpty(s)) return s;
+        if (string.IsNullOrEmpty(s)) return s;
         var sb = new System.Text.StringBuilder(s.Length);
         foreach (char c in s)
             sb.Append(c >= '0' && c <= '9' ? (char)('০' + (c - '0')) : c);
@@ -226,7 +220,7 @@ WHERE 1=1 " + prm + " ORDER BY Emp_Wise_Dtls.Leave_code";
 <head runat="server">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Leave Application</title>
+    <title>ছুটির আবেদন পত্র</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -256,9 +250,9 @@ WHERE 1=1 " + prm + " ORDER BY Emp_Wise_Dtls.Leave_code";
 
 <div class="no-print sticky top-0 z-10 bg-white border-b border-slate-300 px-6 py-2 flex items-center justify-end gap-2">
     <button type="button" onclick="window.print()" class="h-9 px-5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium flex items-center gap-2">
-        <i class="fa-solid fa-print text-xs"></i><span>Print</span>
+        <i class="fa-solid fa-print text-xs"></i><span>প্রিন্ট</span>
     </button>
-    <button type="button" onclick="window.close()" class="h-9 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium">Close</button>
+    <button type="button" onclick="window.close()" class="h-9 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium">বন্ধ করুন</button>
 </div>
 
 <% if (!HasData) { %>
@@ -268,68 +262,68 @@ WHERE 1=1 " + prm + " ORDER BY Emp_Wise_Dtls.Leave_code";
 <% } else { %>
 <div class="sheet text-[13px]">
 
-    <!-- Company header -->
+    <!-- কোম্পানির হেডার -->
     <div class="text-center">
         <h1 class="text-[26px] font-bold leading-tight"><%: Company %></h1>
         <p class="text-[14px] font-semibold mt-1"><%: CompanyAddress %></p>
     </div>
 
     <div class="text-center mt-6 mb-6">
-        <span class="title-box"><%: T("ছুটির আবেদন পত্র", "Leave Application") %></span>
+        <span class="title-box">ছুটির আবেদন পত্র</span>
     </div>
 
-    <!-- Leave type -->
+    <!-- ছুটির প্রকৃতি -->
     <div class="flex items-stretch gap-0 mb-3">
-        <div class="shrink-0 pr-2 flex items-center"><span class="tag"><%: T("ছুটির প্রকৃতিঃ", "Leave Type:") %></span></div>
+        <div class="shrink-0 pr-2 flex items-center"><span class="tag">ছুটির প্রকৃতিঃ</span></div>
         <div class="box flex-1 px-2 py-2 font-medium"><%: LeaveTypeName %></div>
     </div>
 
-    <!-- Employee + period -->
+    <!-- কর্মী + সময়সীমা -->
     <div class="box grid grid-cols-2">
         <div class="p-1.5 space-y-5 border-r border-black">
-            <div><%: T("নাম", "Name") %> &nbsp;&nbsp;<span class="font-semibold">ঃ <%: EmpName %></span></div>
-            <div><%: T("পদবী", "Designation") %> &nbsp;<span class="font-semibold">ঃ <%: Designation %></span></div>
-            <div><b><%: T("কার্ড নং", "Card No") %> ঃ <%: CardNo %></b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <%: T("সেকশনঃ", "Section:") %> <%: Section %></div>
-            <div><%: T("যোগদানের তারিখ", "Joining Date") %> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ঃ <b><%: JoinDate %></b></div>
+            <div>নাম &nbsp;&nbsp;<span class="font-semibold">ঃ <%: EmpName %></span></div>
+            <div>পদবী &nbsp;<span class="font-semibold">ঃ <%: Designation %></span></div>
+            <div><b>কার্ড নং ঃ <%: CardNo %></b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; সেকশনঃ <%: Section %></div>
+            <div>যোগদানের তারিখ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ঃ <b><%: JoinDate %></b></div>
         </div>
         <div class="p-1.5 space-y-2.5">
-            <div><%: T("ছুটির সময় সীমা", "Leave Period") %> &nbsp;ঃ<%: PeriodFrom %> <b><%: T("তারিখ হইতে", "to") %></b> <%: PeriodTill %> <b><%: T("তারিখ পর্যন্ত।", "") %></b></div>
-            <div><%: T("মোট", "Total") %> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ঃ <%: Days %> <%: T("দিন।", "day(s).") %></div>
-            <div><%: T("আবেদনকারীর স্বাক্ষরঃ", "Applicant Signature:") %> <span class="inline-block border-b border-black w-56 align-bottom"></span></div>
-            <div><%: T("আবেদনের তারিখ", "Application Date") %> ঃ <%: ApplyDate %></div>
-            <div class="flex gap-1"><span class="shrink-0"><%: T("ছুটিতে থাকাকালীন ঠিকানা", "Address during leave") %> &nbsp;ঃ</span>
-                <span class="<%= IsBangla ? "ansi" : "" %>"><%: Address %></span></div>
+            <div>ছুটির সময় সীমা &nbsp;ঃ<%: PeriodFrom %> <b>তারিখ হইতে</b> <%: PeriodTill %> <b>তারিখ পর্যন্ত।</b></div>
+            <div>মোট &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ঃ <%: Days %> দিন।</div>
+            <div>আবেদনকারীর স্বাক্ষরঃ <span class="inline-block border-b border-black w-56 align-bottom"></span></div>
+            <div>আবেদনের তারিখ ঃ <%: ApplyDate %></div>
+            <div class="flex gap-1"><span class="shrink-0">ছুটিতে থাকাকালীন ঠিকানা &nbsp;ঃ</span>
+                <span class="<%= AnsiCls(Address) %>"><%: Address %></span></div>
         </div>
     </div>
 
-    <!-- Reason -->
+    <!-- ছুটির কারণ -->
     <div class="flex items-stretch gap-0 mt-5 mb-2">
-        <div class="shrink-0 pr-2 flex items-center"><span class="tag"><%: T("ছুটির কারণঃ", "Reason:") %></span></div>
-        <div class="box flex-1 px-2 py-2 <%= IsBangla ? "ansi" : "" %>"><%: Purpose %></div>
+        <div class="shrink-0 pr-2 flex items-center"><span class="tag">ছুটির কারণঃ</span></div>
+        <div class="box flex-1 px-2 py-2 <%= AnsiCls(Purpose) %>"><%: Purpose %></div>
     </div>
 
     <!-- সর্বশেষ ব্যবহৃত ছুটি -->
     <div class="box px-2 py-1.5 mb-4">
-        <b><%: T("সর্বশেষ ব্যবহৃত ছুটি", "Last leave taken") %></b> ঃ
+        <b>সর্বশেষ ব্যবহৃত ছুটি</b> ঃ
         <% if (HasLastLeave) { %>
             <span class="font-medium <%= AnsiCls(LastLeaveName) %>"><%: LastLeaveName %></span>
-            &nbsp;<%: T("", "from") %> <%: LastLeaveFrom %> <%: T("থেকে", "to") %> <%: LastLeaveTill %> <%: T("পর্যন্ত", "") %>
-            &nbsp;<b><%: LastLeaveDays %></b> <%: T("দিন।", "day(s).") %>
+            &nbsp;<%: LastLeaveFrom %> থেকে <%: LastLeaveTill %> পর্যন্ত
+            &nbsp;<b><%: LastLeaveDays %></b> দিন।
         <% } else { %>
-            <%: T("নেই।", "None.") %>
+            নেই।
         <% } %>
     </div>
 
-    <!-- Leave details -->
+    <!-- ছুটির বিবরণ -->
     <table class="det">
         <thead>
-            <tr class="cap"><th colspan="5"><%: T("ছুটির বিবরণ", "Leave Details") %></th></tr>
+            <tr class="cap"><th colspan="5">ছুটির বিবরণ</th></tr>
             <tr>
-                <th style="width:22%"><%: T("ছুটির নাম", "Leave Name") %></th>
-                <th style="width:17%"><%: T("মোট ছুটি", "Total") %></th>
-                <th style="width:17%"><%: T("ব্যবহৃত ছুটি", "Used") %></th>
-                <th style="width:17%"><%: T("পাওনা ছুটি", "Remaining") %></th>
-                <th><%: T("মন্তব্য", "Remarks") %></th>
+                <th style="width:22%">ছুটির নাম</th>
+                <th style="width:17%">মোট ছুটি</th>
+                <th style="width:17%">ব্যবহৃত ছুটি</th>
+                <th style="width:17%">পাওনা ছুটি</th>
+                <th>মন্তব্য</th>
             </tr>
         </thead>
         <tbody>
@@ -347,32 +341,32 @@ WHERE 1=1 " + prm + " ORDER BY Emp_Wise_Dtls.Leave_code";
         </tbody>
     </table>
 
-    <!-- Signatures -->
+    <!-- স্বাক্ষর -->
     <div class="grid grid-cols-4 gap-6 mt-14 px-1">
-        <div class="sig"><%: T("সুপারভাইজার/ইনচার্জ", "Supervisor / In-charge") %></div>
-        <div class="sig"><%: T("উৎপাদন ব্যবস্থাপক/বিভাগীয়", "Production Mgr / Dept.") %></div>
-        <div class="sig"><%: T("মানব সম্পদ বিভাগ", "HR Department") %></div>
-        <div class="sig"><%: T("মহাব্যবস্থাপক", "General Manager") %></div>
+        <div class="sig">সুপারভাইজার/ইনচার্জ</div>
+        <div class="sig">উৎপাদন ব্যবস্থাপক/বিভাগীয়</div>
+        <div class="sig">মানব সম্পদ বিভাগ</div>
+        <div class="sig">মহাব্যবস্থাপক</div>
     </div>
 
     <div class="cut"></div>
 
-    <!-- Applicant copy -->
+    <!-- আবেদনকারীর অংশ -->
     <div class="text-center">
         <p class="text-[16px] font-medium"><%: Company %></p>
-        <span class="inline-block box px-2 py-0.5 mt-1 font-medium"><%: T("আবেদনকারীর অংশ", "Applicant Copy") %></span>
+        <span class="inline-block box px-2 py-0.5 mt-1 font-medium">আবেদনকারীর অংশ</span>
     </div>
 
     <div class="box mt-1 px-1.5 py-2 space-y-3.5">
-        <div><%: T("নাম", "Name") %> ঃ <b><%: EmpName %></b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <%: T("পদবী", "Designation") %> ঃ <%: Designation %></div>
-        <div><%: T("কার্ড নং", "Card No") %> ঃ <%: CardNo %> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <%: T("সেকশন", "Section") %> ঃ <%: Section %></div>
-        <div><%: T("ছুটির সময়সীমা ঃ", "Leave period:") %><%: PeriodFromSlash %> <%: T("তারিখ হইতে", "to") %> <%: PeriodTillSlash %> <%: T("তারিখ পর্যন্ত মোট", "total") %> <%: Days %> <%: T("দিন।", "day(s).") %></div>
-        <div><%: T("ছুটির কারণ", "Reason") %> &nbsp;&nbsp;&nbsp;&nbsp;ঃ <span class="<%= IsBangla ? "ansi" : "" %>"><%: Purpose %></span></div>
-        <div><%: T("ছুটি উপভোগ কালীন ঠিকানা ঃ", "Address during leave:") %> <span class="<%= IsBangla ? "ansi" : "" %>"><%: Address %></span></div>
+        <div>নাম ঃ <b><%: EmpName %></b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; পদবী ঃ <%: Designation %></div>
+        <div>কার্ড নং ঃ <%: CardNo %> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; সেকশন ঃ <%: Section %></div>
+        <div>ছুটির সময়সীমা ঃ<%: PeriodFromSlash %> তারিখ হইতে <%: PeriodTillSlash %> তারিখ পর্যন্ত মোট <%: Days %> দিন।</div>
+        <div>ছুটির কারণ &nbsp;&nbsp;&nbsp;&nbsp;ঃ <span class="<%= AnsiCls(Purpose) %>"><%: Purpose %></span></div>
+        <div>ছুটি উপভোগ কালীন ঠিকানা ঃ <span class="<%= AnsiCls(Address) %>"><%: Address %></span></div>
     </div>
 
     <div class="flex justify-end mt-14">
-        <div class="sig w-44"><%: T("মহাব্যবস্থাপক", "General Manager") %></div>
+        <div class="sig w-44">মহাব্যবস্থাপক</div>
     </div>
 </div>
 <% } %>

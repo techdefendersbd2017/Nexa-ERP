@@ -28,7 +28,11 @@
         .btn { border:0; border-radius:8px; padding:8px 22px; font-weight:600; cursor:pointer; }
         .btn-p { background:linear-gradient(135deg,var(--primary),var(--primary-dark)); color:#fff; }
         .btn-s { background:#eef0f3; color:#374151; border:1px solid #d7dce3; }
-        .grid-wrap { overflow:auto; max-height:calc(100vh - 160px); }
+        .search-bar { display:flex; gap:12px; align-items:center; padding:12px 14px; border-bottom:1px solid var(--border); }
+        .search-bar .ctl { flex:1; max-width:380px; }
+        .search-count { margin-left:auto; color:var(--muted); font-size:.82rem; white-space:nowrap; }
+        .no-match { display:none; padding:18px; text-align:center; color:var(--muted); }
+        .grid-wrap { overflow:auto; max-height:calc(100vh - 225px); }
         .grid { width:100%; border-collapse:collapse; font-size:.88rem; white-space:nowrap; }
         .grid th { position:sticky; top:0; background:linear-gradient(135deg,var(--primary),var(--primary-dark)); color:#fff; text-align:left; padding:11px 14px; }
         .grid td { padding:9px 14px; border-bottom:1px solid var(--border); }
@@ -105,6 +109,14 @@
         <!-- Right: grid -->
         <div class="card">
             <div class="card-h">Department List</div>
+
+            <!-- Search (client side only; no name attribute, so it is not posted to the server) -->
+            <div class="search-bar">
+                <input type="search" id="gridSearch" class="ctl" autocomplete="off"
+                    placeholder="Search code, name, Bangla name, prefix..." aria-label="Search departments" />
+                <span class="search-count" id="searchCount" aria-live="polite"></span>
+            </div>
+
             <div class="grid-wrap">
                 <asp:GridView ID="gvDepartment" runat="server" CssClass="grid" AutoGenerateColumns="false"
                     DataKeyNames="Department_Code" GridLines="None" EmptyDataText="No department found."
@@ -121,6 +133,7 @@
                         <asp:CheckBoxField DataField="IsActive" HeaderText="Active" ReadOnly="true" />
                     </Columns>
                 </asp:GridView>
+                <div class="no-match" id="noMatch">No matching department found.</div>
             </div>
         </div>
 
@@ -192,6 +205,63 @@
             var el = $(id);
             if (el) el.addEventListener("input", function () { setError(id, ""); });
         });
+
+    // ---------- grid search ----------
+    var SEARCH_KEY = "DepartmentSetting.search";
+    var isPostBack = <%= IsPostBack ? "true" : "false" %>;
+
+    function normalize(s) {
+        s = (s || "").toLowerCase();
+        if (s.normalize) s = s.normalize("NFC");                  // consistent Bangla characters
+        return s.replace(/\s+/g, " ").trim();
+    }
+
+    function filterGrid() {
+        var grid = $("gvDepartment");
+        var term = normalize($("gridSearch").value);
+        var total = 0, shown = 0;
+
+        if (grid) {
+            Array.prototype.forEach.call(grid.rows, function (row) {
+                // skip the header row and the "No department found." row
+                if (row.cells.length < 2 || row.cells[0].tagName === "TH") return;
+
+                // Cells[0] is the Select link, so search from Cells[1]
+                var match = !term || Array.prototype.slice.call(row.cells, 1).some(function (cell) {
+                    return normalize(cell.textContent).indexOf(term) !== -1;
+                });
+
+                row.style.display = match ? "" : "none";
+                total++;
+                if (match) shown++;
+            });
+        }
+
+        $("searchCount").textContent = "Showing " + shown + " of " + total;
+        $("noMatch").style.display = (total > 0 && shown === 0) ? "block" : "none";
+    }
+
+    function saveSearch(value) {
+        try { sessionStorage.setItem(SEARCH_KEY, value); } catch (ex) { /* storage blocked */ }
+    }
+
+    var search = $("gridSearch");
+
+    // keep the search text after Select / Save / Clear; start empty on a fresh page load
+    if (isPostBack) {
+        try { search.value = sessionStorage.getItem(SEARCH_KEY) || ""; } catch (ex) { /* storage blocked */ }
+    } else {
+        saveSearch("");
+    }
+
+    search.addEventListener("input", function () { saveSearch(search.value); filterGrid(); });
+
+    search.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") e.preventDefault();                // otherwise Enter triggers Save
+        if (e.key === "Escape") { search.value = ""; saveSearch(""); filterGrid(); }
+    });
+
+    filterGrid();
 
     // catch any unexpected script error
     window.addEventListener("error", function (e) {

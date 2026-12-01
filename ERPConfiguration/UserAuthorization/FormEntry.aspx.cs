@@ -25,7 +25,7 @@ namespace Nexa_ERP.ERPConfiguration
                 string user = Request.QueryString["user"];
                 if (!string.IsNullOrEmpty(user))
                 {
-                    Label1.Text = "Welcome, " + user;
+                    Label1.Text = "Welcome, " + HttpUtility.HtmlEncode(user);
                 }
                 LoadForms();
                 Moduleload();
@@ -48,15 +48,17 @@ namespace Nexa_ERP.ERPConfiguration
         {
             con = conn.openConnection();
             {
-                SqlDataAdapter da = new SqlDataAdapter("SELECT * FROM Form_Information where Module_ID='" + ddlmodule.SelectedValue + "' and Menu_ID='" + ddlMenu.SelectedValue + "' order By SortingNo Asc", con);
+                SqlDataAdapter da = new SqlDataAdapter("SELECT * FROM Form_Information where Module_ID=@Module_ID and Menu_ID=@Menu_ID order By SortingNo Asc", con);
+                da.SelectCommand.Parameters.AddWithValue("@Module_ID", ddlmodule.SelectedValue);
+                da.SelectCommand.Parameters.AddWithValue("@Menu_ID", ddlMenu.SelectedValue);
                 DataTable dt = new DataTable();
                 da.Fill(dt);
                 gvModule.DataSource = dt;
                 gvModule.DataBind();
             }
             con.Close();
-
         }
+
         void Moduleload()
         {
             try
@@ -92,9 +94,11 @@ namespace Nexa_ERP.ERPConfiguration
             {
                 con = conn.openConnection();
                 {
-                    string query = "SELECT * FROM Menu_Information where Module_ID='" + ddlmodule.SelectedValue + "' order By SortingNo Asc";
+                    string query = "SELECT * FROM Menu_Information where Module_ID=@Module_ID order By SortingNo Asc";
                     using (SqlCommand cmd = new SqlCommand(query, con))
                     {
+                        cmd.Parameters.AddWithValue("@Module_ID", ddlmodule.SelectedValue);
+
                         SqlDataAdapter da = new SqlDataAdapter(cmd);
                         DataSet ds = new DataSet();
                         da.Fill(ds);
@@ -123,6 +127,7 @@ namespace Nexa_ERP.ERPConfiguration
         protected void ddlmodule_SelectedIndexChanged(object sender, EventArgs e)
         {
             Menuload();
+            LoadForms();   // Module বদলালে গ্রিডও আপডেট হবে
         }
 
         protected void btnSave_Click(object sender, EventArgs e)
@@ -143,17 +148,17 @@ namespace Nexa_ERP.ERPConfiguration
                         cmd.Parameters.Add("@Form_Url", SqlDbType.VarChar).Value = txturl.Text;
                         cmd.Parameters.Add("@Icon_Class", SqlDbType.VarChar).Value = txtCss.Text;
                         cmd.Parameters.Add("@WorkingStage", SqlDbType.VarChar).Value = ddlWorkingStage.Text;
-                        cmd.Parameters.Add("@WorkUnder", SqlDbType.VarChar).Value = ddlUIDesigner.Text; 
+                        cmd.Parameters.Add("@WorkUnder", SqlDbType.VarChar).Value = ddlUIDesigner.Text;
                         cmd.Parameters.Add("@SortingNo", SqlDbType.VarChar).Value = txtSortingNo.Text;
                         cmd.ExecuteNonQuery();
-                        ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Save Successfully!');", true);
+                        ShowAlert("Save Successfully!");
                     }
                 }
                 con.Close();
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message + "');", true);
+                ShowAlert(ex.Message);
             }
             LoadForms();
             LoadNextMenuID();
@@ -161,17 +166,18 @@ namespace Nexa_ERP.ERPConfiguration
 
         protected void btnClear_Click(object sender, EventArgs e)
         {
-
+            ClearForm();
         }
 
         protected void gvModule_SelectedIndexChanged(object sender, EventArgs e)
         {
-            txtformID.Text= gvModule.SelectedRow.Cells[1].Text;
+            txtformID.Text = gvModule.SelectedDataKey.Value.ToString();
             try
             {
-                string sql = "Select * from Form_Information where Form_ID='" + txtformID.Text + "' order By SortingNo Asc";
+                string sql = "Select * from Form_Information where Form_ID=@Form_ID";
                 con = conn.openConnection();
                 cmd = new SqlCommand(sql, con);
+                cmd.Parameters.Add("@Form_ID", SqlDbType.BigInt).Value = Convert.ToInt64(txtformID.Text);
                 SqlDataReader reader = cmd.ExecuteReader();
                 if (reader.HasRows)
                 {
@@ -185,16 +191,63 @@ namespace Nexa_ERP.ERPConfiguration
                         chkIsActive.Checked = reader[5] != DBNull.Value && Convert.ToBoolean(reader[5]); // ✅ CheckBox
                     }
                 }
-                else
-                {
-                    //User_ID = string.Empty;
-                }
+                reader.Close();
                 con.Close();
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ShowAlert(ex.Message);
             }
+        }
+
+        protected void gvModule_RowDeleting(object sender, GridViewDeleteEventArgs e)
+        {
+            long formId = Convert.ToInt64(gvModule.DataKeys[e.RowIndex].Value);
+
+            try
+            {
+                int rows;
+
+                using (SqlConnection delCon = conn.openConnection())
+                using (SqlCommand delCmd = new SqlCommand("DELETE FROM Form_Information WHERE Form_ID = @Form_ID", delCon))
+                {
+                    delCmd.Parameters.Add("@Form_ID", SqlDbType.BigInt).Value = formId;
+                    rows = delCmd.ExecuteNonQuery();
+                }
+
+                ClearForm();
+                LoadForms();
+                ShowAlert(rows > 0 ? "Deleted Successfully!" : "Form not found.");
+            }
+            catch (SqlException ex) when (ex.Number == 547)
+            {
+                // Foreign key: অন্য টেবিলে এই ফর্ম ব্যবহার হচ্ছে
+                ShowAlert("This form cannot be deleted because it is used in other records.");
+            }
+            catch (Exception ex)
+            {
+                ShowAlert(ex.Message);
+            }
+        }
+
+        void ClearForm()
+        {
+            txtForm.Text = "";
+            txtFormdiscription.Text = "";
+            txturl.Text = "";
+            txtCss.Text = "";
+            txtSortingNo.Text = "";
+            chkIsActive.Checked = false;
+            ddlWorkingStage.SelectedIndex = 0;
+            ddlUIDesigner.SelectedIndex = 0;
+            gvModule.SelectedIndex = -1;
+            LoadNextMenuID();   // Form ID আবার নতুন নম্বরে যাবে
+        }
+
+        void ShowAlert(string message)
+        {
+            ScriptManager.RegisterStartupScript(this, GetType(), "alert",
+                "alert('" + HttpUtility.JavaScriptStringEncode(message) + "');", true);
         }
     }
 }
