@@ -10,13 +10,14 @@ using Nexa_ERP.Connection;
 
 namespace Nexa_ERP.ERPConfiguration.UserAuthorization
 {
-    public partial class ModuleInformation : System.Web.UI.Page
+    public partial class ModuleInformation : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         Database_Connection conn = new Database_Connection();
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            ApplyButtonPermissions(btnSave, btnDelete);
             if (!IsPostBack)
             {
                 BindModuleGrid();
@@ -79,6 +80,9 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string mid = (hfModuleID.Value ?? "").Trim();
+            if (!EnsureSave(mid == "" || mid == "0")) return;
+
             try
             {
                 con = conn.openConnection();
@@ -104,7 +108,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
                 }
 
                 using (SqlCommand cmd = new SqlCommand(query, con))
-                {                    
+                {
 
                     cmd.Parameters.AddWithValue("Module_ID", txtModuleID.Text.Trim());
                     cmd.Parameters.AddWithValue("@Module_Name", txtModuleName.Text.Trim());
@@ -199,6 +203,44 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
 
             // নতুন এন্ট্রির জন্য অটো আইডি লোড করবে
             LoadNextModule_ID();
+        }
+
+        protected void btnDelete_Click(object sender, EventArgs e)
+        {
+            if (!EnsureDelete()) return;
+
+            long id;
+            if (!long.TryParse((hfModuleID.Value ?? "").Trim(), out id) || id == 0)
+            {
+                Alert("Please select a module from the list first.");
+                return;
+            }
+
+            try
+            {
+                using (SqlConnection c = conn.openConnection())
+                using (SqlTransaction tx = c.BeginTransaction())
+                {
+                    if (DbCount(c, tx, "SELECT COUNT(1) FROM Menu_Information WHERE Module_ID = CAST(@id AS varchar(500))", id) > 0 ||
+                        DbCount(c, tx, "SELECT COUNT(1) FROM Form_Information WHERE Module_ID = CAST(@id AS varchar(500))", id) > 0)
+                    {
+                        Alert("This module has menus/forms under it. Delete those first.");
+                        return;
+                    }
+
+                    DbExec(c, tx, "DELETE FROM User_Module_Access_Information WHERE Module_ID = @id", id);
+                    int rows = DbExec(c, tx, "DELETE FROM Module_Information WHERE Module_ID = @id", id);
+                    tx.Commit();
+
+                    BindModuleGrid();
+                    ClearForm();
+                    Alert(rows > 0 ? "Deleted Successfully!" : "Module not found.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
+            }
         }
     }
 }

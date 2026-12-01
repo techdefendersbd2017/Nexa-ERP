@@ -12,7 +12,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.ERPConfiguration
 {
-    public partial class FormEntry : System.Web.UI.Page
+    public partial class FormEntry : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         Database_Connection conn = new Database_Connection();
@@ -20,6 +20,7 @@ namespace Nexa_ERP.ERPConfiguration
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            ApplyButtonPermissions(btnSave, null);
             if (!IsPostBack)
             {
                 string user = Request.QueryString["user"];
@@ -132,6 +133,8 @@ namespace Nexa_ERP.ERPConfiguration
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            if (!EnsureSave(!RecordExists("Form_Information", "Form_ID", txtformID.Text))) return;
+
             try
             {
                 con = conn.openConnection();
@@ -151,6 +154,7 @@ namespace Nexa_ERP.ERPConfiguration
                         cmd.Parameters.Add("@WorkUnder", SqlDbType.VarChar).Value = ddlUIDesigner.Text;
                         cmd.Parameters.Add("@SortingNo", SqlDbType.VarChar).Value = txtSortingNo.Text;
                         cmd.ExecuteNonQuery();
+                        Nexa_ERP.Security.PermissionHelper.ClearUrlCache();
                         ShowAlert("Save Successfully!");
                     }
                 }
@@ -202,6 +206,8 @@ namespace Nexa_ERP.ERPConfiguration
 
         protected void gvModule_RowDeleting(object sender, GridViewDeleteEventArgs e)
         {
+            if (!EnsureDelete()) return;
+
             long formId = Convert.ToInt64(gvModule.DataKeys[e.RowIndex].Value);
 
             try
@@ -215,6 +221,7 @@ namespace Nexa_ERP.ERPConfiguration
                     rows = delCmd.ExecuteNonQuery();
                 }
 
+                Nexa_ERP.Security.PermissionHelper.ClearUrlCache();
                 ClearForm();
                 LoadForms();
                 ShowAlert(rows > 0 ? "Deleted Successfully!" : "Form not found.");
@@ -251,3 +258,5 @@ namespace Nexa_ERP.ERPConfiguration
         }
     }
 }
+
+

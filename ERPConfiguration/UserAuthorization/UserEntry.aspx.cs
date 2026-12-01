@@ -11,11 +11,11 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.ERPConfiguration
 {
-    public partial class UserEntry : System.Web.UI.Page
+    public partial class UserEntry : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
-        Database_Connection conn=new Database_Connection ();
-        SqlCommand cmd; 
+        Database_Connection conn = new Database_Connection();
+        SqlCommand cmd;
         //SqlDataAdapter da;
         //DataSet ds;
 
@@ -23,6 +23,7 @@ namespace Nexa_ERP.ERPConfiguration
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            ApplyButtonPermissions(btnSave, btnDelete);
             if (!IsPostBack)
             {
                 string user = Request.QueryString["user"];
@@ -56,7 +57,7 @@ namespace Nexa_ERP.ERPConfiguration
                 }
                 con.Close();
             }
-            catch(Exception ex) 
+            catch (Exception ex)
             {
                 Response.Write("Error: " + ex.Message);
             }
@@ -93,6 +94,9 @@ namespace Nexa_ERP.ERPConfiguration
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string uid = txtuserid.Text.Trim();
+            if (!EnsureSave(uid == "" || uid == "0")) return;
+
             try
             {
                 con = conn.openConnection();
@@ -149,7 +153,7 @@ namespace Nexa_ERP.ERPConfiguration
                         txtEmail.Text = reader[2].ToString();
                         txtPassword.Text = reader[3].ToString();
                         txtFullName.Text = reader[4].ToString();
-                        txtPhone.Text = reader[5].ToString(); 
+                        txtPhone.Text = reader[5].ToString();
                         ddlUserType.SelectedValue = reader[6].ToString();   // ✅ DropDown
                         chkIsActive.Checked = reader[7] != DBNull.Value && Convert.ToBoolean(reader[7]); // ✅ CheckBox
                     }
@@ -175,6 +179,44 @@ namespace Nexa_ERP.ERPConfiguration
         {
             txtuserid.Text = txtUsername.Text = txtEmail.Text = txtPassword.Text = txtFullName.Text = txtPhone.Text = "";
             chkIsActive.Checked = false;
+        }
+
+        protected void btnDelete_Click(object sender, EventArgs e)
+        {
+            if (!EnsureDelete()) return;
+
+            int id;
+            if (!int.TryParse(txtuserid.Text.Trim(), out id) || id == 0)
+            {
+                Alert("Please select a user from the list first.");
+                return;
+            }
+            if (Convert.ToString(Session["UserId"]) == id.ToString())
+            {
+                Alert("You cannot delete the user you are currently logged in as.");
+                return;
+            }
+
+            try
+            {
+                using (SqlConnection c = conn.openConnection())
+                using (SqlTransaction tx = c.BeginTransaction())
+                {
+                    // ইউজারের Role ও Branch অ্যাসাইনমেন্টও মোছা হয়
+                    DbExec(c, tx, "DELETE FROM UserToRolePermission WHERE User_ID = @id", id);
+                    DbExec(c, tx, "DELETE FROM UserToBranchPermission WHERE User_ID = @id", id);
+                    int rows = DbExec(c, tx, "DELETE FROM User_Information WHERE user_id = @id", id);
+                    tx.Commit();
+
+                    ClearFild();
+                    gridviewdataload();
+                    Alert(rows > 0 ? "Deleted Successfully!" : "User not found.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
+            }
         }
     }
 }

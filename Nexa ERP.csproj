@@ -1967,6 +1967,10 @@ function showNotification%28message%29 {
       <DependentUpon>shortShipmentReasonStatusReport.aspx</DependentUpon>
     </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Security\PermissionHelper.cs" />
+    <Compile Include="Security\SecurePage.cs">
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
     <Compile Include="Shipment\DeemedExportLC.aspx.cs">
       <DependentUpon>DeemedExportLC.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

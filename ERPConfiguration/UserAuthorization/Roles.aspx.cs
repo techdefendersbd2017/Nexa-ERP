@@ -10,7 +10,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.ERPConfiguration
 {
-    public partial class Roles : System.Web.UI.Page
+    public partial class Roles : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         Database_Connection conn = new Database_Connection();
@@ -18,6 +18,7 @@ namespace Nexa_ERP.ERPConfiguration
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            ApplyButtonPermissions(btnSave, btnDelete);
             if (!IsPostBack)
             {
                 string user = Request.QueryString["user"];
@@ -50,6 +51,9 @@ namespace Nexa_ERP.ERPConfiguration
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string rid = txtroleid.Text.Trim();
+            if (!EnsureSave(rid == "" || rid == "0")) return;
+
             try
             {
                 con = conn.openConnection();
@@ -75,12 +79,12 @@ namespace Nexa_ERP.ERPConfiguration
 
         protected void btnClear_Click(object sender, EventArgs e)
         {
-            txtroleid.Text = "0"; txtRoleName.Text = txtRolediscription.Text = "";            chkIsActive.Checked =false;
+            txtroleid.Text = "0"; txtRoleName.Text = txtRolediscription.Text = ""; chkIsActive.Checked = false;
         }
 
         protected void gvUsers_SelectedIndexChanged(object sender, EventArgs e)
         {
-            
+
         }
 
         protected void gvRoles_SelectedIndexChanged1(object sender, EventArgs e)
@@ -111,6 +115,50 @@ namespace Nexa_ERP.ERPConfiguration
             catch (Exception ex)
             {
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+            }
+        }
+
+        protected void btnDelete_Click(object sender, EventArgs e)
+        {
+            if (!EnsureDelete()) return;
+
+            int id;
+            if (!int.TryParse(txtroleid.Text.Trim(), out id) || id == 0)
+            {
+                Alert("Please select a role from the list first.");
+                return;
+            }
+            if (Convert.ToString(Session["RoleId"]) == id.ToString())
+            {
+                Alert("You cannot delete the role you are currently logged in with.");
+                return;
+            }
+
+            try
+            {
+                using (SqlConnection c = conn.openConnection())
+                using (SqlTransaction tx = c.BeginTransaction())
+                {
+                    if (DbCount(c, tx, "SELECT COUNT(1) FROM UserToRolePermission WHERE Role_ID = @id", id) > 0)
+                    {
+                        Alert("This role is assigned to one or more users. Remove it from those users first.");
+                        return; // ট্রানজাকশন স্বয়ংক্রিয়ভাবে rollback হয়
+                    }
+
+                    // এই Role-এর মডিউল ও ফর্ম পারমিশনও মুছে ফেলা হয়, নাহলে এতিম রেকর্ড থেকে যায়
+                    DbExec(c, tx, "DELETE FROM RoleBasedPermission WHERE Role_ID = @id", id);
+                    DbExec(c, tx, "DELETE FROM User_Module_Access_Information WHERE Role_ID = @id", id);
+                    int rows = DbExec(c, tx, "DELETE FROM roles WHERE role_id = @id", id);
+                    tx.Commit();
+
+                    btnClear_Click(sender, e);
+                    LoadRoles();
+                    Alert(rows > 0 ? "Deleted Successfully!" : "Role not found.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
             }
         }
     }

@@ -10,7 +10,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.ERPConfiguration.UserAuthorization
 {
-    public partial class UserToBranchPermission : System.Web.UI.Page
+    public partial class UserToBranchPermission : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         Database_Connection conn = new Database_Connection();
@@ -18,6 +18,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            ApplyButtonPermissions(btnSave, null);
             if (!IsPostBack)
             {
                 string user = Request.QueryString["user"];
@@ -115,6 +116,8 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            if (!EnsureAddOrEdit()) return;
+
             con = conn.openConnection();
             {
                 foreach (GridViewRow row in gvModule.Rows)
@@ -149,3 +152,4 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
         }
     }
 }
+
