@@ -200,7 +200,9 @@
                                 <!-- Grid Wrapper -->
                                 <div class="grid-wrapper overflow-y-auto overflow-x-auto lg:max-h-[calc(100vh-210px)] min-h-[250px]">
                                     <asp:GridView ID="gvModule" runat="server" CssClass="w-full border-collapse text-[0.88rem]"
-                                        AutoGenerateColumns="False" DataKeyNames="Form_ID" Width="100%" OnSelectedIndexChanged="gvModule_SelectedIndexChanged">
+                                        AutoGenerateColumns="False" DataKeyNames="Form_ID" Width="100%"
+                                        OnSelectedIndexChanged="gvModule_SelectedIndexChanged"
+                                        OnRowDeleting="gvModule_RowDeleting">
                                         <Columns>
                                             <asp:CommandField ShowSelectButton="True" SelectText="Select">
                                                 <ItemStyle Width="70px" CssClass="text-blue-600 font-medium hover:underline cursor-pointer" />
@@ -210,6 +212,17 @@
                                             <asp:BoundField DataField="SortingNo" HeaderText="Sorting No" />
                                             <asp:BoundField DataField="Menu_description" HeaderText="Description" />
                                             <asp:CheckBoxField DataField="is_active" HeaderText="Status" />
+                                            <asp:TemplateField HeaderText="Action">
+                                                <ItemStyle Width="70px" HorizontalAlign="Center" />
+                                                <ItemTemplate>
+                                                    <asp:LinkButton ID="lnkDelete" runat="server" CommandName="Delete"
+                                                        CssClass="text-red-600 hover:text-red-800"
+                                                        ToolTip="Delete"
+                                                        OnClientClick="return confirm('Are you sure you want to delete this form?');">
+                                                        <i class="fa-solid fa-trash"></i>
+                                                    </asp:LinkButton>
+                                                </ItemTemplate>
+                                            </asp:TemplateField>
                                         </Columns>
                                     </asp:GridView>
                                 </div>
