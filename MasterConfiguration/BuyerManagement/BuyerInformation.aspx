@@ -85,8 +85,8 @@
                                 <div class="card-footer bg-light d-flex justify-content-between">
                                     <div class="d-flex gap-1">
                                         <asp:Button ID="btnSave" runat="server" Text="Save" CssClass="btn btn-success btn-sm" OnClick="btnSave_Click" />
-                                        <asp:Button ID="btnDelete" runat="server" Text="Delete" CssClass="btn btn-danger btn-sm" />
-                                        <asp:Button ID="btnClear" runat="server" Text="Clear" CssClass="btn btn-warning btn-sm" />
+                                        <asp:Button ID="btnDelete" runat="server" Text="Delete" CssClass="btn btn-danger btn-sm" OnClick="btnDelete_Click" CausesValidation="false" OnClientClick="return confirm('Are you sure you want to delete this record?');" />
+                                        <asp:Button ID="btnClear" runat="server" Text="Clear" CssClass="btn btn-warning btn-sm" OnClick="btnClear_Click" CausesValidation="false" />
                                     </div>
                                 </div>
                             </div>
@@ -123,3 +123,4 @@
     </form>
 </body>
 </html>
+

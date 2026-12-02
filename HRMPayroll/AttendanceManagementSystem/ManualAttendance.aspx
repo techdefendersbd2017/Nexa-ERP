@@ -86,6 +86,9 @@
 <body class="bg-slate-100 text-slate-800 antialiased h-screen flex flex-col overflow-hidden">
     <form id="form1" runat="server" class="h-screen flex flex-col overflow-hidden" autocomplete="off">
 
+        <!-- কোন লিস্ট দেখানো হচ্ছে (""=Show, "in"=In Missing, "out"=Out Missing); Save/Delete এর পর একই লিস্ট রিফ্রেশ করতে লাগে -->
+        <asp:HiddenField ID="hfMode" runat="server" />
+
         <!-- Top Header -->
         <header class="bg-white border-b border-slate-300 px-4 py-2 shrink-0 flex items-center justify-between shadow-sm z-20">
             <div class="flex items-center gap-2">
@@ -151,17 +154,12 @@
                         <asp:TextBox ID="txtEmpIds" runat="server" TextMode="MultiLine" Rows="3" CssClass="fld flex-1 h-auto py-1.5 resize-none" placeholder="Comma separated IDs..." />
                     </div>
 
-                    <!-- Attendance Type (Att_status_Type টেবিল থেকে লোড হয়; কিছু সিলেক্ট না করলে = সব) -->
+                    <!-- Attendance Type (Att_status_Type টেবিল থেকে লোড হয়; কিছু সিলেক্ট না করলে = সব)
+                         Code 7 / 8 / 9 = Single Punch (Desktop এর মতো Att_Type_Code দিয়ে ফিল্টার হয়) -->
                     <div class="flex items-center gap-3">
                         <label class="w-24 text-right lbl mb-0">Attendance Type</label>
                         <div class="flex-1 min-w-0">
                             <asp:ListBox ID="lbAttType" runat="server" SelectionMode="Multiple" CssClass="ms-src">
-                                <asp:ListItem Text="Absent" Value="Absent" />
-                                <asp:ListItem Text="Present" Value="Present" />
-                                <asp:ListItem Text="Late" Value="Late" />
-                                <asp:ListItem Text="WO" Value="WO" />
-                                <asp:ListItem Text="FH" Value="FH" />
-                                <asp:ListItem Text="GH" Value="GH" />
                             </asp:ListBox>
                         </div>
                     </div>
@@ -175,6 +173,13 @@
                             <button type="button" class="btn btn-secondary flex-1" onclick="selectAllGrid(true)">All</button>
                             <button type="button" class="btn btn-secondary flex-1" onclick="selectAllGrid(false)">None</button>
                         </div>
+                    </div>
+
+                    <!-- In Missing / Out Missing / Clear (Desktop: button6, button7, button21) -->
+                    <div class="flex gap-2 pt-1">
+                        <asp:Button ID="btnMissIn" runat="server" Text="In Missing" CssClass="btn btn-secondary flex-1" OnClick="btnMissIn_Click" />
+                        <asp:Button ID="btnMissOut" runat="server" Text="Out Missing" CssClass="btn btn-secondary flex-1" OnClick="btnMissOut_Click" />
+                        <button type="button" class="btn btn-secondary flex-1" onclick="clearFilters()">Clear</button>
                     </div>
 
                     <hr class="border-slate-200 my-2" />
@@ -262,6 +267,23 @@ function selectAllGrid(state) {
     if (h) h.checked = state;
 }
 
+// ---------- Clear বাটন (Desktop: button21): Category/Department/Section/Sub Section/Designation ফিল্টার খালি করা ----------
+function clearFilters() {
+    var ids = [
+        '<%= lbCategory.ClientID %>',
+        '<%= lbDept.ClientID %>',
+        '<%= lbSection.ClientID %>',
+        '<%= lbSubSec.ClientID %>',
+        '<%= lbDesig.ClientID %>'
+    ];
+    ids.forEach(function (id) {
+        var sel = document.getElementById(id);
+        if (!sel) return;
+        for (var i = 0; i < sel.options.length; i++) sel.options[i].selected = false;
+        if (sel.msRender) sel.msRender();
+    });
+}
+
 // ---------- Multi Date টিক না থাকলে To Date লুকানো (Desktop এর মতো) ----------
 function syncMultiDate() {
     var chk = document.getElementById('<%= chkMultiDate.ClientID %>');
@@ -269,10 +291,10 @@ function syncMultiDate() {
     if (chk && to) to.style.visibility = chk.checked ? 'visible' : 'hidden';
 }
 
-// ---------- Hidden বাটন: Alt+O দিয়ে দেখানো/লুকানো, আর অবস্থা মনে রাখা ----------
+// ---------- Hidden বাটন: Alt+O / Alt+S দিয়ে দেখানো/লুকানো, আর অবস্থা মনে রাখা ----------
 // প্রতিটি বাটন ক্লিকে পেজ পোস্টব্যাক হয়ে নতুন করে লোড হয়, তাই বাটনের অবস্থা (দেখা/লুকানো)
 // ব্রাউজারের sessionStorage এ জমা থাকে। পেজ লোডের সময়ই সেটি ফিরিয়ে আনা হয়।
-// আবার Alt+O চাপলে লুকাবে। ট্যাব বন্ধ করলে অবস্থা মুছে যায় (সব সময়ের জন্য মনে রাখতে চাইলে
+// আবার Alt+O (বা Alt+S) চাপলে লুকাবে। ট্যাব বন্ধ করলে অবস্থা মুছে যায় (সব সময়ের জন্য মনে রাখতে চাইলে
 // নিচের sessionStorage কে localStorage করুন)।
 var ORG_KEY = 'manAtt_orgBtnVisible';
 
@@ -298,7 +320,9 @@ function orgBtnVisible() {
 })();
 
 document.addEventListener('keydown', function (e) {
-    if (e.altKey && !e.ctrlKey && !e.shiftKey && (e.code === 'KeyO' || e.key === 'o' || e.key === 'O')) {
+    // Desktop এ Alt+O ও Alt+S দুটোতেই একই লুকানো বাটন টগল হয়
+    if (e.altKey && !e.ctrlKey && !e.shiftKey &&
+        (e.code === 'KeyO' || e.code === 'KeyS' || e.key === 'o' || e.key === 'O' || e.key === 's' || e.key === 'S')) {
         e.preventDefault();
         setOrgBtn(!orgBtnVisible());
     }
@@ -343,6 +367,7 @@ function initMulti() {
                 txt.textContent = picked.length === 0 ? '-- All --' : (picked.length <= 2 ? picked.join(', ') : picked.length + ' selected');
                 fld.classList.toggle('has', picked.length > 0);
             }
+            sel.msRender = render;   // clearFilters() থেকে বাইরে থেকে রিফ্রেশ করার জন্য
             function clearAll() {
                 for (var i = 0; i < sel.options.length; i++) sel.options[i].selected = false;
                 render();

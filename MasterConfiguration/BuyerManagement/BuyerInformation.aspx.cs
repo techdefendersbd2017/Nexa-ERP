@@ -11,7 +11,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
 {
-    public partial class BuyerInformation : System.Web.UI.Page
+    public partial class BuyerInformation : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         Database_Connection conn = new Database_Connection();
@@ -91,6 +91,10 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
         // 3. Save / Update Button Click Event (Using Stored Procedure)
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(ViewState["BuyerID"]) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             try
             {
                 con = conn.openConnection();
@@ -198,6 +202,41 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
         protected void btnSearch_Click(object sender, EventArgs e)
         {
             LoadBuyerInformation();
+        }
+
+        protected void btnDelete_Click(object sender, EventArgs e)
+        {
+            if (!EnsureDelete()) return;
+
+            string __id = (Convert.ToString(ViewState["BuyerID"]) ?? "").Trim();
+            if (__id == "" || __id == "0")
+            {
+                Alert("Please select a buyer from the list first.");
+                return;
+            }
+
+            SqlConnection __c = null;
+            try
+            {
+                __c = conn.openConnection();
+                string __msg;
+                bool __ok = DeleteRecord(__c, "BuyerInformation", "BuyerID", __id, out __msg);
+                if (__c.State != ConnectionState.Closed) __c.Close();
+                if (__ok)
+                {
+                    ClearForm();
+                    LoadBuyerInformation();
+                }
+                Alert(__msg);
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
+            }
+            finally
+            {
+                if (__c != null && __c.State != ConnectionState.Closed) __c.Close();
+            }
         }
     }
 }

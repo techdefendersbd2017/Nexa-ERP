@@ -24,6 +24,15 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
         protected global::System.Web.UI.HtmlControls.HtmlForm form1;
 
         /// <summary>
+        /// hfMode control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.HiddenField hfMode;
+
+        /// <summary>
         /// ddStatus control.
         /// </summary>
         /// <remarks>
@@ -139,6 +148,24 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnOrg;
+
+        /// <summary>
+        /// btnMissIn control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnMissIn;
+
+        /// <summary>
+        /// btnMissOut control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnMissOut;
 
         /// <summary>
         /// chkIn control.

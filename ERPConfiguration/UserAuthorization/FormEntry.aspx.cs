@@ -215,7 +215,7 @@ namespace Nexa_ERP.ERPConfiguration
                 int rows;
 
                 using (SqlConnection delCon = conn.openConnection())
-                using (SqlCommand delCmd = new SqlCommand("DELETE FROM Form_Information WHERE Form_ID = @Form_ID", delCon))
+                using (SqlCommand delCmd = new SqlCommand("SET XACT_ABORT ON; BEGIN TRAN; DELETE FROM RoleBasedPermission WHERE Form_ID = @Form_ID; DELETE FROM Form_Information WHERE Form_ID = @Form_ID; COMMIT;", delCon))
                 {
                     delCmd.Parameters.Add("@Form_ID", SqlDbType.BigInt).Value = formId;
                     rows = delCmd.ExecuteNonQuery();
@@ -258,5 +258,3 @@ namespace Nexa_ERP.ERPConfiguration
         }
     }
 }
-
-
