@@ -7,7 +7,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 {
-    public partial class BuyingAgentSetup : System.Web.UI.Page
+    public partial class BuyingAgentSetup : Nexa_ERP.Security.SecurePage
     {
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
 
@@ -99,6 +99,8 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         // ================================================================
         protected void btnAddNew_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             ClearForm();
             ShowEntry();
         }
@@ -128,6 +130,7 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
             }
             else if (e.CommandName == "DeleteRow")
             {
+                if (!EnsureDelete()) return;
                 DeleteAgent(agentId);
             }
         }
@@ -218,6 +221,10 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(hfBuyingAgentId.Value) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             // ---------- Validation ----------
             if (txtCode.Text.Trim() == "") { ShowMessage("Agent Code is required!"); return; }
             if (txtName.Text.Trim() == "") { ShowMessage("Agent Name is required!"); return; }
@@ -285,3 +292,5 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         }
     }
 }
+
+
