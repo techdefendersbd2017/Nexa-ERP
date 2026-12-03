@@ -2,7 +2,7 @@
 
 namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 {
-    public partial class EmbCategorySetup : System.Web.UI.Page
+    public partial class EmbCategorySetup : Nexa_ERP.Security.SecurePage
     {
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -28,6 +28,8 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         // Emb Category List -> "Add Emb Category" clicked
         protected void btnAddNew_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             hfEmbCategoryId.Value = "";
             ClearEntryForm();
             ShowEntry();
@@ -42,6 +44,8 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            if (!EnsureAddOrEdit()) return;
+
             // TODO: validate + save Emb Category Info using hfEmbCategoryId.Value
             ShowList();
         }
@@ -61,3 +65,4 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         }
     }
 }
+
