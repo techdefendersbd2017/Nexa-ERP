@@ -345,6 +345,7 @@
                             <asp:LinkButton ID="LinkButton1" runat="server" CssClass="btn btn-success d-inline-flex align-items-center" OnClick="LinkButton1_Click">
                                 <i class="bi bi-save me-1"></i>Save
                             </asp:LinkButton>
+                            <asp:Button ID="btnDelete" runat="server" Text="Delete" CssClass="btn btn-danger" OnClick="btnDelete_Click" CausesValidation="false" OnClientClick="return confirm('Are you sure you want to delete this record?');" />
                         </div>
 
                     </asp:Panel>
@@ -405,3 +406,5 @@
 </form>
 </body>
 </html>
+
+
