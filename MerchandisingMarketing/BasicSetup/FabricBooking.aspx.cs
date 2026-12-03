@@ -55,7 +55,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
         public decimal Amount { get { return Qty * RatePc; } }
     }
 
-    public partial class FabricBooking : System.Web.UI.Page
+    public partial class FabricBooking : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
@@ -521,6 +521,10 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
 
         protected void btnAddFab_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(hfBookingId.Value) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             int poId = IntOrZero(hfPOId.Value);
             int styleId = IntOrZero(hfStyleId.Value);
             if (poId <= 0) { ShowAlert("Select Buyer, Style and PO first."); return; }
@@ -614,6 +618,10 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
 
         protected void gvFab_RowCommand(object sender, GridViewCommandEventArgs e)
         {
+            string __pid = Convert.ToString(hfBookingId.Value) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             int idx;
             if (!int.TryParse(Convert.ToString(e.CommandArgument), out idx)) return;
 
@@ -728,6 +736,10 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(hfBookingId.Value) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             DateTime bdate;
             if (!DateTime.TryParse(txtBookingDate.Text, out bdate)) { ShowAlert("Enter Booking Date."); return; }
 
@@ -824,6 +836,41 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             {
                 CloseConnection();
                 ShowAlert("Save error: " + ex.Message);
+            }
+        }
+
+        protected void btnDelete_Click(object sender, EventArgs e)
+        {
+            if (!EnsureDelete()) return;
+
+            string __id = (Convert.ToString(hfBookingId.Value) ?? "").Trim();
+            if (__id == "" || __id == "0")
+            {
+                Alert("Please select a saved document first.");
+                return;
+            }
+
+            SqlConnection __c = null;
+            try
+            {
+                __c = conn.openConnection();
+                string __msg;
+                bool __ok = DeleteRecord(__c, "FabricBookingMaster", "BookingID", __id, out __msg, "FabricBookingLine");
+                if (__c.State != ConnectionState.Closed) __c.Close();
+                if (__ok)
+                {
+                    LoadBookingDropdown();
+                    btnNew_Click(sender, e);
+                }
+                Alert(__msg);
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
+            }
+            finally
+            {
+                if (__c != null && __c.State != ConnectionState.Closed) __c.Close();
             }
         }
     }
