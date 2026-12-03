@@ -10,7 +10,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
 {
-    public partial class BuyingHouseAgent : System.Web.UI.Page
+    public partial class BuyingHouseAgent : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
@@ -115,6 +115,10 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(txtHouseID.Text) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             try
             {
                 con = conn.openConnection();
@@ -209,6 +213,41 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
             chkIsActive.Checked = false;
             BuyingAgentTypeInformationLoad();
             CountryInformationLoad();
+        }
+
+        protected void btnDelete_Click(object sender, EventArgs e)
+        {
+            if (!EnsureDelete()) return;
+
+            string __id = (Convert.ToString(txtHouseID.Text) ?? "").Trim();
+            if (__id == "" || __id == "0")
+            {
+                Alert("Please select a saved agent first.");
+                return;
+            }
+
+            SqlConnection __c = null;
+            try
+            {
+                __c = conn.openConnection();
+                string __msg;
+                bool __ok = DeleteRecord(__c, "BuyingHouseAgent", "AgentID", __id, out __msg);
+                if (__c.State != ConnectionState.Closed) __c.Close();
+                if (__ok)
+                {
+                    btnClear_Click(sender, e);
+                    LoadBuyingAgentInformation();
+                }
+                Alert(__msg);
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
+            }
+            finally
+            {
+                if (__c != null && __c.State != ConnectionState.Closed) __c.Close();
+            }
         }
     }
 }
