@@ -7,7 +7,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
 {
-    public partial class CreateStyleBuyerWise : System.Web.UI.Page
+    public partial class CreateStyleBuyerWise : Nexa_ERP.Security.SecurePage
     {
         // ==================== IN-MEMORY MODELS (No Database) ====================
         [Serializable]
@@ -93,6 +93,8 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
         // =====================================================================
         protected void btnAddColor_Click(object sender, EventArgs e)
         {
+            if (!EnsureAddOrEdit()) return;
+
             string colorName = txtColorName.Text.Trim();
             string pantone = txtPantone.Text.Trim();
 
@@ -126,6 +128,7 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
 
             if (e.CommandName == "DeleteColor")
             {
+                if (!EnsureDelete()) return;
                 DataRow[] rows = dt.Select("ColorSlNo = " + colorSlNo);
                 if (rows.Length > 0)
                 {
@@ -168,6 +171,8 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
         // =====================================================================
         protected void btnSaveSizeGroup_Click(object sender, EventArgs e)
         {
+            if (!EnsureAddOrEdit()) return;
+
             string groupName = txtNewSizeGroupName.Text.Trim();
             string sizesCsv = txtNewGroupSizes.Text.Trim();
 
@@ -234,6 +239,8 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
         // =====================================================================
         protected void btnSaveAndNew_Click(object sender, EventArgs e)
         {
+            if (!EnsureAddOrEdit()) return;
+
             if (!Page.IsValid) return;
 
             SaveStyle();
@@ -245,6 +252,8 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
 
         protected void btnSaveAndExit_Click(object sender, EventArgs e)
         {
+            if (!EnsureAddOrEdit()) return;
+
             if (!Page.IsValid) return;
 
             SaveStyle();
@@ -347,6 +356,7 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
             }
             else if (e.CommandName == "DeleteRow")
             {
+                if (!EnsureDelete()) return;
                 List<StyleRecord> styleList = GetStyleList();
                 StyleRecord toRemove = styleList.FirstOrDefault(s => s.StyleCode == styleCode);
                 if (toRemove != null)
@@ -422,3 +432,5 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
         }
     }
 }
+
+
