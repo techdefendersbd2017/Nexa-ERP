@@ -2,7 +2,7 @@
 
 namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 {
-    public partial class JobSerialFormat : System.Web.UI.Page
+    public partial class JobSerialFormat : Nexa_ERP.Security.SecurePage
     {
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -15,8 +15,11 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 
         protected void btnUpdate_Click(object sender, EventArgs e)
         {
+            if (!EnsureAddOrEdit()) return;
+
             // TODO: determine which rbActiveX / rbSameForPOX is checked
             // and save the selected Job Serial Format pattern
         }
     }
 }
+

@@ -2,7 +2,7 @@
 
 namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 {
-    public partial class ProductDepartmentSetup : System.Web.UI.Page
+    public partial class ProductDepartmentSetup : Nexa_ERP.Security.SecurePage
     {
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -28,6 +28,8 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         // Product Department List -> "Add Product Department" clicked
         protected void btnAddNew_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             hfDepartmentId.Value = "";
             ClearEntryForm();
             ShowEntry();
@@ -42,6 +44,8 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            if (!EnsureAddOrEdit()) return;
+
             // TODO: validate + save Department Info using hfDepartmentId.Value
             ShowList();
         }
@@ -59,3 +63,4 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         }
     }
 }
+
