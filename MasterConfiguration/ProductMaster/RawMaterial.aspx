@@ -56,25 +56,25 @@
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
     <script>
-        $(document).ready(function () {
-            // প্রতিটি ড্রপডাউনে সার্চ বক্স যুক্ত করা হলো (placeholder: Search)
-            $('.search-dropdown').select2({
-                theme: 'bootstrap-5',
-                width: '100%',
-                placeholder: "Search"
-            });
+$(document).ready(function () {
+    // প্রতিটি ড্রপডাউনে সার্চ বক্স যুক্ত করা হলো (placeholder: Search)
+    $('.search-dropdown').select2({
+        theme: 'bootstrap-5',
+        width: '100%',
+        placeholder: "Search"
+    });
 
-            // ড্রপডাউনে ক্লিক করলে সাথে সাথে সার্চ বক্সে কার্সর/ফোকাস চলে যাবে
-            $('.search-dropdown').on('select2:open', function () {
-                setTimeout(function () {
-                    var searchField = document.querySelector('.select2-container--open .select2-search__field');
-                    if (searchField) {
-                        searchField.focus();
-                    }
-                }, 0);
-            });
-        });
-    </script>
+    // ড্রপডাউনে ক্লিক করলে সাথে সাথে সার্চ বক্সে কার্সর/ফোকাস চলে যাবে
+    $('.search-dropdown').on('select2:open', function () {
+        setTimeout(function () {
+            var searchField = document.querySelector('.select2-container--open .select2-search__field');
+            if (searchField) {
+                searchField.focus();
+            }
+        }, 0);
+    });
+});
+</script>
 </head>
 <body>
     <form id="form1" runat="server">
@@ -190,6 +190,7 @@
                             </div>
                             <div class="d-flex gap-2">
                                 <asp:Button ID="btnSave" runat="server" CssClass="btn btn-success px-4" Text="Save" OnClick="btnSave_Click" OnClientClick="saveScrollPos();" />
+                                <asp:Button ID="btnDelete" runat="server" Text="Delete" CssClass="btn btn-danger px-4" OnClick="btnDelete_Click" CausesValidation="false" OnClientClick="saveScrollPos(); return confirm('Are you sure you want to delete this record?');" />
                                 <asp:Button ID="btnCancel" runat="server" CssClass="btn btn-secondary px-4" Text="Cancel" OnClick="btnRefresh_Click" OnClientClick="saveScrollPos();" />
                             </div>
                         </div>
@@ -222,3 +223,5 @@
     </form>
 </body>
 </html>
+
+

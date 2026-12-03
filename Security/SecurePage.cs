@@ -207,9 +207,11 @@ namespace Nexa_ERP.Security
         /// <summary>
         /// নিরাপদ ডিলিট: রেকর্ড আছে কি না দেখে, একই ডাটাবেসের অন্য কোনো টেবিলে একই নামের key কলামে
         /// এই মান ব্যবহৃত হচ্ছে কি না দেখে, কোথাও ব্যবহৃত হলে মোছে না। একটি transaction-এ চলে।
+        /// ownedChildTables: এই রেকর্ডের নিজস্ব ডিটেইল টেবিল (একই key কলামসহ, যেমন Master -> Line)। এগুলো "ব্যবহৃত" ধরা হয় না,
+        ///                   বরং মূল রেকর্ড মোছার আগে এদের সারি মুছে ফেলা হয়।
         /// con বন্ধ/ডিসপোজ করা কলারের দায়িত্ব। message সরাসরি Alert()-এ দেখানো যাবে।
         /// </summary>
-        protected bool DeleteRecord(SqlConnection con, string table, string keyColumn, string id, out string message)
+        protected bool DeleteRecord(SqlConnection con, string table, string keyColumn, string id, out string message, params string[] ownedChildTables)
         {
             string qTable = QuoteTable(table);
             string qKey = QuoteName(keyColumn);
@@ -229,11 +231,23 @@ namespace Nexa_ERP.Security
                         }
                     }
 
-                    string usedIn = FindReference(con, tx, table, keyColumn, id);
+                    string usedIn = FindReference(con, tx, table, keyColumn, id, ownedChildTables);
                     if (usedIn != null)
                     {
                         message = "This record is already in use (" + usedIn + ") and cannot be deleted. Remove or change those records first.";
                         return false;
+                    }
+
+                    if (ownedChildTables != null)
+                    {
+                        foreach (string child in ownedChildTables)
+                        {
+                            using (SqlCommand cc = new SqlCommand("DELETE FROM " + QuoteTable(child) + " WHERE " + qKey + " = @id", con, tx))
+                            {
+                                cc.Parameters.AddWithValue("@id", id);
+                                cc.ExecuteNonQuery();
+                            }
+                        }
                     }
 
                     int rows;
@@ -263,7 +277,7 @@ namespace Nexa_ERP.Security
         /// ফেরত দেয় "schema.table" (পেলে) অথবা null। নাম-ভিত্তিক অনুমান, তাই নিরাপদ দিকে ভুল করে (বেশি আটকায়, কম নয়)।
         /// Log/Audit/History টেবিল বাদ।
         /// </summary>
-        private string FindReference(SqlConnection con, SqlTransaction tx, string table, string keyColumn, string id)
+        private string FindReference(SqlConnection con, SqlTransaction tx, string table, string keyColumn, string id, string[] ignoreTables)
         {
             string schema = "dbo", name = table;
             int dot = table.IndexOf('.');
@@ -291,6 +305,10 @@ namespace Nexa_ERP.Security
 
             foreach (string[] t in candidates)
             {
+                if (ignoreTables != null && Array.Exists(ignoreTables, x =>
+                        string.Equals(x, t[1], StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(x, t[0] + "." + t[1], StringComparison.OrdinalIgnoreCase)))
+                    continue;
                 try
                 {
                     using (SqlCommand cmd = new SqlCommand(

@@ -7,7 +7,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 {
-    public partial class SizeSetup : System.Web.UI.Page
+    public partial class SizeSetup : Nexa_ERP.Security.SecurePage
     {
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
 
@@ -108,6 +108,8 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         // ================================================================
         protected void btnAddNew_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             ClearForm();
             ShowEntry();
         }
@@ -138,6 +140,7 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
             }
             else if (e.CommandName == "DeleteRow")
             {
+                if (!EnsureDelete()) return;
                 DeleteSize(sizeId);
             }
         }
@@ -229,6 +232,10 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         // Pro_Size_SaveUpdate
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(hfSizeId.Value) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             // ---------- Validation ----------
             string code = txtSizeCode.Text.Trim();
             string name = txtSizeName.Text.Trim();
@@ -301,3 +308,5 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         }
     }
 }
+
+

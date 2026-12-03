@@ -7,7 +7,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.ERPConfiguration.CompanyInformation
 {
-    public partial class GroupInformation : System.Web.UI.Page
+    public partial class GroupInformation : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         Database_Connection conn = new Database_Connection();
@@ -38,6 +38,8 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            if (!EnsureSave(!RecordExists("Group_Information", "Group_ID", txtGroupID.Text))) return;
+
             try
             {
                 byte[] logoBytes = null;
@@ -167,6 +169,41 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
             chkIsActive.Checked = true;
             imgLogoPreview.ImageUrl = "~/Images/no-image.png";
             LoadNextGroupID();
+        }
+
+        protected void btnDelete_Click(object sender, EventArgs e)
+        {
+            if (!EnsureDelete()) return;
+
+            string __id = (Convert.ToString(txtGroupID.Text) ?? "").Trim();
+            if (__id == "" || __id == "0")
+            {
+                Alert("Please select a group from the list first.");
+                return;
+            }
+
+            SqlConnection __c = null;
+            try
+            {
+                __c = conn.openConnection();
+                string __msg;
+                bool __ok = DeleteRecord(__c, "Group_Information", "Group_ID", __id, out __msg);
+                if (__c.State != ConnectionState.Closed) __c.Close();
+                if (__ok)
+                {
+                    LoadGroupInformation();
+                    ClearForm();
+                }
+                Alert(__msg);
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
+            }
+            finally
+            {
+                if (__c != null && __c.State != ConnectionState.Closed) __c.Close();
+            }
         }
     }
 }

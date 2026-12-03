@@ -21,10 +21,10 @@
 
         // বাটনে ক্লিক করার মুহূর্তে বর্তমান scroll position hidden field এ সেভ করা
         function saveScrollPos() {
-            document.getElementById('<%= hfScrollPosition.ClientID %>').value =
-                (window.pageYOffset || document.documentElement.scrollTop);
-        }
-    </script>
+    document.getElementById('<%= hfScrollPosition.ClientID %>').value =
+        (window.pageYOffset || document.documentElement.scrollTop);
+}
+</script>
 </head>
 <body>
     <form id="form1" runat="server">
@@ -80,6 +80,7 @@
 
                             <div class="d-flex gap-2">
                                 <asp:Button ID="btnSaveSize" runat="server" CssClass="btn btn-success px-4" Text="Save" OnClick="btnSaveSize_Click" OnClientClick="saveScrollPos();" />
+                                <asp:Button ID="btnDeleteSize" runat="server" Text="Delete" CssClass="btn btn-danger px-4" OnClick="btnDeleteSize_Click" CausesValidation="false" OnClientClick="saveScrollPos(); return confirm('Are you sure you want to delete this record?');" />
                                 <asp:Button ID="btnRefresh" runat="server" CssClass="btn btn-secondary px-4" Text="Cancel" OnClick="btnRefresh_Click" OnClientClick="saveScrollPos();" CausesValidation="false" />
                             </div>
                         </div>
@@ -131,3 +132,4 @@
     </form>
 </body>
 </html>
+

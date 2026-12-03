@@ -7,7 +7,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MasterConfiguration.BuyerManagement
 {
-    public partial class Season : System.Web.UI.Page
+    public partial class Season : Nexa_ERP.Security.SecurePage
     {
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
 
@@ -97,6 +97,8 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
         // ================================================================
         protected void btnAddNew_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             ClearForm();
             ShowEntry();
         }
@@ -127,6 +129,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             }
             else if (e.CommandName == "DeleteRow")
             {
+                if (!EnsureDelete()) return;
                 DeleteSeason(seasonId);
             }
         }
@@ -210,6 +213,10 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(hfSeasonId.Value) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             // ---------- Validation ----------
             string code = txtSeasonCode.Text.Trim();
             string name = txtSeasonName.Text.Trim();
@@ -271,3 +278,4 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
         }
     }
 }
+
