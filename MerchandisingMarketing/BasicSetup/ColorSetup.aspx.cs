@@ -8,7 +8,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 {
-    public partial class ColorSetup : System.Web.UI.Page
+    public partial class ColorSetup : Nexa_ERP.Security.SecurePage
     {
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
 
@@ -109,6 +109,8 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         // ================================================================
         protected void btnAddNew_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             ClearForm();
             ShowEntry();
         }
@@ -139,6 +141,7 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
             }
             else if (e.CommandName == "DeleteRow")
             {
+                if (!EnsureDelete()) return;
                 DeleteColor(colorId);
             }
         }
@@ -229,6 +232,10 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         // Pro_Color_SaveUpdate
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(hfColorId.Value) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             // ---------- Validation ----------
             string code = txtColorCode.Text.Trim();
             string name = txtColorName.Text.Trim();
@@ -310,3 +317,5 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         }
     }
 }
+
+
