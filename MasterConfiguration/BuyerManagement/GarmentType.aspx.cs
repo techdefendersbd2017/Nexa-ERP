@@ -7,7 +7,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MasterConfiguration.BuyerManagement
 {
-    public partial class GarmentType : System.Web.UI.Page
+    public partial class GarmentType : Nexa_ERP.Security.SecurePage
     {
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
 
@@ -90,6 +90,8 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
         // ================================================================
         protected void btnAddNew_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             ClearForm();
             ShowEntry();
         }
@@ -120,6 +122,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             }
             else if (e.CommandName == "DeleteRow")
             {
+                if (!EnsureDelete()) return;
                 DeleteGarmentType(garmentTypeId);
             }
         }
@@ -210,6 +213,10 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
         // Pro_GarmentType_SaveUpdate
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(hfGarmentTypeId.Value) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             // ---------- Validation ----------
             string code = txtGarmentCode.Text.Trim();
             string name = txtGarmentName.Text.Trim();
@@ -273,3 +280,5 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
         }
     }
 }
+
+

@@ -2,7 +2,7 @@
 
 namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 {
-    public partial class ItemTypeSetup : System.Web.UI.Page
+    public partial class ItemTypeSetup : Nexa_ERP.Security.SecurePage
     {
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -28,6 +28,8 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         // Item Type List -> "Add Item Type" clicked
         protected void btnAddNew_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             hfItemTypeId.Value = "";
             ClearEntryForm();
             ShowEntry();
@@ -42,6 +44,8 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            if (!EnsureAddOrEdit()) return;
+
             // TODO: validate + save Item Type Info using hfItemTypeId.Value
             ShowList();
         }
@@ -59,3 +63,4 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         }
     }
 }
+

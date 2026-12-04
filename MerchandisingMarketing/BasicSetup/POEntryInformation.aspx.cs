@@ -7,7 +7,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
 {
-    public partial class POEntryInformation : System.Web.UI.Page
+    public partial class POEntryInformation : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
@@ -240,6 +240,10 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(txtPOID.Text) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             if (string.IsNullOrEmpty(ddlBuyer.SelectedValue))
             {
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Please select a Buyer!');", true);
@@ -321,6 +325,41 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
                 {
                     con.Close();
                 }
+            }
+        }
+
+        protected void btnDelete_Click(object sender, EventArgs e)
+        {
+            if (!EnsureDelete()) return;
+
+            string __id = (Convert.ToString(txtPOID.Text) ?? "").Trim();
+            if (__id == "" || __id == "0")
+            {
+                Alert("Please select a saved PO first.");
+                return;
+            }
+
+            SqlConnection __c = null;
+            try
+            {
+                __c = conn.openConnection();
+                string __msg;
+                bool __ok = DeleteRecord(__c, "tbl_POEntryInformation", "POId", __id, out __msg);
+                if (__c.State != ConnectionState.Closed) __c.Close();
+                if (__ok)
+                {
+                    clearform();
+                    LoadPOList();
+                }
+                Alert(__msg);
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
+            }
+            finally
+            {
+                if (__c != null && __c.State != ConnectionState.Closed) __c.Close();
             }
         }
     }

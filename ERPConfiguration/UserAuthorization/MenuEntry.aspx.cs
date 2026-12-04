@@ -11,7 +11,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.ERPConfiguration
 {
-    public partial class MenuEntry : System.Web.UI.Page
+    public partial class MenuEntry : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         Database_Connection conn = new Database_Connection();
@@ -19,6 +19,7 @@ namespace Nexa_ERP.ERPConfiguration
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            ApplyButtonPermissions(btnSave, btnDelete);
             if (!IsPostBack)
             {
                 string user = Request.QueryString["user"];
@@ -44,7 +45,7 @@ namespace Nexa_ERP.ERPConfiguration
         {
             con = conn.openConnection();
             {
-                SqlDataAdapter da = new SqlDataAdapter("SELECT * FROM Menu_Information where Module_ID='"+ddlmodule.SelectedValue+ "' order By SortingNo Asc", con);
+                SqlDataAdapter da = new SqlDataAdapter("SELECT * FROM Menu_Information where Module_ID='" + ddlmodule.SelectedValue + "' order By SortingNo Asc", con);
                 DataTable dt = new DataTable();
                 da.Fill(dt);
                 gvModule.DataSource = dt;
@@ -117,6 +118,8 @@ namespace Nexa_ERP.ERPConfiguration
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            if (!EnsureSave(!RecordExists("Menu_Information", "Menu_ID", txtMenuID.Text))) return;
+
             try
             {
                 con = conn.openConnection();
@@ -153,6 +156,45 @@ namespace Nexa_ERP.ERPConfiguration
         protected void ddlmodule_SelectedIndexChanged(object sender, EventArgs e)
         {
             LoadMenus();
+        }
+
+        protected void btnDelete_Click(object sender, EventArgs e)
+        {
+            if (!EnsureDelete()) return;
+
+            long id;
+            if (!long.TryParse(txtMenuID.Text.Trim(), out id) || !RecordExists("Menu_Information", "Menu_ID", txtMenuID.Text))
+            {
+                Alert("Please select a menu from the list first.");
+                return;
+            }
+
+            try
+            {
+                using (SqlConnection c = conn.openConnection())
+                using (SqlTransaction tx = c.BeginTransaction())
+                {
+                    if (DbCount(c, tx, "SELECT COUNT(1) FROM Form_Information WHERE Menu_ID = CAST(@id AS varchar(500))", id) > 0)
+                    {
+                        Alert("This menu has forms under it. Delete or move those forms first.");
+                        return;
+                    }
+
+                    int rows = DbExec(c, tx, "DELETE FROM Menu_Information WHERE Menu_ID = @id", id);
+                    tx.Commit();
+
+                    txtmenu.Text = txtMenudiscription.Text = txtCss.Text = string.Empty;
+                    txtSortingNo.Text = "0";
+                    chkIsActive.Checked = false;
+                    LoadMenus();
+                    LoadNextMenuID();
+                    Alert(rows > 0 ? "Deleted Successfully!" : "Menu not found.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
+            }
         }
     }
 }

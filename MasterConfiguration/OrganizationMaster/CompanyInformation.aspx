@@ -137,6 +137,7 @@
                             <div class="d-flex gap-2">
                                 <asp:Button ID="btnSave" runat="server"
                                     Text="Save" CssClass="btn btn-success px-4" OnClick="btnSave_Click" ValidationGroup="CompanyInfo" OnClientClick="saveScrollPos();" />
+                                <asp:Button ID="btnDelete" runat="server" Text="Delete" CssClass="btn btn-danger px-4" OnClick="btnDelete_Click" CausesValidation="false" OnClientClick="saveScrollPos(); return confirm('Are you sure you want to delete this record?');" />
                                 <asp:Button ID="btnClear" runat="server"
                                     Text="Refresh" CssClass="btn btn-secondary px-4" OnClick="btnClear_Click" CausesValidation="false" OnClientClick="saveScrollPos();" />
                             </div>
@@ -184,3 +185,5 @@
     </form>
 </body>
 </html>
+
+

@@ -10,7 +10,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MasterConfiguration.ApprovalLayerSetup
 {
-    public partial class purchaseRequisitionApprovalSetup : System.Web.UI.Page
+    public partial class purchaseRequisitionApprovalSetup : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
@@ -269,6 +269,8 @@ namespace Nexa_ERP.MasterConfiguration.ApprovalLayerSetup
         // =============================================================
         protected void btnAddLayer_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             int? dept = SelectedDepartment();
             bool byUser = rblType.SelectedValue == "U";
             string user = ddlUser.SelectedValue;
@@ -370,6 +372,8 @@ namespace Nexa_ERP.MasterConfiguration.ApprovalLayerSetup
             if (dept == null) return;
 
             int layerId = Convert.ToInt32(e.CommandArgument);
+            if (e.CommandName == "DeleteLayer" && !EnsureDelete()) return;
+            if ((e.CommandName == "Up" || e.CommandName == "Down") && !EnsureEdit()) return;
 
             try
             {
@@ -495,3 +499,5 @@ namespace Nexa_ERP.MasterConfiguration.ApprovalLayerSetup
         }
     }
 }
+
+

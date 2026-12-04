@@ -7,7 +7,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
 {
-    public partial class PORegistration : System.Web.UI.Page
+    public partial class PORegistration : Nexa_ERP.Security.SecurePage
     {
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -15,3 +15,4 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
         }
     }
 }
+

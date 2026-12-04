@@ -7,7 +7,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.ERPConfiguration.CompanyInformation
 {
-    public partial class UnitSetup : System.Web.UI.Page
+    public partial class UnitSetup : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
@@ -55,6 +55,10 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
         // ---------- SAVE (sp_UnitSetup_SaveUpdate) ----------
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(txtUnitID.Text) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             string unitName = txtUnitName.Text.Trim();
             if (string.IsNullOrEmpty(unitName))
             {
@@ -139,6 +143,7 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
         protected void gvUnit_RowCommand(object sender, GridViewCommandEventArgs e)
         {
             if (e.CommandName != "DeleteRow") return;
+            if (!EnsureDelete()) return;
 
             try
             {
@@ -196,3 +201,4 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
         }
     }
 }
+

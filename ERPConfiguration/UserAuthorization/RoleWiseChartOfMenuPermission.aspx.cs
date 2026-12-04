@@ -7,7 +7,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.ERPConfiguration.UserAuthorization
 {
-    public partial class RoleWiseChartOfMenuPermission : System.Web.UI.Page
+    public partial class RoleWiseChartOfMenuPermission : Nexa_ERP.Security.SecurePage
     {
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -15,3 +15,4 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
         }
     }
 }
+

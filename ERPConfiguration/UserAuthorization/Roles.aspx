@@ -51,6 +51,7 @@
 
             <div class="mt-3 text-end">
                 <asp:Button ID="btnSave" runat="server" Text="Save" CssClass="btn btn-success" OnClick="btnSave_Click" />
+                <asp:Button ID="btnDelete" runat="server" Text="Delete" CssClass="btn btn-danger" OnClick="btnDelete_Click" OnClientClick="return confirm('Are you sure you want to delete this record?');" CausesValidation="false" />
                 <asp:Button ID="btnClear" runat="server" Text="Clear" CssClass="btn btn-secondary" OnClick="btnClear_Click" />
             </div>
         </div>
@@ -78,3 +79,5 @@
 </form>
 </body>
 </html>
+
+

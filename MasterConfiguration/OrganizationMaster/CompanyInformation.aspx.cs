@@ -6,7 +6,7 @@ using System.Web.UI;
 
 namespace Nexa_ERP.HRMPayroll
 {
-    public partial class CompanyInformation : System.Web.UI.Page
+    public partial class CompanyInformation : Nexa_ERP.Security.SecurePage
     {
         PayrollDB conn = new PayrollDB();
 
@@ -100,6 +100,10 @@ namespace Nexa_ERP.HRMPayroll
         // ---------- Save / Update ----------
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(txtCompanyCode.Text) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             if (!Page.IsValid) return;
 
             try
@@ -193,6 +197,40 @@ namespace Nexa_ERP.HRMPayroll
             lblMsg.Text = Server.HtmlEncode(msg);
             pnlMsg.CssClass = success ? "alert alert-success py-2" : "alert alert-danger py-2";
             pnlMsg.Visible = true;
+        }
+
+        protected void btnDelete_Click(object sender, EventArgs e)
+        {
+            if (!EnsureDelete()) return;
+
+            string __id = (Convert.ToString(txtCompanyCode.Text) ?? "").Trim();
+            if (__id == "" || __id == "0")
+            {
+                Alert("Please select a company from the list first.");
+                return;
+            }
+
+            SqlConnection __c = null;
+            try
+            {
+                __c = GetCon();
+                string __msg;
+                bool __ok = DeleteRecord(__c, "TB_Company", "Company_Code", __id, out __msg);
+                if (__c.State != ConnectionState.Closed) __c.Close();
+                if (__ok)
+                {
+                    btnClear_Click(sender, e);
+                }
+                Alert(__msg);
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
+            }
+            finally
+            {
+                if (__c != null && __c.State != ConnectionState.Closed) __c.Close();
+            }
         }
     }
 }

@@ -147,6 +147,9 @@
                                             
                                             <asp:Button ID="btnSave" runat="server" Text="Save" OnClick="btnSave_Click"
                                                 CssClass="w-full sm:w-auto font-semibold text-[0.9rem] px-5 py-2.5 rounded-lg text-white bg-gradient-to-r from-[#198754] to-[#157347] border-none cursor-pointer hover:shadow-sm active:scale-95 transition-all" />
+                                            <asp:Button ID="btnDelete" runat="server" Text="Delete" OnClick="btnDelete_Click" CausesValidation="false"
+                                                OnClientClick="return confirm('Are you sure you want to delete this record?');"
+                                                CssClass="w-full sm:w-auto font-semibold text-[0.9rem] px-5 py-2.5 rounded-lg text-white bg-gradient-to-r from-[#dc3545] to-[#b02a37] border-none cursor-pointer hover:shadow-sm active:scale-95 transition-all" />
                                         </div>
                                     </div>
 
@@ -193,3 +196,4 @@
     </form>
 </body>
 </html>
+

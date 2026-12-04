@@ -23,7 +23,7 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         public decimal AmountDzn { get { return ConsDzn * (1m + WastePct / 100m) * Rate; } }
     }
 
-    public partial class CostingEntry : System.Web.UI.Page
+    public partial class CostingEntry : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
@@ -414,6 +414,10 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 
         protected void btnAdd_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(hfCostingId.Value) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             if (IntOrZero(hfPOId.Value) <= 0) { ShowAlert("Select Buyer, Style and PO first."); return; }
 
             string cat = ddlCat.SelectedValue;
@@ -490,6 +494,10 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 
         protected void gvCost_RowCommand(object sender, GridViewCommandEventArgs e)
         {
+            string __pid = Convert.ToString(hfCostingId.Value) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             int idx;
             if (!int.TryParse(Convert.ToString(e.CommandArgument), out idx)) return;
 
@@ -571,6 +579,10 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         // ============================================================
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(hfCostingId.Value) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             DateTime cdate;
             if (!DateTime.TryParse(txtCostingDate.Text, out cdate)) { ShowAlert("Enter Costing Date."); return; }
 
@@ -669,6 +681,41 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
             {
                 CloseConnection();
                 ShowAlert("Save error: " + ex.Message);
+            }
+        }
+
+        protected void btnDelete_Click(object sender, EventArgs e)
+        {
+            if (!EnsureDelete()) return;
+
+            string __id = (Convert.ToString(hfCostingId.Value) ?? "").Trim();
+            if (__id == "" || __id == "0")
+            {
+                Alert("Please select a saved document first.");
+                return;
+            }
+
+            SqlConnection __c = null;
+            try
+            {
+                __c = conn.openConnection();
+                string __msg;
+                bool __ok = DeleteRecord(__c, "CostingMaster", "CostingID", __id, out __msg, "CostingLine");
+                if (__c.State != ConnectionState.Closed) __c.Close();
+                if (__ok)
+                {
+                    LoadCostingDropdown();
+                    btnNew_Click(sender, e);
+                }
+                Alert(__msg);
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
+            }
+            finally
+            {
+                if (__c != null && __c.State != ConnectionState.Closed) __c.Close();
             }
         }
     }

@@ -1,504 +1,450 @@
-﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="FabricBooking.aspx.cs" Inherits="Nexa_ERP.MasterConfiguration.BuyerManagement.FabricBooking" MaintainScrollPositionOnPostBack="true" %>
+﻿using Nexa_ERP.Connection;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using System.Web;
+using System.Web.UI;
+using System.Web.UI.WebControls;
 
-<!DOCTYPE html>
-<html lang="en">
-<head runat="server">
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Garments ERP - Fabric Booking</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet" />
-    <style>
-        :root { --erp-primary:#0f172a; --erp-secondary:#3b82f6; --erp-bg:#f8fafc; --erp-border:#e2e8f0; }
-        body { background:var(--erp-bg); font-size:.875rem; font-family:'Segoe UI',Tahoma,sans-serif; color:#334155; }
-        .navbar-erp { background:var(--erp-primary); color:#fff; padding:.75rem 1.5rem; }
-        .card-erp { background:#fff; border:1px solid var(--erp-border); border-radius:.375rem; margin-bottom:1rem; }
-        .card-header-erp { background:#f1f5f9; border-bottom:1px solid var(--erp-border); font-weight:600; padding:.75rem 1rem; }
-        .required::after { content:" *"; color:#ef4444; }
+namespace Nexa_ERP.MasterConfiguration.BuyerManagement
+{
+    public partial class FabricBookingSheet : Nexa_ERP.Security.SecurePage
+    {
+        // ---- কোম্পানির তথ্য (দরকার হলে এখানে বদলান) ----
+        const string CompanyName = "Pantex Dress Ltd.";
+        const string CompanyAddr = "Plot #56, Hariharpara, Enayatnagar, BSCIC Area, Fatullah, Narayanganj-1420";
+        const string LogoPath = "~/images/logo.png";
 
-        /* uniform labels + controls */
-        .form-label { font-size:.72rem; font-weight:600; color:#64748b; text-transform:uppercase; letter-spacing:.3px; margin-bottom:.2rem; }
-        .form-control, .form-select, .ms-btn { height:31px; font-size:.82rem; }
-        .sect-title { font-size:.74rem; font-weight:700; color:#3b82f6; text-transform:uppercase; letter-spacing:.5px;
-                      border-bottom:1px dashed #cbd5e1; padding-bottom:.25rem; margin:.25rem 0 .75rem; }
+        SqlConnection con;
+        DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
 
-        .style-card { background:#eef3ff; border:1px solid #d6e0ff; border-radius:.375rem; padding:.75rem; }
-        .style-card .lbl { font-size:.72rem; color:#64748b; text-transform:uppercase; letter-spacing:.3px; }
-        .style-card .val { font-weight:600; color:#1e293b; font-size:.85rem; }
-        .grid-input { width:90px; padding:.15rem .35rem; font-size:.8rem; border:1px solid #ced4da; border-radius:4px; }
-        .stock-note { font-size:.75rem; color:#0f5132; background:#d1e7dd; border-radius:4px; padding:2px 8px; }
+        // ============================================================
+        // PAGE LOAD
+        // ============================================================
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            if (IsPostBack) return;
 
-        .ms-dd .ms-btn { text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; width:100%; }
-        .ms-dd .dropdown-menu { min-width:100%; max-height:260px; overflow:auto; padding:.5rem .75rem; }
-        .ms-list input { margin-right:6px; }
-        .ms-list label { cursor:pointer; }
-        .ms-list br { display:none; }
-        .ms-list span { display:block; padding:2px 0; }
+            lblUser.Text = Session["UserName"] != null ? Convert.ToString(Session["UserName"]) : "User";
+            LoadPODropdown();
 
-        .fab-in .input-group .form-control { min-width:0; }
-        .fab-in .input-group-text { font-size:.75rem; padding:0 .5rem; }
-        .fab-tbl .form-select, .fab-tbl .form-control { min-width:0; }
-        .fab-tbl select.form-select { min-width:84px; height:auto; }
-        .fab-tbl input.grid-input { width:72px; text-align:right; height:auto; }
-        .fab-tbl input.fab-txt { width:80px; text-align:left; }
-        .fab-tbl th { white-space:nowrap; font-size:.78rem; }
-        .fab-tbl td { font-size:.8rem; }
-        .part-badge { font-size:.7rem; }
-        .fab-tbl th.fab-col, .fab-tbl td.fab-col { min-width:200px; width:200px; }
-        .fab-tbl th.po-col, .fab-tbl td.po-col { min-width:170px; }
-        .booking-no { font-weight:700; color:#0f172a; background:#f1f5f9; }
-    </style>
-</head>
-<body>
-<form id="form1" runat="server">
-
-    <asp:HiddenField ID="hfBookingId" runat="server" Value="0" />
-    <asp:HiddenField ID="hfPOId" runat="server" Value="0" />
-    <asp:HiddenField ID="hfStyleId" runat="server" Value="0" />
-
-    <nav class="navbar navbar-erp navbar-expand-lg">
-        <div class="container-fluid">
-            <span class="navbar-brand mb-0 h1 text-white"><i class="bi bi-layers me-2"></i>Garments ERP &gt; Fabric Booking</span>
-            <span class="text-light small">Logged in as: <b><asp:Label ID="lblUser" runat="server" /></b></span>
-        </div>
-    </nav>
-
-    <div class="container-fluid py-3">
-
-        <!-- ============ 1. BOOKING HEADER ============ -->
-        <div class="card card-erp">
-            <div class="card-header-erp d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-journal-text"></i> Booking Information</span>
-                <span>
-                    <asp:LinkButton ID="btnNew" runat="server" CssClass="btn btn-sm btn-outline-secondary" CausesValidation="false"
-                        OnClick="btnNew_Click"><i class="bi bi-file-earmark-plus"></i> New</asp:LinkButton>
-                    <asp:LinkButton ID="btnSave" runat="server" CssClass="btn btn-sm btn-primary ms-1"
-                        OnClick="btnSave_Click"><i class="bi bi-save"></i> Save Booking</asp:LinkButton>
-                </span>
-            </div>
-            <div class="card-body">
-                <div class="row g-3">
-                    <div class="col-md-3">
-                        <label class="form-label">Open Existing Booking</label>
-                        <asp:DropDownList ID="ddlBooking" runat="server" CssClass="form-select"
-                            AutoPostBack="true" OnSelectedIndexChanged="ddlBooking_SelectedIndexChanged" />
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label">Booking No</label>
-                        <asp:TextBox ID="txtBookingNo" runat="server" CssClass="form-control booking-no" ReadOnly="true" Text="(Auto Generated)" />
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label required">Booking Date</label>
-                        <asp:TextBox ID="txtBookingDate" runat="server" CssClass="form-control" TextMode="Date" />
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Remarks</label>
-                        <asp:TextBox ID="txtRemarks" runat="server" CssClass="form-control" MaxLength="500" autocomplete="off" />
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ============ 2. BUYER → STYLE → PO ============ -->
-        <div class="card card-erp">
-            <div class="card-header-erp"><i class="bi bi-search"></i> Select Buyer &rarr; Style &rarr; PO</div>
-            <div class="card-body">
-                <div class="row g-3">
-                    <div class="col-md-3">
-                        <label class="form-label required">Buyer</label>
-                        <asp:DropDownList ID="ddlBuyer" runat="server" CssClass="form-select"
-                            AutoPostBack="true" OnSelectedIndexChanged="ddlBuyer_SelectedIndexChanged" />
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label required">Style</label>
-                        <asp:DropDownList ID="ddlStyle" runat="server" CssClass="form-select"
-                            AutoPostBack="true" OnSelectedIndexChanged="ddlStyle_SelectedIndexChanged" />
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label required">PO</label>
-                        <asp:DropDownList ID="ddlPO" runat="server" CssClass="form-select"
-                            AutoPostBack="true" OnSelectedIndexChanged="ddlPO_SelectedIndexChanged" />
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ============ 3. ENTRY (shown after PO selected) ============ -->
-        <asp:Panel ID="pnlEntry" runat="server" Visible="false">
-            <div class="card card-erp">
-                <div class="card-body fab-in">
-                    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-1">
-                        <h6 class="text-uppercase text-secondary fw-bold m-0"><i class="bi bi-layers"></i> Fabric Entry (Color × Part × Size wise)</h6>
-                        <span class="stock-note"><i class="bi bi-info-circle"></i> Size ফাঁকা = সব সাইজ (ALL)। Dzn দিলে Pc, Pc দিলে Dzn নিজে হবে। Total = Qty × Cons × (1 + (Process Loss % + Extra Cutting %) / 100)</span>
-                    </div>
-
-                    <div class="sect-title">Fabric &amp; Part</div>
-                    <div class="row g-3 mb-2">
-                        <div class="col-md-3 ms-dd dropdown">
-                            <label class="form-label">Colors</label>
-                            <button type="button" class="form-select ms-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-ph="Select colors">Select colors</button>
-                            <div class="dropdown-menu">
-                                <label class="d-block border-bottom pb-1 mb-1 fw-semibold"><input type="checkbox" class="ms-all me-1" />Select All</label>
-                                <asp:CheckBoxList ID="cblFabColors" runat="server" CssClass="ms-list" RepeatLayout="Flow" />
-                            </div>
-                        </div>
-                        <div class="col-md-3 ms-dd dropdown">
-                            <label class="form-label">Style Fabrics</label>
-                            <button type="button" class="form-select ms-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-ph="Select fabrics">Select fabrics</button>
-                            <div class="dropdown-menu">
-                                <label class="d-block border-bottom pb-1 mb-1 fw-semibold"><input type="checkbox" class="ms-all me-1" />Select All</label>
-                                <asp:CheckBoxList ID="cblFabrics" runat="server" CssClass="ms-list" RepeatLayout="Flow" />
-                            </div>
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label required">Part</label>
-                            <asp:DropDownList ID="ddlFabPart" runat="server" CssClass="form-select">
-                                <asp:ListItem>Body</asp:ListItem>
-                                <asp:ListItem>Sleeve</asp:ListItem>
-                                <asp:ListItem>Collar</asp:ListItem>
-                                <asp:ListItem>Cuff</asp:ListItem>
-                                <asp:ListItem>Flat Knit Bottom</asp:ListItem>
-                                <asp:ListItem>Rib</asp:ListItem>
-                                <asp:ListItem>Pocket</asp:ListItem>
-                                <asp:ListItem>Other</asp:ListItem>
-                            </asp:DropDownList>
-                        </div>
-                        <div class="col-md-2 ms-dd dropdown">
-                            <label class="form-label">Sizes <span class="text-muted text-lowercase">(ফাঁকা = ALL)</span></label>
-                            <button type="button" class="form-select ms-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-ph="All sizes">All sizes</button>
-                            <div class="dropdown-menu">
-                                <label class="d-block border-bottom pb-1 mb-1 fw-semibold"><input type="checkbox" class="ms-all me-1" />Select All</label>
-                                <asp:CheckBoxList ID="cblFabSizes" runat="server" CssClass="ms-list" RepeatLayout="Flow" />
-                            </div>
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label">Fabric Form</label>
-                            <asp:DropDownList ID="ddlFabForm" runat="server" CssClass="form-select">
-                                <asp:ListItem Value="">-- Select --</asp:ListItem>
-                                <asp:ListItem>Open</asp:ListItem>
-                                <asp:ListItem>Tube</asp:ListItem>
-                            </asp:DropDownList>
-                        </div>
-                    </div>
-
-                    <div class="row g-3 mb-2">
-                        <div class="col-md-2">
-                            <label class="form-label">Dia (inch)</label>
-                            <asp:TextBox ID="txtFabDia" runat="server" CssClass="form-control" MaxLength="20" placeholder="e.g. 32" autocomplete="off" />
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label">Part Size</label>
-                            <asp:TextBox ID="txtFabPartSize" runat="server" CssClass="form-control" MaxLength="50" placeholder="Collar / Cuff / Btm size" autocomplete="off" />
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label" title="Cuff + Double হলে Total Kg / Yds ×২ হবে">Ply (Cuff ×2)</label>
-                            <asp:DropDownList ID="ddlFabPly" runat="server" CssClass="form-select">
-                                <asp:ListItem Value="">--</asp:ListItem>
-                                <asp:ListItem>Single</asp:ListItem>
-                                <asp:ListItem>Double</asp:ListItem>
-                            </asp:DropDownList>
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label">Yarn Dyed</label>
-                            <asp:DropDownList ID="ddlFabYarnDyed" runat="server" CssClass="form-select">
-                                <asp:ListItem Value="Yes">Yes</asp:ListItem>
-                                <asp:ListItem Value="No" Selected="True">No</asp:ListItem>
-                            </asp:DropDownList>
-                        </div>
-                        <div class="col-md-1">
-                            <label class="form-label">Loss %</label>
-                            <asp:TextBox ID="txtFabLoss" runat="server" CssClass="form-control fab-num" placeholder="0" autocomplete="off" />
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label">Extra Cutting %</label>
-                            <asp:TextBox ID="txtFabExtra" runat="server" CssClass="form-control fab-num" placeholder="0" autocomplete="off" />
-                        </div>
-                    </div>
-
-                    <div class="sect-title mt-3">Consumption &amp; Rate</div>
-                    <div class="row g-3 align-items-end mb-3">
-                        <div class="col-md-3">
-                            <label class="form-label">Cons (Kg)</label>
-                            <div class="input-group input-group-sm">
-                                <asp:TextBox ID="txtFabKgDzn" runat="server" CssClass="form-control fab-num" placeholder="Kg / Dzn" data-grp="kg" data-role="dzn" autocomplete="off" />
-                                <span class="input-group-text">Dzn</span>
-                                <asp:TextBox ID="txtFabKgPc" runat="server" CssClass="form-control fab-num" placeholder="Kg / Pc" data-grp="kg" data-role="pc" autocomplete="off" />
-                                <span class="input-group-text">Pc</span>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label">Cons (Yds)</label>
-                            <div class="input-group input-group-sm">
-                                <asp:TextBox ID="txtFabYdDzn" runat="server" CssClass="form-control fab-num" placeholder="Yds / Dzn" data-grp="yd" data-role="dzn" autocomplete="off" />
-                                <span class="input-group-text">Dzn</span>
-                                <asp:TextBox ID="txtFabYdPc" runat="server" CssClass="form-control fab-num" placeholder="Yds / Pc" data-grp="yd" data-role="pc" autocomplete="off" />
-                                <span class="input-group-text">Pc</span>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label">Rate</label>
-                            <div class="input-group input-group-sm">
-                                <asp:TextBox ID="txtFabRateDzn" runat="server" CssClass="form-control fab-num" placeholder="Rate / Dzn" data-grp="rate" data-role="dzn" autocomplete="off" />
-                                <span class="input-group-text">Dzn</span>
-                                <asp:TextBox ID="txtFabRatePc" runat="server" CssClass="form-control fab-num" placeholder="Rate / Pc" data-grp="rate" data-role="pc" autocomplete="off" />
-                                <span class="input-group-text">Pc</span>
-                            </div>
-                        </div>
-                        <div class="col-md-3 text-end">
-                            <asp:LinkButton ID="btnAddFab" runat="server" CssClass="btn btn-sm btn-success px-3"
-                                OnClick="btnAddFab_Click"><i class="bi bi-plus-lg"></i> Add to Booking</asp:LinkButton>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </asp:Panel>
-
-        <!-- ============ 4. BOOKING LINES (all PO) ============ -->
-        <div class="card card-erp">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h6 class="text-uppercase text-secondary fw-bold m-0"><i class="bi bi-list-check"></i> Booking Lines</h6>
-                    <asp:LinkButton ID="btnSyncFabQty" runat="server" CssClass="btn btn-sm btn-outline-secondary"
-                        CausesValidation="false" OnClick="btnSyncFabQty_Click"
-                        ToolTip="প্রতিটি PO-র Color×Size Qty থেকে সব লাইনের Qty নতুন করে বসাও"><i class="bi bi-arrow-repeat"></i> Sync Qty</asp:LinkButton>
-                </div>
-
-                <div class="table-responsive">
-                    <asp:GridView ID="gvFab" runat="server" AutoGenerateColumns="false"
-                        CssClass="table table-bordered table-sm align-middle fab-tbl"
-                        HeaderStyle-CssClass="table-light" GridLines="None"
-                        OnRowCommand="gvFab_RowCommand" OnRowDataBound="gvFab_RowDataBound"
-                        EmptyDataText="No fabric booking added. Select Buyer → Style → PO, choose colors &amp; fabrics, enter consumption and click Add.">
-                        <Columns>
-                            <asp:TemplateField HeaderText="PO / Style / Buyer" HeaderStyle-CssClass="po-col" ItemStyle-CssClass="po-col">
-                                <ItemTemplate>
-                                    <asp:HiddenField ID="hfPOIdRow" runat="server" Value='<%# Eval("POID") %>' />
-                                    <asp:HiddenField ID="hfStyleIdRow" runat="server" Value='<%# Eval("StyleID") %>' />
-                                    <asp:HiddenField ID="hfPONoRow" runat="server" Value='<%# Eval("PONo") %>' />
-                                    <asp:HiddenField ID="hfStyleNoRow" runat="server" Value='<%# Eval("StyleNo") %>' />
-                                    <asp:HiddenField ID="hfBuyerRow" runat="server" Value='<%# Eval("BuyerName") %>' />
-                                    <b><%# Server.HtmlEncode(Convert.ToString(Eval("PONo"))) %></b>
-                                    <div class="text-muted small"><%# Server.HtmlEncode(Convert.ToString(Eval("StyleNo"))) %> | <%# Server.HtmlEncode(Convert.ToString(Eval("BuyerName"))) %></div>
-                                </ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Color">
-                                <ItemTemplate><b><asp:Literal ID="litFabColor" runat="server" Mode="Encode" Text='<%# Eval("ColorCode") %>' /></b></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Part">
-                                <ItemTemplate><span class="badge bg-dark part-badge fab-part"><asp:Literal ID="litFabPart" runat="server" Mode="Encode" Text='<%# Eval("PartName") %>' /></span></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Size">
-                                <ItemTemplate><asp:Literal ID="litFabSize" runat="server" Mode="Encode" Text='<%# Eval("SizeCode") %>' /></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Fabric" HeaderStyle-CssClass="fab-col" ItemStyle-CssClass="fab-col">
-                                <ItemTemplate>
-                                    <asp:Literal ID="litFabCode" runat="server" Mode="Encode" Text='<%# Eval("FabricCode") %>' />
-                                    <asp:HiddenField ID="hfFabName" runat="server" Value='<%# Eval("FabricName") %>' />
-                                    <div class="text-muted small"><%# Server.HtmlEncode(Convert.ToString(Eval("FabricName"))) %></div>
-                                </ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="GSM">
-                                <ItemTemplate><asp:TextBox ID="txtFabGsm" runat="server" CssClass="grid-input fab-txt" Style="width:55px" MaxLength="20" Text='<%# Eval("GSM") %>' autocomplete="off" /></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Form">
-                                <ItemTemplate>
-                                    <asp:DropDownList ID="ddlFabFormRow" runat="server" CssClass="form-select form-select-sm">
-                                        <asp:ListItem Value="">--</asp:ListItem>
-                                        <asp:ListItem>Open</asp:ListItem>
-                                        <asp:ListItem>Tube</asp:ListItem>
-                                    </asp:DropDownList>
-                                </ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Dia">
-                                <ItemTemplate><asp:TextBox ID="txtFabDiaRow" runat="server" CssClass="grid-input fab-txt" Style="width:55px" MaxLength="20" Text='<%# Eval("Dia") %>' autocomplete="off" /></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Part Size">
-                                <ItemTemplate><asp:TextBox ID="txtFabPartSizeRow" runat="server" CssClass="grid-input fab-txt" MaxLength="50" Text='<%# Eval("PartSize") %>' autocomplete="off" /></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Ply">
-                                <ItemTemplate>
-                                    <asp:DropDownList ID="ddlFabPlyRow" runat="server" CssClass="form-select form-select-sm">
-                                        <asp:ListItem Value="">--</asp:ListItem>
-                                        <asp:ListItem>Single</asp:ListItem>
-                                        <asp:ListItem>Double</asp:ListItem>
-                                    </asp:DropDownList>
-                                </ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Yarn Dyed">
-                                <ItemTemplate>
-                                    <asp:DropDownList ID="ddlFabYarnRow" runat="server" CssClass="form-select form-select-sm">
-                                        <asp:ListItem Value="Yes">Yes</asp:ListItem>
-                                        <asp:ListItem Value="No">No</asp:ListItem>
-                                    </asp:DropDownList>
-                                </ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Kg / Dzn">
-                                <ItemTemplate><asp:TextBox ID="txtFabKgDzn" runat="server" CssClass="grid-input fab-num" data-grp="kg" data-role="dzn" Text='<%# Eval("KgDzn", "{0:0.####}") %>' autocomplete="off" /></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Kg / Pc">
-                                <ItemTemplate><asp:TextBox ID="txtFabKgPc" runat="server" CssClass="grid-input fab-num" data-grp="kg" data-role="pc" Text='<%# Eval("KgPc", "{0:0.####}") %>' autocomplete="off" /></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Yds / Dzn">
-                                <ItemTemplate><asp:TextBox ID="txtFabYdDzn" runat="server" CssClass="grid-input fab-num" data-grp="yd" data-role="dzn" Text='<%# Eval("YdDzn", "{0:0.####}") %>' autocomplete="off" /></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Yds / Pc">
-                                <ItemTemplate><asp:TextBox ID="txtFabYdPc" runat="server" CssClass="grid-input fab-num" data-grp="yd" data-role="pc" Text='<%# Eval("YdPc", "{0:0.####}") %>' autocomplete="off" /></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Rate / Dzn">
-                                <ItemTemplate><asp:TextBox ID="txtFabRateDzn" runat="server" CssClass="grid-input fab-num" data-grp="rate" data-role="dzn" Text='<%# Eval("RateDzn", "{0:0.####}") %>' autocomplete="off" /></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Rate / Pc">
-                                <ItemTemplate><asp:TextBox ID="txtFabRatePc" runat="server" CssClass="grid-input fab-num" data-grp="rate" data-role="pc" Text='<%# Eval("RatePc", "{0:0.####}") %>' autocomplete="off" /></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Qty (pcs)">
-                                <ItemTemplate><asp:TextBox ID="txtFabQty" runat="server" CssClass="grid-input fab-qty" Text='<%# Eval("Qty") %>' autocomplete="off" /></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Loss %">
-                                <ItemTemplate><asp:TextBox ID="txtFabLoss" runat="server" CssClass="grid-input fab-num" Width="50px" Text='<%# Eval("LossPct", "{0:0.##}") %>' autocomplete="off" /></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Extra Cut %">
-                                <ItemTemplate><asp:TextBox ID="txtFabExtra" runat="server" CssClass="grid-input fab-num" Width="50px" Text='<%# Eval("ExtraPct", "{0:0.##}") %>' autocomplete="off" /></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Total Kg" ItemStyle-CssClass="text-end fw-bold">
-                                <ItemTemplate><asp:Label ID="lblFabTotalKg" runat="server" CssClass="fab-tkg" Text='<%# Eval("TotalKg", "{0:N2}") %>' /></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Total Yds" ItemStyle-CssClass="text-end fw-bold">
-                                <ItemTemplate><asp:Label ID="lblFabTotalYd" runat="server" CssClass="fab-tyd" Text='<%# Eval("TotalYd", "{0:N2}") %>' /></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Amount" ItemStyle-CssClass="text-end fw-bold">
-                                <ItemTemplate><asp:Label ID="lblFabAmt" runat="server" CssClass="fab-amt" Text='<%# Eval("Amount", "{0:N2}") %>' /></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Book?">
-                                <ItemTemplate><asp:CheckBox ID="chkBookFab" runat="server" Checked='<%# Eval("IsBooked") %>' /></ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:TemplateField HeaderText="Action" ItemStyle-Width="70px">
-                                <ItemTemplate>
-                                    <asp:LinkButton runat="server" CommandName="CopyRow" CommandArgument='<%# Container.DataItemIndex %>'
-                                        CausesValidation="false" CssClass="text-primary me-2" ToolTip="Duplicate this line"><i class="bi bi-files"></i></asp:LinkButton>
-                                    <asp:LinkButton runat="server" CommandName="RemoveRow" CommandArgument='<%# Container.DataItemIndex %>'
-                                        CausesValidation="false" CssClass="text-danger" ToolTip="Remove"
-                                        OnClientClick="return confirm('Remove this row?');"><i class="bi bi-trash"></i></asp:LinkButton>
-                                </ItemTemplate>
-                            </asp:TemplateField>
-                        </Columns>
-                    </asp:GridView>
-                </div>
-                <div class="text-end fw-bold">
-                    Total Kg: <asp:Label ID="lblFabSumKg" runat="server" CssClass="fab-sum-kg" Text="0.00" />
-                    &nbsp;|&nbsp; Total Yds: <asp:Label ID="lblFabSumYd" runat="server" CssClass="fab-sum-yd" Text="0.00" />
-                    &nbsp;|&nbsp; Amount: <asp:Label ID="lblFabSumAmt" runat="server" CssClass="fab-sum-amt" Text="0.00" />
-                </div>
-            </div>
-        </div>
-
-    </div>
-</form>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-(function () {
-    function num(v) { v = parseFloat(String(v).replace(/,/g, '')); return isNaN(v) ? 0 : v; }
-    function fmt(v, d) { return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
-    function r4(v) { return Math.round(v * 10000) / 10000; }
-
-    /* ---------- multi-select dropdowns ---------- */
-    function msRefresh(dd) {
-        var btn = dd.querySelector('.ms-btn');
-        var boxes = dd.querySelectorAll('.ms-list input[type=checkbox]');
-        var names = [], chk = 0;
-        boxes.forEach(function (b) {
-            if (b.checked) {
-                chk++;
-                var l = dd.querySelector('label[for="' + b.id + '"]');
-                names.push(l ? l.textContent : '');
+            int qPo;
+            if (int.TryParse(Request.QueryString["poid"], out qPo) && qPo > 0)
+            {
+                ListItem it = ddlPO.Items.FindByValue(qPo.ToString());
+                if (it != null) { ddlPO.ClearSelection(); it.Selected = true; ddlBooked.SelectedValue = ""; }
             }
-        });
-        btn.textContent = chk === 0 ? btn.getAttribute('data-ph') : (chk <= 3 ? names.join(', ') : chk + ' selected');
-        var all = dd.querySelector('.ms-all');
-        if (all) all.checked = boxes.length > 0 && chk === boxes.length;
-    }
-    document.querySelectorAll('.ms-dd').forEach(msRefresh);
-    document.addEventListener('change', function (e) {
-        var dd = e.target.closest ? e.target.closest('.ms-dd') : null;
-        if (!dd) return;
-        if (e.target.classList.contains('ms-all')) {
-            dd.querySelectorAll('.ms-list input[type=checkbox]').forEach(function (b) { b.checked = e.target.checked; });
+            if (ddlPO.SelectedValue != "0") ShowSheet();
         }
-        msRefresh(dd);
-    });
 
-    /* ---------- Dzn <-> Pc sync ---------- */
-    function fabSync(t) {
-        var g = t.getAttribute('data-grp'); if (!g) return;
-        var scope = t.closest('tr') || t.closest('.fab-in'); if (!scope) return;
-        var role = t.getAttribute('data-role');
-        var other = scope.querySelector('[data-grp="' + g + '"][data-role="' + (role === 'dzn' ? 'pc' : 'dzn') + '"]');
-        if (!other) return;
-        if (t.value.trim() === '') { other.value = ''; return; }
-        var v = num(t.value);
-        other.value = r4(role === 'dzn' ? v / 12 : v * 12);
-    }
+        protected void btnShow_Click(object sender, EventArgs e) { ShowSheet(); }
 
-    function recalcFabRow(tr) {
-        if (!tr) return;
-        function val(sel) { var el = tr.querySelector(sel); return el ? num(el.value) : 0; }
-        var qty = parseInt((tr.querySelector('.fab-qty') || {}).value, 10); if (isNaN(qty)) qty = 0;
-        var f = 1 + (val('[id$="txtFabLoss"]') + val('[id$="txtFabExtra"]')) / 100;
-        var partEl = tr.querySelector('.fab-part'), plyEl = tr.querySelector('[id$="ddlFabPlyRow"]');
-        if (partEl && plyEl && partEl.textContent.trim() === 'Cuff' && plyEl.value === 'Double') f *= 2;
-        var kg = qty * f * val('[data-grp="kg"][data-role="pc"]');
-        var yd = qty * f * val('[data-grp="yd"][data-role="pc"]');
-        var amt = qty * val('[data-grp="rate"][data-role="pc"]');
-        var a = tr.querySelector('.fab-tkg'); if (a) a.textContent = fmt(kg, 2);
-        var b = tr.querySelector('.fab-tyd'); if (b) b.textContent = fmt(yd, 2);
-        var c = tr.querySelector('.fab-amt'); if (c) c.textContent = fmt(amt, 2);
-    }
-
-    function recalcFabTotals() {
-        var kg = 0, yd = 0, amt = 0;
-        document.querySelectorAll('.fab-tkg').forEach(function (s) { kg += num(s.textContent); });
-        document.querySelectorAll('.fab-tyd').forEach(function (s) { yd += num(s.textContent); });
-        document.querySelectorAll('.fab-amt').forEach(function (s) { amt += num(s.textContent); });
-        var x = document.querySelector('.fab-sum-kg'); if (x) x.textContent = fmt(kg, 2);
-        var y = document.querySelector('.fab-sum-yd'); if (y) y.textContent = fmt(yd, 2);
-        var z = document.querySelector('.fab-sum-amt'); if (z) z.textContent = fmt(amt, 2);
-    }
-
-    document.addEventListener('input', function (e) {
-        var t = e.target;
-        if (t.classList.contains('fab-num')) {
-            var clean = t.value.replace(/[^0-9.]/g, '');
-            if (clean !== t.value) t.value = clean;
-            fabSync(t);
-            var tr = t.closest('tr');
-            if (tr) { recalcFabRow(tr); recalcFabTotals(); }
-        } else if (t.classList.contains('fab-qty')) {
-            var clean2 = t.value.replace(/[^0-9]/g, '');
-            if (clean2 !== t.value) t.value = clean2;
-            recalcFabRow(t.closest('tr')); recalcFabTotals();
+        // ============================================================
+        // HELPERS
+        // ============================================================
+        private void ShowAlert(string msg)
+        {
+            string safe = (msg ?? "").Replace("'", "").Replace("\r", "").Replace("\n", " ");
+            ScriptManager.RegisterStartupScript(this, GetType(), Guid.NewGuid().ToString("N"), "alert('" + safe + "');", true);
         }
-    });
 
-    document.addEventListener('change', function (e) {
-        var t = e.target;
-        if (t.id && t.id.indexOf('ddlFabPlyRow') >= 0) { recalcFabRow(t.closest('tr')); recalcFabTotals(); }
-    });
-
-    /* Enter -> next input (grid) */
-    document.addEventListener('keydown', function (e) {
-        if (e.key !== 'Enter') return;
-        var t = e.target;
-        if (t.classList && (t.classList.contains('fab-num') || t.classList.contains('fab-qty'))) {
-            e.preventDefault();
-            var all = [].slice.call(document.querySelectorAll('.fab-tbl .fab-num, .fab-tbl .fab-qty'));
-            var i = all.indexOf(t);
-            if (i >= 0 && i < all.length - 1) { all[i + 1].focus(); all[i + 1].select(); }
+        private void CloseConnection()
+        {
+            if (con != null && con.State == ConnectionState.Open) con.Close();
         }
-    });
-    document.addEventListener('focusin', function (e) {
-        if (e.target.classList && (e.target.classList.contains('fab-num') || e.target.classList.contains('fab-qty')))
-            e.target.select();
-    });
-})();
-</script>
-</body>
-</html>
+
+        private DataTable Q(string sql, params SqlParameter[] ps)
+        {
+            DataTable dt = new DataTable();
+            try
+            {
+                con = conn.openConnection();
+                using (SqlCommand c = new SqlCommand(sql, con))
+                {
+                    if (ps != null) c.Parameters.AddRange(ps);
+                    new SqlDataAdapter(c).Fill(dt);
+                }
+            }
+            finally { CloseConnection(); }
+            return dt;
+        }
+
+        private static string H(string s) { return HttpUtility.HtmlEncode(s ?? ""); }
+
+        // প্রথম যে কলামটা আছে ও ফাঁকা নয়, তার মান দেয় (কলাম না থাকলে ফাঁকা)
+        private static string G(DataRow r, params string[] names)
+        {
+            if (r == null) return "";
+            foreach (string n in names)
+                if (r.Table.Columns.Contains(n) && r[n] != DBNull.Value && r[n].ToString().Trim().Length > 0)
+                    return r[n].ToString().Trim();
+            return "";
+        }
+
+        private static DateTime? GD(DataRow r, params string[] names)
+        {
+            DateTime d;
+            return DateTime.TryParse(G(r, names), out d) ? (DateTime?)d : null;
+        }
+
+        private static string D(DateTime? d) { return d.HasValue ? d.Value.ToString("d-MMM-yy", CultureInfo.InvariantCulture) : ""; }
+
+        private static decimal N(DataRow r, params string[] names)
+        {
+            decimal v;
+            return decimal.TryParse(G(r, names), out v) ? v : 0m;
+        }
+
+        private static string F2(decimal v) { return v.ToString("N2", CultureInfo.InvariantCulture); }
+
+        private static int SizeRank(string s)
+        {
+            string[] order = { "XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "3XL", "XXXL", "4XL", "5XL" };
+            int i = Array.IndexOf(order, (s ?? "").ToUpper());
+            return i < 0 ? 100 : i;
+        }
+
+        // ============================================================
+        // PO DROPDOWN
+        // ============================================================
+        private void LoadPODropdown()
+        {
+            try
+            {
+                DataTable dt = Q(@"SELECT p.POID, p.PONo FROM dbo.POHeader p
+                                   WHERE ISNULL(p.IsActive,1)=1
+                                     AND EXISTS (SELECT 1 FROM dbo.POFabricBooking f WHERE f.POID=p.POID)
+                                   ORDER BY p.POID DESC");
+                ddlPO.DataSource = dt;
+                ddlPO.DataTextField = "PONo";
+                ddlPO.DataValueField = "POID";
+                ddlPO.DataBind();
+                ddlPO.Items.Insert(0, new ListItem("-- Select PO --", "0"));
+            }
+            catch (Exception ex) { ShowAlert("PO list error: " + ex.Message); }
+        }
+
+        // ============================================================
+        // BUILD SHEET
+        // ============================================================
+        private void ShowSheet()
+        {
+            int poId;
+            if (!int.TryParse(ddlPO.SelectedValue, out poId) || poId <= 0)
+            {
+                pnlSheet.Visible = false;
+                ShowAlert("Please select a PO.");
+                return;
+            }
+
+            try
+            {
+                DataTable hdr = Q(@"SELECT p.*, b.BuyerName, s.StyleNo AS S_StyleNo
+                                    FROM dbo.POHeader p
+                                    LEFT JOIN dbo.StyleMaster s ON s.StyleID = p.StyleID
+                                    LEFT JOIN dbo.Buyer b       ON b.BuyerID = s.BuyerID
+                                    WHERE p.POID=@id", new SqlParameter("@id", poId));
+                if (hdr.Rows.Count == 0) { pnlSheet.Visible = false; ShowAlert("PO not found."); return; }
+                DataRow h = hdr.Rows[0];
+
+                string sql = "SELECT f.* FROM dbo.POFabricBooking f WHERE f.POID=@id";
+                if (ddlBooked.SelectedValue == "1") sql += " AND f.IsBooked=1";
+                sql += " ORDER BY f.FabricCode, f.ColorCode, f.PartName, f.SizeCode";
+                DataTable bk = Q(sql, new SqlParameter("@id", poId));
+
+                // কালার x সাইজ কোয়ান্টিটি (টেবিল না থাকলে বুকিং লাইন থেকে হিসাব)
+                DataTable cs = null;
+                try { cs = Q("SELECT * FROM dbo.POColorSize WHERE POID=@id", new SqlParameter("@id", poId)); }
+                catch { cs = null; }
+
+                StringBuilder sb = new StringBuilder();
+                AppendHeader(sb, h);
+                decimal orderQty = AppendBreakdown(sb, h, cs, bk);
+                AppendFabrics(sb, bk);
+                AppendSign(sb, h);
+
+                // Order Qty হেডারে বসানো (ডাটাবেসে না থাকলে breakdown এর মোট)
+                litSheet.Text = sb.ToString().Replace("{{ORDERQTY}}", orderQty.ToString("N0", CultureInfo.InvariantCulture));
+                pnlSheet.Visible = true;
+            }
+            catch (Exception ex)
+            {
+                CloseConnection();
+                ShowAlert("Sheet error: " + ex.Message);
+            }
+        }
+
+        // ---------------- HEADER ----------------
+        private void AppendHeader(StringBuilder sb, DataRow h)
+        {
+            DateTime? rcv = GD(h, "PORcvDate", "PORecvDate", "POReceiveDate", "PODate");
+            DateTime? ship = GD(h, "ShipmentDate", "ShipDate", "DeliveryDate");
+            string lead = G(h, "LeadTime");
+            if (lead == "" && rcv.HasValue && ship.HasValue) lead = ((int)(ship.Value - rcv.Value).TotalDays) + " Days";
+
+            string styleNo = G(h, "S_StyleNo", "StyleNo");
+            string img = G(h, "StyleImage", "ImagePath", "Image");
+
+            sb.Append("<div class='co'><div class='name'>" + H(CompanyName) + "</div>");
+            sb.Append("<div class='addr'>" + H(CompanyAddr) + "</div>");
+            sb.Append("<div class='title'>FABRICS BOOKING SHEET</div></div>");
+
+            sb.Append("<div class='hdr'>");
+
+            // logo + বাম কলাম
+            sb.Append("<div class='logo'><img src='" + ResolveUrl(LogoPath) + "' onerror=\"this.style.display='none'\" /></div>");
+
+            sb.Append("<table>");
+            Row(sb, "Job No.", G(h, "JobNo"));
+            Row(sb, "Buyer Name", G(h, "BuyerName"));
+            Row(sb, "Article / PO", G(h, "PONo"));
+            Row(sb, "Style", styleNo);
+            Row(sb, "Season", G(h, "Season"));
+            Row(sb, "Order Qty", "{{ORDERQTY}} (PCS)");
+            sb.Append("</table>");
+
+            sb.Append("<table>");
+            Row(sb, "Buyer Brand", G(h, "BuyerBrand", "Brand"));
+            Row(sb, "Po Rcv Date", D(rcv));
+            Row(sb, "B.Release Date", D(GD(h, "BReleaseDate", "ReleaseDate", "BookingReleaseDate")));
+            Row(sb, "Fabric Source", G(h, "FabricSource"));
+            Row(sb, "Embellishment", G(h, "Embellishment"));
+            sb.Append("</table>");
+
+            sb.Append("<table>");
+            Row(sb, "Shipment Date", D(ship));
+            Row(sb, "Ship Mode", G(h, "ShipMode"));
+            Row(sb, "Lead Time", lead);
+            Row(sb, "Item Type", G(h, "ItemType"));
+            Row(sb, "Dealing Merchant", G(h, "DealingMerchant", "MerchantName"));
+            Row(sb, "Update Date", D(GD(h, "UpdateDate", "UpdatedOn", "ModifiedDate")));
+            sb.Append("</table>");
+
+            sb.Append("<div class='img'>");
+            if (img != "") sb.Append("<img src='" + ResolveUrl(img.StartsWith("~") ? img : "~/" + img.TrimStart('/')) + "' onerror=\"this.style.display='none'\" />");
+            sb.Append("</div>");
+
+            sb.Append("</div>");
+        }
+
+        private static void Row(StringBuilder sb, string label, string val)
+        {
+            sb.Append("<tr><td class='l'>" + H(label) + "</td><td>: " + H(val) + "</td></tr>");
+        }
+
+        // ---------------- ORDER BREAKDOWN ----------------
+        // রিটার্ন: মোট Order Qty
+        private decimal AppendBreakdown(StringBuilder sb, DataRow h, DataTable cs, DataTable bk)
+        {
+            string poNo = G(h, "PONo");
+            string styleNo = G(h, "S_StyleNo", "StyleNo");
+
+            List<string> sizes = new List<string>();
+            // color -> (size -> qty), color -> shipDate
+            Dictionary<string, Dictionary<string, decimal>> data = new Dictionary<string, Dictionary<string, decimal>>();
+            Dictionary<string, string> ship = new Dictionary<string, string>();
+            List<string> colors = new List<string>();
+
+            bool useCs = cs != null && cs.Rows.Count > 0 && cs.Columns.Contains("ColorCode") && cs.Columns.Contains("SizeCode");
+            if (useCs)
+            {
+                foreach (DataRow r in cs.Rows)
+                {
+                    string c = G(r, "ColorCode"), s = G(r, "SizeCode");
+                    if (!data.ContainsKey(c)) { data[c] = new Dictionary<string, decimal>(); colors.Add(c); }
+                    if (!sizes.Contains(s)) sizes.Add(s);
+                    decimal q = N(r, "Qty", "OrderQty");
+                    decimal old; data[c].TryGetValue(s, out old); data[c][s] = old + q;
+                    string sd = D(GD(r, "ShipDate", "ShipmentDate"));
+                    if (sd != "" && !ship.ContainsKey(c)) ship[c] = sd;
+                }
+                sizes = sizes.OrderBy(x => SizeRank(x)).ThenBy(x => x).ToList();
+            }
+            else
+            {
+                // fallback: বুকিং লাইন থেকে কালার-wise Qty (একই কালারের Part এর সর্বোচ্চ Qty)
+                sizes.Add("ALL");
+                foreach (var g in bk.AsEnumerable().GroupBy(r => G(r, "ColorCode")))
+                {
+                    colors.Add(g.Key);
+                    data[g.Key] = new Dictionary<string, decimal>();
+                    data[g.Key]["ALL"] = g.Max(r => N(r, "Qty"));
+                }
+            }
+
+            string hdrShip = D(GD(h, "ShipmentDate", "ShipDate", "DeliveryDate"));
+
+            sb.Append("<div class='sec-title'>Order Breakdown</div>");
+            sb.Append("<table class='t'><tr><th class='ob'>Style No</th><th class='ob'>Po No</th><th class='ob' style='min-width:200px'>Main Color</th><th class='ob'>Ship Date</th>");
+            foreach (string s in sizes) sb.Append("<th class='ob'>" + H(s) + "</th>");
+            sb.Append("<th class='ob'>Total</th></tr>");
+
+            Dictionary<string, decimal> colTot = new Dictionary<string, decimal>();
+            decimal grand = 0m;
+            foreach (string c in colors)
+            {
+                string sd; if (!ship.TryGetValue(c, out sd)) sd = hdrShip;
+                sb.Append("<tr><td>" + H(styleNo) + "</td><td>" + H(poNo) + "</td><td style='text-align:left'>" + H(c) + "</td><td>" + H(sd) + "</td>");
+                decimal rowTot = 0m;
+                foreach (string s in sizes)
+                {
+                    decimal q; data[c].TryGetValue(s, out q);
+                    rowTot += q;
+                    decimal ct; colTot.TryGetValue(s, out ct); colTot[s] = ct + q;
+                    sb.Append("<td class='num'>" + q.ToString("N0", CultureInfo.InvariantCulture) + "</td>");
+                }
+                grand += rowTot;
+                sb.Append("<td class='num'><b>" + rowTot.ToString("N0", CultureInfo.InvariantCulture) + "</b></td></tr>");
+            }
+            sb.Append("<tr class='gt'><td colspan='4' class='num'>Grand Total</td>");
+            foreach (string s in sizes)
+            {
+                decimal q; colTot.TryGetValue(s, out q);
+                sb.Append("<td class='num'>" + q.ToString("N0", CultureInfo.InvariantCulture) + "</td>");
+            }
+            sb.Append("<td class='num'>" + grand.ToString("N0", CultureInfo.InvariantCulture) + "</td></tr></table>");
+
+            // PO তে TotalQty / OrderQty কলাম থাকলে সেটাই ব্যবহার
+            decimal poQty = N(h, "OrderQty", "TotalQty", "POQty");
+            return poQty > 0 ? poQty : grand;
+        }
+
+        // ---------------- FABRIC BOOKING + YARN ----------------
+        private void AppendFabrics(StringBuilder sb, DataTable bk)
+        {
+            // yarn description -> label (A, B, C ...)
+            Dictionary<string, string> yarnLabel = new Dictionary<string, string>();
+            Dictionary<string, decimal> yarnQty = new Dictionary<string, decimal>();
+            List<string> yarnOrder = new List<string>();
+
+            var fabGroups = bk.AsEnumerable()
+                .GroupBy(r => G(r, "FabricCode") + "|" + G(r, "FabricName") + "|" + G(r, "GSM") + "|" + G(r, "FabricForm"));
+
+            int n = 0;
+            foreach (var fg in fabGroups)
+            {
+                n++;
+                DataRow first = fg.First();
+                string yarnDesc = G(first, "YarnDesc", "YarnDescription", "YarnCount", "Yarn");
+                if (yarnDesc.Equals("Yes", StringComparison.OrdinalIgnoreCase) || yarnDesc.Equals("No", StringComparison.OrdinalIgnoreCase)) yarnDesc = "";
+                string yLabel = "";
+                if (yarnDesc != "")
+                {
+                    if (!yarnLabel.TryGetValue(yarnDesc, out yLabel))
+                    {
+                        yLabel = ((char)('A' + yarnLabel.Count)).ToString();
+                        yarnLabel[yarnDesc] = yLabel; yarnOrder.Add(yarnDesc); yarnQty[yarnDesc] = 0m;
+                    }
+                }
+
+                sb.Append("<div class='fab-line'>(" + n + ") Fabric: " + H(G(first, "FabricName")) +
+                          " &nbsp;&nbsp; Fabric Form: " + H(G(first, "FabricForm").ToUpper()));
+                if (yarnDesc != "") sb.Append(" &nbsp;&nbsp; <b>Yarn:</b>(" + yLabel + ") " + H(yarnDesc));
+                sb.Append("</div>");
+
+                // এই ফেব্রিকের সাইজ কলাম
+                List<string> sizes = fg.Select(r => G(r, "SizeCode")).Where(s => s != "").Distinct()
+                                       .OrderBy(s => SizeRank(s)).ThenBy(s => s).ToList();
+                if (sizes.Count == 0) sizes.Add("ALL SIZE");
+
+                Dictionary<string, string> dia = new Dictionary<string, string>();
+                Dictionary<string, string> con = new Dictionary<string, string>();
+                foreach (string s in sizes)
+                {
+                    DataRow r0 = fg.FirstOrDefault(r => (G(r, "SizeCode") == "" ? "ALL SIZE" : G(r, "SizeCode")) == s) ?? first;
+                    dia[s] = G(r0, "FinishDia", "Dia");
+                    decimal kd = N(r0, "KgPerDzn");
+                    con[s] = kd == 0 ? "" : kd.ToString("0.###", CultureInfo.InvariantCulture);
+                }
+
+                sb.Append("<table class='t' style='width:100%'>");
+                sb.Append("<tr><th rowspan='3'>GMT Color</th><th rowspan='3'>Fabric Color</th><th rowspan='3'>GMT Part</th><th rowspan='3'>Lab<br/>Ref.LD</th><th rowspan='3'>GSM</th>");
+                sb.Append("<th>Size</th>");
+                foreach (string s in sizes) sb.Append("<th>" + H(s) + "</th>");
+                sb.Append("<th rowspan='3'>Total<br/>Fabric Fin</th><th rowspan='3'>Total Yarn<br/>Grey</th><th rowspan='3'>Total Finish<br/>Fabric(Length)</th><th rowspan='3'>Yarn</th>");
+                sb.Append("<th rowspan='3'>Fabric<br/>Wastage %</th><th rowspan='3'>GMT<br/>Wastage %</th><th rowspan='3'>Sample<br/>Fabric Qty</th><th rowspan='3'>UOM</th></tr>");
+                sb.Append("<tr><th>Finish Dia</th>");
+                foreach (string s in sizes) sb.Append("<th class='fin'>" + H(dia[s]) + "</th>");
+                sb.Append("</tr><tr><th>Fin. Con/Dz</th>");
+                foreach (string s in sizes) sb.Append("<th class='fin'>" + H(con[s]) + "</th>");
+                sb.Append("</tr>");
+
+                decimal tFin = 0m, tGrey = 0m, tLen = 0m, tSample = 0m;
+                Dictionary<string, decimal> sizeTot = new Dictionary<string, decimal>();
+
+                foreach (var rg in fg.GroupBy(r => G(r, "ColorCode") + "|" + G(r, "PartName") + "|" + G(r, "LabRef", "LabRefLD")))
+                {
+                    DataRow r1 = rg.First();
+                    decimal fin = 0m, len = 0m;
+                    StringBuilder cells = new StringBuilder();
+                    foreach (string s in sizes)
+                    {
+                        decimal kg = rg.Where(r => (G(r, "SizeCode") == "" ? "ALL SIZE" : G(r, "SizeCode")) == s).Sum(r => N(r, "TotalKg"));
+                        fin += kg;
+                        decimal st; sizeTot.TryGetValue(s, out st); sizeTot[s] = st + kg;
+                        cells.Append("<td class='num'>" + F2(kg) + "</td>");
+                    }
+                    len = rg.Sum(r => N(r, "TotalYd"));
+
+                    // Fabric Wastage % = Process Loss %, GMT Wastage % = Extra Cutting % (POFabricBooking.ExtraCutPct)
+                    decimal fabW = N(r1, "LossPct", "FabricWastagePct");
+                    decimal gmtW = N(r1, "ExtraCutPct", "GmtLossPct", "GmtWastagePct", "GMTWastage");
+                    decimal grey = fabW > 0 && fabW < 100 ? fin / (1m - fabW / 100m) : fin;   // Grey = Fin / (1 - wastage%)
+                    decimal sample = N(r1, "SampleQty", "SampleFabricQty");
+                    string uom = G(r1, "UOM", "Uom"); if (uom == "") uom = "KG";
+
+                    tFin += fin; tGrey += grey; tLen += len; tSample += sample;
+                    if (yarnDesc != "") yarnQty[yarnDesc] += grey;
+
+                    sb.Append("<tr><td>" + H(G(r1, "ColorCode")) + "</td><td>" + H(G(r1, "FabricColor", "ColorCode")) + "</td><td>" + H(G(r1, "PartName")) + "</td>");
+                    sb.Append("<td>" + H(G(r1, "LabRef", "LabRefLD")) + "</td><td>" + H(G(r1, "GSM")) + "</td><td class='fin'></td>");
+                    sb.Append(cells.ToString());
+                    sb.Append("<td class='num'>" + F2(fin) + "</td><td class='num'>" + F2(grey) + "</td><td class='num'>" + F2(len) + "</td>");
+                    sb.Append("<td>" + yLabel + "</td><td>" + (fabW == 0 ? "" : fabW.ToString("0.##", CultureInfo.InvariantCulture)) + "</td>");
+                    sb.Append("<td>" + (gmtW == 0 ? "" : gmtW.ToString("0.##", CultureInfo.InvariantCulture)) + "</td>");
+                    sb.Append("<td>" + F2(sample) + "</td><td>" + H(uom.ToUpper()) + "</td></tr>");
+                }
+
+                sb.Append("<tr class='gt'><td colspan='6' class='num'>Grand Total</td>");
+                foreach (string s in sizes) { decimal st; sizeTot.TryGetValue(s, out st); sb.Append("<td class='num'>" + F2(st) + "</td>"); }
+                sb.Append("<td class='num'>" + F2(tFin) + "</td><td class='num'>" + F2(tGrey) + "</td><td class='num'>" + F2(tLen) + "</td>");
+                sb.Append("<td></td><td></td><td></td><td>" + F2(tSample) + "</td><td></td></tr></table>");
+            }
+
+            if (bk.Rows.Count == 0)
+                sb.Append("<div class='fab-line'><i>No fabric booking found for this PO.</i></div>");
+
+            // Yarn Required Summary
+            if (yarnOrder.Count > 0)
+            {
+                sb.Append("<table class='t' style='margin-top:12px;min-width:480px'>");
+                sb.Append("<tr><th colspan='5'>Yarn Required Summary</th></tr>");
+                sb.Append("<tr><th>SL#</th><th>Yarn Description</th><th>Color</th><th>Qty (KG)</th><th>Total Qty (KG)</th></tr>");
+                int i = 0; decimal tot = 0m;
+                foreach (string y in yarnOrder)
+                {
+                    i++; tot += yarnQty[y];
+                    sb.Append("<tr><td>" + i + "</td><td>" + H(y) + "</td><td></td><td class='num'>" + F2(yarnQty[y]) + "</td><td class='num'><b>" + F2(yarnQty[y]) + "</b></td></tr>");
+                }
+                sb.Append("<tr><td colspan='3'><b>Total</b></td><td class='num'><b>" + F2(tot) + "</b></td><td class='num'><b>" + F2(tot) + "</b></td></tr></table>");
+            }
+            sb.Append("<div class='fab-line'><b>Special Treatment:</b></div>");
+        }
+
+        // ---------------- SIGNATURE ----------------
+        private void AppendSign(StringBuilder sb, DataRow h)
+        {
+            string merchant = G(h, "DealingMerchant", "MerchantName");
+            sb.Append("<div style='margin-top:30px;margin-left:50px'>" + H(merchant) + "</div>");
+            sb.Append("<div class='sign' style='margin-top:20px'>");
+            foreach (string s in new[] { "Prepared By", "Approved By", "Team Leader", "Planning", "Authorised" })
+                sb.Append("<div>" + s + "</div>");
+            sb.Append("</div>");
+        }
+    }
+}
+

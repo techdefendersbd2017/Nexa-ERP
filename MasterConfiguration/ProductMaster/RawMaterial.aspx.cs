@@ -11,7 +11,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.TrimsAccessories.MsterSetup
 {
-    public partial class RawMaterial : System.Web.UI.Page
+    public partial class RawMaterial : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
@@ -171,6 +171,10 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(txtRawMaterialId.Text) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             try
             {
                 con = conn.openConnection();
@@ -266,6 +270,41 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             {
                 pnlLiquidFields.Visible = false;
                 pnlGeneralFields.Visible = true;
+            }
+        }
+
+        protected void btnDelete_Click(object sender, EventArgs e)
+        {
+            if (!EnsureDelete()) return;
+
+            string __id = (Convert.ToString(txtRawMaterialId.Text) ?? "").Trim();
+            if (__id == "" || __id == "0")
+            {
+                Alert("Please select a raw material from the list first.");
+                return;
+            }
+
+            SqlConnection __c = null;
+            try
+            {
+                __c = conn.openConnection();
+                string __msg;
+                bool __ok = DeleteRecord(__c, "ta_RawMaterial", "RawMaterialID", __id, out __msg);
+                if (__c.State != ConnectionState.Closed) __c.Close();
+                if (__ok)
+                {
+                    btnRefresh_Click(sender, e);
+                    LoadRawMaterialInformation();
+                }
+                Alert(__msg);
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
+            }
+            finally
+            {
+                if (__c != null && __c.State != ConnectionState.Closed) __c.Close();
             }
         }
     }

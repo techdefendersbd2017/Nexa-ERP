@@ -2,7 +2,7 @@
 
 namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 {
-    public partial class SetBreakdown : System.Web.UI.Page
+    public partial class SetBreakdown : Nexa_ERP.Security.SecurePage
     {
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -28,6 +28,8 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         // Set Breakdown List -> "Add New Set Breakdown" clicked
         protected void btnAddNew_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             hfSetBreakdownId.Value = "";
             ClearEntryForm();
             ShowEntry();
@@ -67,6 +69,8 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            if (!EnsureAddOrEdit()) return;
+
             // TODO: validate + save Master Information (Buyer, Main Style No, PO list,
             // color breakdown list) using hfSetBreakdownId.Value
             ShowList();
@@ -91,3 +95,4 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         }
     }
 }
+

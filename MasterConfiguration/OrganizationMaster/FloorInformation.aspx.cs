@@ -10,7 +10,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.ERPConfiguration.CompanyInformation
 {
-    public partial class FloorInformation : System.Web.UI.Page
+    public partial class FloorInformation : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         Database_Connection conn = new Database_Connection();
@@ -31,7 +31,7 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
                 BranchInformationLoad();
             }
         }
-        
+
         private void LoadNextFloorID()
         {
             con = conn.openConnection();
@@ -72,6 +72,8 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            if (!EnsureAction(ddlAction.Text)) return;
+
             ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Save Successfully!');", true);
             try
             {
@@ -194,3 +196,4 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
         }
     }
 }
+

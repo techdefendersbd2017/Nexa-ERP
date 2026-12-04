@@ -7,7 +7,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.TrimsAccessories.MsterSetup
 {
-    public partial class ItemGroup : System.Web.UI.Page
+    public partial class ItemGroup : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
@@ -56,6 +56,10 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         // ---------- SAVE (sp_ItemGroup_Save) ----------
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(txtGroupId.Text) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             string name = txtGroupName.Text.Trim();
             if (string.IsNullOrEmpty(name))
             {
@@ -129,6 +133,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         protected void gvGroup_RowCommand(object sender, GridViewCommandEventArgs e)
         {
             if (e.CommandName != "DeleteRow") return;
+            if (!EnsureDelete()) return;
 
             try
             {
@@ -188,3 +193,4 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         }
     }
 }
+

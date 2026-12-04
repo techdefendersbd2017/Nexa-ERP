@@ -12,7 +12,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MasterConfiguration.BuyerManagement
 {
-    public partial class FabricBookingSheet : System.Web.UI.Page
+    public partial class FabricBookingSheet : Nexa_ERP.Security.SecurePage
     {
         // ---- কোম্পানির তথ্য (দরকার হলে এখানে বদলান) ----
         const string CompanyName = "Pantex Dress Ltd.";
@@ -447,3 +447,4 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
         }
     }
 }
+

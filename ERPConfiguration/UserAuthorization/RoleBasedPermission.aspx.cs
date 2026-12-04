@@ -1,115 +1,103 @@
 ﻿using Nexa_ERP.Connection;
 using System;
-using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
-using System.Linq;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.ERPConfiguration
 {
-    public partial class RoleBasedPermission : System.Web.UI.Page
+    public partial class RoleBasedPermission : Nexa_ERP.Security.SecurePage
     {
-        SqlConnection con;
         Database_Connection conn = new Database_Connection();
-        //SqlCommand cmd;
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            ApplyButtonPermissions(btnSave, null);
+
             if (!IsPostBack)
             {
                 string user = Request.QueryString["user"];
                 if (!string.IsNullOrEmpty(user))
                 {
-                    Label1.Text = "Welcome, " + user;
+                    Label1.Text = "Welcome, " + HttpUtility.HtmlEncode(user);
                 }
-                LoadForms();
+                // ক্রম গুরুত্বপূর্ণ: আগে ড্রপডাউনগুলো লোড, তারপর গ্রিড
+                Roleload();
                 Moduleload();
                 Menuload();
-                Roleload();
+                LoadForms();
             }
         }
 
+        // ---------------------------------------------------------------
+        // Grid: নির্বাচিত Role-এর View / Add / Edit / Delete পারমিশনসহ ফর্মের তালিকা
+        // ---------------------------------------------------------------
         void LoadForms()
         {
-            con = conn.openConnection();
+            int roleId = ToInt(ddlRole.SelectedValue);
+            if (roleId == 0)
             {
-                using (SqlCommand cmd = new SqlCommand(@"
-        SELECT 
-            r.role_id, 
-            r.role_name, 
-            m.Module_ID, 
-            m.Module_Name, 
-            mn.Menu_ID, 
-            mn.Menu_Name, 
-            f.Form_ID, 
-            f.Form_Name, 
-            ISNULL(rb.Form_Permission, 0) AS Form_Permission,
-            ISNULL(rb.View_Permission, 0) AS View_Permission,
-            ISNULL(rb.Add_Permission, 0) AS Add_Permission,
-            ISNULL(rb.Edit_Permission, 0) AS Edit_Permission,
-            ISNULL(rb.Delete_Permission, 0) AS Delete_Permission
-        FROM 
-            Form_Information f
-        INNER JOIN Menu_Information mn ON f.Menu_ID = mn.Menu_ID
-        INNER JOIN Module_Information m ON mn.Module_ID = m.Module_ID
-        LEFT JOIN RoleBasedPermission rb ON f.Form_ID = rb.Form_ID AND rb.Role_ID = @RoleID
-        LEFT JOIN roles r ON r.role_id = @RoleID
-        WHERE (@ModuleID IS NULL OR m.Module_ID = @ModuleID)
-          AND (@MenuID IS NULL OR mn.Menu_ID = @MenuID)
-        ORDER BY m.Module_Name, mn.Menu_Name, f.Form_Name
-        ", con))
-                {
-                    cmd.Parameters.AddWithValue("@RoleID", ddlRole.SelectedValue);
-
-                    // Optional: filter by ModuleID and MenuID
-                    if (!string.IsNullOrEmpty(ddlmodule.SelectedValue))
-                        cmd.Parameters.AddWithValue("@ModuleID", ddlmodule.SelectedValue);
-                    else
-                        cmd.Parameters.AddWithValue("@ModuleID", DBNull.Value);
-
-                    if (!string.IsNullOrEmpty(ddlMenu.SelectedValue))
-                        cmd.Parameters.AddWithValue("@MenuID", ddlMenu.SelectedValue);
-                    else
-                        cmd.Parameters.AddWithValue("@MenuID", DBNull.Value);
-
-                    SqlDataAdapter da = new SqlDataAdapter(cmd);
-                    DataTable dt = new DataTable();
-                    da.Fill(dt);
-                    gvModule.DataSource = dt;
-                    gvModule.DataBind();
-                }
+                // Role বাছাই না করা পর্যন্ত গ্রিড খালি থাকবে (যাতে ভুল Role-এ সেভ না হয়)
+                gvModule.DataSource = null;
+                gvModule.DataBind();
+                return;
             }
-            con.Close();
+
+            int moduleId = ToInt(ddlmodule.SelectedValue);
+            int menuId = ToInt(ddlMenu.SelectedValue);
+
+            using (SqlConnection con = conn.openConnection())
+            using (SqlCommand cmd = new SqlCommand(@"
+                SELECT
+                    m.Module_ID, m.Module_Name,
+                    mn.Menu_ID, mn.Menu_Name,
+                    f.Form_ID, f.Form_Name,
+                    ISNULL(rb.Form_Permission, 0)   AS Form_Permission,
+                    ISNULL(rb.View_Permission, 0)   AS View_Permission,
+                    ISNULL(rb.Add_Permission, 0)    AS Add_Permission,
+                    ISNULL(rb.Edit_Permission, 0)   AS Edit_Permission,
+                    ISNULL(rb.Delete_Permission, 0) AS Delete_Permission
+                FROM Form_Information f
+                INNER JOIN Menu_Information mn ON f.Menu_ID = mn.Menu_ID
+                INNER JOIN Module_Information m ON mn.Module_ID = m.Module_ID
+                LEFT JOIN RoleBasedPermission rb ON f.Form_ID = rb.Form_ID AND rb.Role_ID = @RoleID
+                WHERE (@ModuleID = 0 OR m.Module_ID = @ModuleID)
+                  AND (@MenuID   = 0 OR mn.Menu_ID  = @MenuID)
+                ORDER BY m.Module_Name, mn.Menu_Name, f.Form_Name", con))
+            {
+                cmd.Parameters.AddWithValue("@RoleID", roleId);
+                cmd.Parameters.AddWithValue("@ModuleID", moduleId);
+                cmd.Parameters.AddWithValue("@MenuID", menuId);
+
+                DataTable dt = new DataTable();
+                new SqlDataAdapter(cmd).Fill(dt);
+                gvModule.DataSource = dt;
+                gvModule.DataBind();
+            }
         }
+
         void Roleload()
         {
             try
             {
-                con = conn.openConnection();
+                using (SqlConnection con = conn.openConnection())
+                using (SqlCommand cmd = new SqlCommand("SELECT role_id, role_name FROM roles ORDER BY role_name", con))
                 {
-                    string query = "SELECT * FROM roles";
-                    using (SqlCommand cmd = new SqlCommand(query, con))
-                    {
-                        SqlDataAdapter da = new SqlDataAdapter(cmd);
-                        DataSet ds = new DataSet();
-                        da.Fill(ds);
+                    DataTable dt = new DataTable();
+                    new SqlDataAdapter(cmd).Fill(dt);
 
-                        ddlRole.DataSource = ds.Tables[0];
-                        ddlRole.DataTextField = "role_name";
-                        ddlRole.DataValueField = "role_id";
-                        ddlRole.DataBind();
-
-                        ddlRole.Items.Insert(0, new ListItem("--Select--", "0"));
-                    }
+                    ddlRole.DataSource = dt;
+                    ddlRole.DataTextField = "role_name";
+                    ddlRole.DataValueField = "role_id";
+                    ddlRole.DataBind();
+                    ddlRole.Items.Insert(0, new ListItem("--Select--", "0"));
                 }
-                con.Close();
             }
             catch (Exception ex)
             {
-                Response.Write("Error: " + ex.Message);
+                Alert("Error: " + ex.Message);
             }
         }
 
@@ -117,28 +105,22 @@ namespace Nexa_ERP.ERPConfiguration
         {
             try
             {
-                con = conn.openConnection();
+                using (SqlConnection con = conn.openConnection())
+                using (SqlCommand cmd = new SqlCommand("SELECT Module_ID, Module_Name FROM Module_Information ORDER BY SortingNo", con))
                 {
-                    string query = "SELECT * FROM Module_Information";
-                    using (SqlCommand cmd = new SqlCommand(query, con))
-                    {
-                        SqlDataAdapter da = new SqlDataAdapter(cmd);
-                        DataSet ds = new DataSet();
-                        da.Fill(ds);
+                    DataTable dt = new DataTable();
+                    new SqlDataAdapter(cmd).Fill(dt);
 
-                        ddlmodule.DataSource = ds.Tables[0];
-                        ddlmodule.DataTextField = "Module_Name";
-                        ddlmodule.DataValueField = "Module_ID";
-                        ddlmodule.DataBind();
-
-                        ddlmodule.Items.Insert(0, new ListItem("--Select--", "0"));
-                    }
+                    ddlmodule.DataSource = dt;
+                    ddlmodule.DataTextField = "Module_Name";
+                    ddlmodule.DataValueField = "Module_ID";
+                    ddlmodule.DataBind();
+                    ddlmodule.Items.Insert(0, new ListItem("--Select--", "0"));
                 }
-                con.Close();
             }
             catch (Exception ex)
             {
-                Response.Write("Error: " + ex.Message);
+                Alert("Error: " + ex.Message);
             }
         }
 
@@ -146,34 +128,35 @@ namespace Nexa_ERP.ERPConfiguration
         {
             try
             {
-                con = conn.openConnection();
+                using (SqlConnection con = conn.openConnection())
+                using (SqlCommand cmd = new SqlCommand("SELECT Menu_ID, Menu_Name FROM Menu_Information WHERE Module_ID = @Module_ID ORDER BY Menu_Name", con))
                 {
-                    string query = "SELECT * FROM Menu_Information where Module_ID='" + ddlmodule.SelectedValue + "'";
-                    using (SqlCommand cmd = new SqlCommand(query, con))
-                    {
-                        SqlDataAdapter da = new SqlDataAdapter(cmd);
-                        DataSet ds = new DataSet();
-                        da.Fill(ds);
+                    cmd.Parameters.AddWithValue("@Module_ID", ToInt(ddlmodule.SelectedValue));
+                    DataTable dt = new DataTable();
+                    new SqlDataAdapter(cmd).Fill(dt);
 
-                        ddlMenu.DataSource = ds.Tables[0];
-                        ddlMenu.DataTextField = "Menu_Name";
-                        ddlMenu.DataValueField = "Menu_ID";
-                        ddlMenu.DataBind();
-
-                        ddlMenu.Items.Insert(0, new ListItem("--Select--", "0"));
-                    }
+                    ddlMenu.DataSource = dt;
+                    ddlMenu.DataTextField = "Menu_Name";
+                    ddlMenu.DataValueField = "Menu_ID";
+                    ddlMenu.DataBind();
+                    ddlMenu.Items.Insert(0, new ListItem("--Select--", "0"));
                 }
-                con.Close();
             }
             catch (Exception ex)
             {
-                Response.Write("Error: " + ex.Message);
+                Alert("Error: " + ex.Message);
             }
+        }
+
+        protected void ddlRole_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            LoadForms();
         }
 
         protected void ddlmodule_SelectedIndexChanged(object sender, EventArgs e)
         {
             Menuload();
+            LoadForms();
         }
 
         protected void ddlMenu_SelectedIndexChanged(object sender, EventArgs e)
@@ -181,69 +164,86 @@ namespace Nexa_ERP.ERPConfiguration
             LoadForms();
         }
 
+        // ---------------------------------------------------------------
+        // Save: প্রতিটি সারির ৪টি পারমিশন sp_RolePermission_Upsert দিয়ে সেভ (একটি ট্রানজাকশনে)
+        // ---------------------------------------------------------------
         protected void btnSave_Click(object sender, EventArgs e)
         {
-            using (SqlConnection con = conn.openConnection())
+            if (!EnsureAddOrEdit()) return;
+
+            int roleId = ToInt(ddlRole.SelectedValue);
+            if (roleId == 0)
             {
-                foreach (GridViewRow row in gvModule.Rows)
-                {
-                    int formId = Convert.ToInt32(gvModule.DataKeys[row.RowIndex].Value);
-
-                    CheckBox chkView = (CheckBox)row.FindControl("chkViewAll");
-                    CheckBox chkAdd = (CheckBox)row.FindControl("chkAdd");
-                    CheckBox chkEdit = (CheckBox)row.FindControl("chkEdit");
-                    CheckBox chkDelete = (CheckBox)row.FindControl("chkDelete");
-
-                    bool view = chkView.Checked;
-                    bool add = chkAdd.Checked;
-                    bool edit = chkEdit.Checked;
-                    bool delete = chkDelete.Checked;
-
-                    bool formPermission = view || add || edit || delete;
-
-                    using (SqlCommand cmd = new SqlCommand("sp_RolePermission_Upsert", con))
-                    {
-                        cmd.CommandType = CommandType.StoredProcedure;
-
-                        cmd.Parameters.AddWithValue("@Role_ID", ddlRole.SelectedValue);
-                        cmd.Parameters.AddWithValue("@Form_ID", formId);
-                        cmd.Parameters.AddWithValue("@Form_Permission", formPermission);
-                        cmd.Parameters.AddWithValue("@View_Permission", view);
-                        cmd.Parameters.AddWithValue("@Add_Permission", add);
-                        cmd.Parameters.AddWithValue("@Edit_Permission", edit);
-                        cmd.Parameters.AddWithValue("@Delete_Permission", delete);
-
-                        cmd.ExecuteNonQuery();
-                        ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Save Successfully!');", true);
-                    }
-                }
+                Alert("Please select a role first.");
+                return;
             }
-        }
 
+            try
+            {
+                using (SqlConnection con = conn.openConnection())
+                using (SqlTransaction tx = con.BeginTransaction())
+                {
+                    foreach (GridViewRow row in gvModule.Rows)
+                    {
+                        if (row.RowType != DataControlRowType.DataRow) continue;
 
-        protected void ddlRole_SelectedIndexChanged(object sender, EventArgs e)
-        {
+                        int formId = Convert.ToInt32(gvModule.DataKeys[row.RowIndex].Value);
+
+                        bool view = ((CheckBox)row.FindControl("chkViewAll")).Checked;
+                        bool add = ((CheckBox)row.FindControl("chkAdd")).Checked;
+                        bool edit = ((CheckBox)row.FindControl("chkEdit")).Checked;
+                        bool delete = ((CheckBox)row.FindControl("chkDelete")).Checked;
+
+                        // Add/Edit/Delete দেওয়া হলে View ছাড়া পেজই খোলা যাবে না, তাই View স্বয়ংক্রিয়ভাবে ধরা হয়।
+                        // Form_Permission = মেনুতে ফর্মটি দেখাবে কি না (ড্যাশবোর্ড এটি দিয়েই মেনু বানায়)।
+                        if (add || edit || delete) view = true;
+                        bool formPermission = view;
+
+                        using (SqlCommand cmd = new SqlCommand("sp_RolePermission_Upsert", con, tx))
+                        {
+                            cmd.CommandType = CommandType.StoredProcedure;
+                            cmd.Parameters.AddWithValue("@Role_ID", roleId);
+                            cmd.Parameters.AddWithValue("@Form_ID", formId);
+                            cmd.Parameters.AddWithValue("@Form_Permission", formPermission);
+                            cmd.Parameters.AddWithValue("@View_Permission", view);
+                            cmd.Parameters.AddWithValue("@Add_Permission", add);
+                            cmd.Parameters.AddWithValue("@Edit_Permission", edit);
+                            cmd.Parameters.AddWithValue("@Delete_Permission", delete);
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+                    tx.Commit();
+                }
+
+                LoadForms(); // সেভ হওয়া অবস্থা আবার দেখাতে
+                Alert("Save Successfully!");
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
+            }
         }
 
         protected void gvModule_RowDataBound1(object sender, GridViewRowEventArgs e)
         {
-            if (e.Row.RowType == DataControlRowType.DataRow)
-            {
-                // Get the data item
-                DataRowView drv = (DataRowView)e.Row.DataItem;
+            if (e.Row.RowType != DataControlRowType.DataRow) return;
 
-                // Find the checkboxes
-                CheckBox chkView = (CheckBox)e.Row.FindControl("chkViewAll");
-                CheckBox chkAdd = (CheckBox)e.Row.FindControl("chkAdd");
-                CheckBox chkEdit = (CheckBox)e.Row.FindControl("chkEdit");
-                CheckBox chkDelete = (CheckBox)e.Row.FindControl("chkDelete");
+            DataRowView drv = (DataRowView)e.Row.DataItem;
+            ((CheckBox)e.Row.FindControl("chkViewAll")).Checked = IsOn(drv["View_Permission"]);
+            ((CheckBox)e.Row.FindControl("chkAdd")).Checked = IsOn(drv["Add_Permission"]);
+            ((CheckBox)e.Row.FindControl("chkEdit")).Checked = IsOn(drv["Edit_Permission"]);
+            ((CheckBox)e.Row.FindControl("chkDelete")).Checked = IsOn(drv["Delete_Permission"]);
+        }
 
-                // Set Checked = false if null or 0
-                chkView.Checked = drv["View_Permission"] != DBNull.Value && Convert.ToBoolean(drv["View_Permission"]);
-                chkAdd.Checked = drv["Add_Permission"] != DBNull.Value && Convert.ToBoolean(drv["Add_Permission"]);
-                chkEdit.Checked = drv["Edit_Permission"] != DBNull.Value && Convert.ToBoolean(drv["Edit_Permission"]);
-                chkDelete.Checked = drv["Delete_Permission"] != DBNull.Value && Convert.ToBoolean(drv["Delete_Permission"]);
-            }
+        static bool IsOn(object v)
+        {
+            return v != DBNull.Value && Convert.ToBoolean(v);
+        }
+
+        static int ToInt(string s)
+        {
+            int n;
+            return int.TryParse(s, out n) ? n : 0;
         }
     }
 }

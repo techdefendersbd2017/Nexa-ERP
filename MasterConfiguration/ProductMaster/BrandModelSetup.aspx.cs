@@ -7,7 +7,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.TrimsAccessories.MsterSetup
 {
-    public partial class ModelSetup : System.Web.UI.Page
+    public partial class ModelSetup : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
@@ -112,6 +112,10 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         // সেভ অথবা আপডেট বাটন ক্লিক
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(txtBrandModelID.Text) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             string brandName = txtBrandName.Text.Trim();
             string modelName = txtModelName.Text.Trim();
 
@@ -159,6 +163,8 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         // গ্রিডভিউ থেকে ডিলেট করার জন্য
         protected void gvBrandModels_RowDeleting(object sender, GridViewDeleteEventArgs e)
         {
+            if (!EnsureDelete()) return;
+
             int brandModelId = Convert.ToInt32(gvBrandModels.DataKeys[e.RowIndex].Value);
 
             try
@@ -200,3 +206,4 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         }
     }
 }
+

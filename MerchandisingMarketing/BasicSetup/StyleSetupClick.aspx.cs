@@ -2,7 +2,7 @@
 
 namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 {
-    public partial class StyleSetup : System.Web.UI.Page
+    public partial class StyleSetup : Nexa_ERP.Security.SecurePage
     {
         private const string TabActiveCss = "px-4 py-2 text-sm font-medium no-underline rounded-t bg-[#255C8C] text-white";
         private const string TabInactiveCss = "px-4 py-2 text-sm font-medium no-underline rounded-t bg-gray-100 text-gray-600 hover:bg-gray-200";
@@ -88,6 +88,8 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         // ===== ===================== Style List ===================== =====
         protected void btnAddNewStyle_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             hfStyleId.Value = "";
             ClearStyleDetailsForm();
             ShowStyleDetails();
@@ -102,6 +104,8 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 
         protected void btnAddNewPurchaseOrder_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             hfPOId.Value = "";
             ShowPOContainer("Master");
         }
@@ -113,6 +117,8 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 
         protected void btnSaveStyle_Click(object sender, EventArgs e)
         {
+            if (!EnsureAddOrEdit()) return;
+
             // TODO: validate + save Style Details, Financial Info, Fabric Details,
             // Embellishment Details using hfStyleId.Value
             ShowStyleList();
@@ -199,12 +205,16 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         // ===== ===================== PO Details tab ===================== =====
         protected void btnAddNewPOCombine_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             hfPOCombineId.Value = "";
             ShowPOCombine();
         }
 
         protected void btnAddNewStyleFromPODetails_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             hfStyleId.Value = "";
             ClearStyleDetailsForm();
             ShowStyleDetails();
@@ -235,12 +245,16 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 
         protected void btnAddNewPurchaseOrderFromCombine_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             hfPOId.Value = "";
             ShowPOContainer("Master");
         }
 
         protected void btnSaveCombine_Click(object sender, EventArgs e)
         {
+            if (!EnsureAddOrEdit()) return;
+
             // TODO: validate + save Purchase Order Combine using hfPOCombineId.Value
             ShowPOContainer("Details");
         }
@@ -263,3 +277,5 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         }
     }
 }
+
+

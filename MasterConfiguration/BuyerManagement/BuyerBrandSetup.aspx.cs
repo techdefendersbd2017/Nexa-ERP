@@ -7,7 +7,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 {
-    public partial class BuyerBrandSetup : System.Web.UI.Page
+    public partial class BuyerBrandSetup : Nexa_ERP.Security.SecurePage
     {
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
 
@@ -133,6 +133,8 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         // ================================================================
         protected void btnAddNew_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             ClearForm();
             ShowEntry();
         }
@@ -163,6 +165,7 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
             }
             else if (e.CommandName == "DeleteRow")
             {
+                if (!EnsureDelete()) return;
                 DeleteBrand(brandId);
             }
         }
@@ -250,6 +253,10 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(hfBrandId.Value) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             // ---------- Validation ----------
             if (ddlBuyer.SelectedValue == "0" || ddlBuyer.SelectedValue == "") { ShowMessage("Please select a Buyer!"); return; }
             if (txtBrandCode.Text.Trim() == "") { ShowMessage("Brand Code is required!"); return; }
@@ -320,3 +327,4 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         }
     }
 }
+

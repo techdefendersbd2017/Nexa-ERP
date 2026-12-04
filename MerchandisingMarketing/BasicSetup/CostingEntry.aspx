@@ -60,6 +60,7 @@
                         OnClick="btnNew_Click"><i class="bi bi-file-earmark-plus"></i> New</asp:LinkButton>
                     <asp:LinkButton ID="btnSave" runat="server" CssClass="btn btn-sm btn-primary ms-1"
                         OnClick="btnSave_Click"><i class="bi bi-save"></i> Save Costing</asp:LinkButton>
+                    <asp:LinkButton ID="btnDelete" runat="server" CssClass="btn btn-sm btn-outline-danger ms-1" CausesValidation="false" OnClick="btnDelete_Click" OnClientClick="return confirm('Are you sure you want to delete this record?');"><i class="bi bi-trash"></i> Delete</asp:LinkButton>
                 </span>
             </div>
             <div class="card-body">
@@ -330,3 +331,5 @@
 </script>
 </body>
 </html>
+
+

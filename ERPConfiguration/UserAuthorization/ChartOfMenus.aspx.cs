@@ -8,7 +8,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.AccountsModule.MasterData
 {
-    public partial class ChartOfMenus : System.Web.UI.Page
+    public partial class ChartOfMenus : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         Database_Connection conn = new Database_Connection();
@@ -108,9 +108,9 @@ namespace Nexa_ERP.AccountsModule.MasterData
         {
 
             btnSave.Visible = false;
-            btnAddnew.Visible = true;
-            btnUpdate.Visible = true;
-            btnDelete.Visible = true;
+            btnAddnew.Visible = Perm.CanAdd;
+            btnUpdate.Visible = Perm.CanEdit;
+            btnDelete.Visible = Perm.CanDelete;
 
             TreeNode selectedNode = tvAccounts.SelectedNode;
             if (selectedNode == null)
@@ -167,6 +167,7 @@ namespace Nexa_ERP.AccountsModule.MasterData
         {
             if (!Page.IsValid)
                 return;
+            if (!EnsureAdd()) return;
 
             try
             {
@@ -211,6 +212,7 @@ namespace Nexa_ERP.AccountsModule.MasterData
         {
             if (!Page.IsValid)
                 return;
+            if (!EnsureEdit()) return;
 
             if (string.IsNullOrWhiteSpace(txtCoaID.Text))
             {
@@ -257,6 +259,8 @@ namespace Nexa_ERP.AccountsModule.MasterData
 
         protected void btnDelete_Click(object sender, EventArgs e)
         {
+            if (!EnsureDelete()) return;
+
             if (string.IsNullOrWhiteSpace(txtCoaID.Text))
             {
                 ShowAlert("Please select an account from the tree first.");
@@ -324,10 +328,10 @@ namespace Nexa_ERP.AccountsModule.MasterData
             chkIsLeaf.Checked = true;
 
             btnSave.Visible = false;
-            btnAddnew.Visible = true;
-            btnAddnew.Visible = true;
-            btnUpdate.Visible = true;
-            btnDelete.Visible = true;
+            btnAddnew.Visible = Perm.CanAdd;
+            btnAddnew.Visible = Perm.CanAdd;
+            btnUpdate.Visible = Perm.CanEdit;
+            btnDelete.Visible = Perm.CanDelete;
         }
 
         protected void btnExpand_Click(object sender, EventArgs e)
@@ -362,7 +366,7 @@ namespace Nexa_ERP.AccountsModule.MasterData
 
         protected void btnAddnew_Click(object sender, EventArgs e)
         {
-            btnSave.Visible = true;
+            btnSave.Visible = Perm.CanAdd;
             btnAddnew.Visible = false;
             btnUpdate.Visible = false;
             btnDelete.Visible = false;
@@ -379,3 +383,4 @@ namespace Nexa_ERP.AccountsModule.MasterData
         }
     }
 }
+
