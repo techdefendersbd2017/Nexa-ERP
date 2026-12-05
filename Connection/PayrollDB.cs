@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Web;
 
 namespace Nexa_ERP.Connection
@@ -20,11 +22,11 @@ namespace Nexa_ERP.Connection
             return con;
         }
     }
+
     public class Database_Connection
     {
-        private readonly string connString = @"Server=103.125.255.21,9438; Database=NexaMaster; User Id=techdefenders_bd; Password=KamrujamaN@12110;";
-        //private readonly string connString = @"Server=.; Database=NexaMaster; User Id=sa; Password=bip1#;";
-
+        //private readonly string connString = @"Server=103.125.255.21,9438; Database=NexaMaster; User Id=techdefenders_bd; Password=KamrujamaN@12110;";
+        private readonly string connString = @"Server=.; Database=NexaMaster; User Id=sa; Password=bip1#;";
 
         public SqlConnection openConnection()
         {
@@ -33,10 +35,22 @@ namespace Nexa_ERP.Connection
             return con;
         }
     }
+
     public class zkDatabaseConnection
     {
         private readonly string connString = @"Server=.; Database=ZK_Access; User Id=sa; Password=bip1#;";
 
+        public SqlConnection openConnection()
+        {
+            SqlConnection con = new SqlConnection(connString);
+            con.Open();
+            return con;
+        }
+    }
+
+    public class HikDatabaseConnection
+    {
+        private readonly string connString = @"Server=103.125.255.21,9438; Database=NexaMaster; User Id=techdefenders_bd; Password=KamrujamaN@12110;";
 
         public SqlConnection openConnection()
         {
@@ -45,16 +59,17 @@ namespace Nexa_ERP.Connection
             return con;
         }
     }
-    public class HikDatabaseConnection
+
+    // Login ও User Entry দুই জায়গায় একই hash (MD5 -> Base64), desktop এর মতো
+    public static class UserSecurity
     {
-        private readonly string connString = @"Server=103.125.255.21,9438; Database=NexaMaster; User Id=techdefenders_bd; Password=KamrujamaN@12110;";
-
-
-        public SqlConnection openConnection()
+        public static string Encrypt(string value)
         {
-            SqlConnection con = new SqlConnection(connString);
-            con.Open();
-            return con;
+            using (MD5 md5 = MD5.Create())
+            {
+                byte[] data = md5.ComputeHash(Encoding.UTF8.GetBytes(value));
+                return Convert.ToBase64String(data);
+            }
         }
     }
 }

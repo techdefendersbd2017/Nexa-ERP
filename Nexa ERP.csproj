@@ -572,6 +572,7 @@ function showNotification%28message%29 {
     <Content Include="MerchandisingMarketing\OrderInformation\StyleInformation.aspx" />
     <Content Include="MerchandisingMarketing\OrderInformation\StyleRegistrationSystem.aspx" />
     <Content Include="Planning\ProductionPlanning.aspx" />
+    <Content Include="Procurement\ProcurementConsolidation.aspx" />
     <Content Include="Procurement\PurchaseManager.aspx" />
     <Content Include="Procurement\purchaseOrder.aspx" />
     <Content Include="Procurement\purchaseRequisition.aspx" />
@@ -1772,6 +1773,13 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="Planning\ProductionPlanning.aspx.designer.cs">
       <DependentUpon>ProductionPlanning.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Procurement\ProcurementConsolidation.aspx.cs">
+      <DependentUpon>ProcurementConsolidation.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Procurement\ProcurementConsolidation.aspx.designer.cs">
+      <DependentUpon>ProcurementConsolidation.aspx</DependentUpon>
     </Compile>
     <Compile Include="Procurement\PurchaseManager.aspx.cs">
       <DependentUpon>PurchaseManager.aspx</DependentUpon>

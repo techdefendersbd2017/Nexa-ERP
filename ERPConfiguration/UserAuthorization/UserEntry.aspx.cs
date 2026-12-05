@@ -8,18 +8,14 @@ using System.Linq;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Nexa_ERP.ERPConfiguration
 {
     public partial class UserEntry : Nexa_ERP.Security.SecurePage
     {
-        SqlConnection con;
         Database_Connection conn = new Database_Connection();
-        SqlCommand cmd;
-        //SqlDataAdapter da;
-        //DataSet ds;
-
-        //String User_ID="0";
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -29,7 +25,7 @@ namespace Nexa_ERP.ERPConfiguration
                 string user = Request.QueryString["user"];
                 if (!string.IsNullOrEmpty(user))
                 {
-                    Label1.Text = "Welcome, " + user;
+                    Label1.Text = "Welcome, " + Server.HtmlEncode(user);
                 }
                 roledataload();
                 gridviewdataload();
@@ -40,26 +36,24 @@ namespace Nexa_ERP.ERPConfiguration
         {
             try
             {
-                con = conn.openConnection();
+                // password_hash গ্রিডে আনা হয় না
+                string query = @"SELECT TOP 1000 user_id, username, email, full_name, user_type, is_active
+                                 FROM User_Information";
+
+                using (SqlConnection c = conn.openConnection())
+                using (SqlCommand cm = new SqlCommand(query, c))
                 {
-                    string query = @"SELECT TOP 1000 user_id, username, email, password_hash, full_name, user_type ,is_active
-                             FROM User_Information";
+                    SqlDataAdapter da = new SqlDataAdapter(cm);
+                    DataTable dt = new DataTable();
+                    da.Fill(dt);
 
-                    using (SqlCommand cmd = new SqlCommand(query, con))
-                    {
-                        SqlDataAdapter da = new SqlDataAdapter(cmd);
-                        DataTable dt = new DataTable();
-                        da.Fill(dt);
-
-                        gvUsers.DataSource = dt;
-                        gvUsers.DataBind();
-                    }
+                    gvUsers.DataSource = dt;
+                    gvUsers.DataBind();
                 }
-                con.Close();
             }
-            catch (Exception ex)
+            catch
             {
-                Response.Write("Error: " + ex.Message);
+                Alert("Could not load user list.");
             }
         }
 
@@ -67,117 +61,190 @@ namespace Nexa_ERP.ERPConfiguration
         {
             try
             {
-                con = conn.openConnection();
+                string query = "SELECT role_id, role_name FROM roles where is_active=1";
+                using (SqlConnection c = conn.openConnection())
+                using (SqlCommand cm = new SqlCommand(query, c))
                 {
-                    string query = "SELECT role_id, role_name FROM roles where is_active=1";
-                    using (SqlCommand cmd = new SqlCommand(query, con))
-                    {
-                        SqlDataAdapter da = new SqlDataAdapter(cmd);
-                        DataSet ds = new DataSet();
-                        da.Fill(ds);
+                    SqlDataAdapter da = new SqlDataAdapter(cm);
+                    DataSet ds = new DataSet();
+                    da.Fill(ds);
 
-                        ddlUserType.DataSource = ds.Tables[0];
-                        ddlUserType.DataTextField = "role_name";
-                        ddlUserType.DataValueField = "role_id";
-                        ddlUserType.DataBind();
+                    ddlUserType.DataSource = ds.Tables[0];
+                    ddlUserType.DataTextField = "role_name";
+                    ddlUserType.DataValueField = "role_id";
+                    ddlUserType.DataBind();
 
-                        ddlUserType.Items.Insert(0, new ListItem("--Select--", "0"));
-                    }
+                    ddlUserType.Items.Insert(0, new ListItem("--Select--", "0"));
                 }
-                con.Close();
             }
-            catch (Exception ex)
+            catch
             {
-                Response.Write("Error: " + ex.Message);
+                Alert("Could not load roles.");
             }
         }
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
             string uid = txtuserid.Text.Trim();
-            if (!EnsureSave(uid == "" || uid == "0")) return;
+            bool isNew = (uid == "" || uid == "0");
+            if (!EnsureSave(isNew)) return;
+
+            string username = txtUsername.Text.Trim();
+            string password = txtPassword.Text;
+
+            if (username == "")
+            {
+                Alert("Username is required.");
+                return;
+            }
+            if (isNew && password == "")
+            {
+                Alert("Password is required for a new user.");
+                return;
+            }
+
+            int userId = 0;
+            if (!isNew && !int.TryParse(uid, out userId))
+            {
+                Alert("Invalid user id.");
+                return;
+            }
 
             try
             {
-                con = conn.openConnection();
+                using (SqlConnection c = conn.openConnection())
                 {
-                    using (SqlCommand cmd = new SqlCommand("sp_User_Information_Save", con))
+                    // এডিট হলে আগের hash গুলো আনা হয়
+                    string oldUserHash = null;
+                    string oldPassHash = null;
+                    if (!isNew)
                     {
-                        cmd.CommandType = CommandType.StoredProcedure;
+                        using (SqlCommand q = new SqlCommand(
+                            "SELECT username, password_hash FROM User_Information WHERE user_id=@id", c))
+                        {
+                            q.Parameters.Add("@id", SqlDbType.Int).Value = userId;
+                            using (SqlDataReader r = q.ExecuteReader())
+                            {
+                                if (r.Read())
+                                {
+                                    oldUserHash = r[0].ToString();
+                                    oldPassHash = r[1].ToString();
+                                }
+                            }
+                        }
+                        if (oldUserHash == null)
+                        {
+                            Alert("User not found.");
+                            return;
+                        }
+                    }
 
-                        // user_id: খালি হলে 0 (নতুন ইউজার হিসেবে ধরা হবে, প্রসিডিউরে সেই অনুযায়ী insert লজিক থাকতে হবে)
-                        int userId = string.IsNullOrWhiteSpace(txtuserid.Text) ? 0 : Convert.ToInt32(txtuserid.Text);
+                    // Username: না বদলালে (গ্রিড থেকে আসা hash-ই থাকলে) আগেরটাই, নইলে নতুন করে hash
+                    string userHash;
+                    if (!isNew && username == oldUserHash)
+                        userHash = oldUserHash;
+                    else
+                        userHash = UserSecurity.Encrypt(username);
 
-                        cmd.Parameters.Add("@user_id", SqlDbType.Int).Value = userId;
-                        cmd.Parameters.Add("@username", SqlDbType.NVarChar).Value = txtUsername.Text;
-                        cmd.Parameters.Add("@email", SqlDbType.NVarChar).Value = txtEmail.Text;
-                        cmd.Parameters.Add("@password_hash", SqlDbType.NVarChar).Value = txtPassword.Text;
-                        cmd.Parameters.Add("@full_name", SqlDbType.NVarChar).Value = txtFullName.Text;
-                        cmd.Parameters.Add("@phone", SqlDbType.NVarChar).Value = txtPhone.Text;
-                        cmd.Parameters.Add("@user_type", SqlDbType.NVarChar).Value = ddlUserType.Text;
-                        cmd.Parameters.Add("@is_active", SqlDbType.Bit).Value = chkIsActive.Checked;
+                    // Password: এডিটে খালি রাখলে আগেরটাই থাকবে
+                    string passHash;
+                    if (!isNew && password == "")
+                        passHash = oldPassHash;
+                    else
+                        passHash = UserSecurity.Encrypt(password);
 
-                        // created_by: লগইন করা ইউজারের আসল আইডি বসানো উচিত (এখন যেটা আছে সেটাও ভুল লজিক্যালি)
-                        cmd.Parameters.Add("@created_by", SqlDbType.Int).Value = userId;
+                    // একই username আগে থেকে আছে কিনা
+                    using (SqlCommand chk = new SqlCommand(
+                        "SELECT COUNT(*) FROM User_Information WHERE username=@u AND user_id<>@id", c))
+                    {
+                        chk.Parameters.Add("@u", SqlDbType.VarChar, 100).Value = userHash;
+                        chk.Parameters.Add("@id", SqlDbType.Int).Value = userId;
+                        if ((int)chk.ExecuteScalar() > 0)
+                        {
+                            Alert("This username already exists.");
+                            return;
+                        }
+                    }
 
-                        cmd.ExecuteNonQuery();
-                        ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Save Successfully!');", true);
+                    int createdBy = 0;
+                    int.TryParse(Convert.ToString(Session["User_ID"]), out createdBy);
+
+                    using (SqlCommand cm = new SqlCommand("sp_User_Information_Save", c))
+                    {
+                        cm.CommandType = CommandType.StoredProcedure;
+
+                        cm.Parameters.Add("@user_id", SqlDbType.Int).Value = userId;
+                        cm.Parameters.Add("@username", SqlDbType.NVarChar).Value = userHash;
+                        cm.Parameters.Add("@email", SqlDbType.NVarChar).Value = txtEmail.Text.Trim();
+                        cm.Parameters.Add("@password_hash", SqlDbType.NVarChar).Value = passHash;
+                        cm.Parameters.Add("@full_name", SqlDbType.NVarChar).Value = txtFullName.Text.Trim();
+                        cm.Parameters.Add("@phone", SqlDbType.NVarChar).Value = txtPhone.Text.Trim();
+                        cm.Parameters.Add("@user_type", SqlDbType.NVarChar).Value = ddlUserType.SelectedValue;
+                        cm.Parameters.Add("@is_active", SqlDbType.Bit).Value = chkIsActive.Checked;
+                        cm.Parameters.Add("@created_by", SqlDbType.Int).Value = createdBy;
+
+                        cm.ExecuteNonQuery();
                     }
                 }
-                con.Close();
+
+                Alert("Save Successfully!");
+                ClearFild();
+                gridviewdataload();
             }
-            catch (Exception ex)
+            catch
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                Alert("Save failed. Please try again.");
             }
-            ClearFild();
-            gridviewdataload();
         }
 
         protected void gvUsers_SelectedIndexChanged(object sender, EventArgs e)
         {
             GridViewRow row = gvUsers.SelectedRow;
-            txtuserid.Text = row.Cells[1].Text;
+            int id;
+            if (!int.TryParse(row.Cells[1].Text, out id)) return;
+
             try
             {
-                string sql = "Select * from User_Information where user_id='" + txtuserid.Text + "'";
-                con = conn.openConnection();
-                cmd = new SqlCommand(sql, con);
-                SqlDataReader reader = cmd.ExecuteReader();
-                if (reader.HasRows)
+                using (SqlConnection c = conn.openConnection())
+                using (SqlCommand cm = new SqlCommand("SELECT * FROM User_Information WHERE user_id=@id", c))
                 {
-                    while (reader.Read())
+                    cm.Parameters.Add("@id", SqlDbType.Int).Value = id;
+                    using (SqlDataReader reader = cm.ExecuteReader())
                     {
-                        txtuserid.Text = reader[0].ToString();
-                        txtUsername.Text = reader[1].ToString();
-                        txtEmail.Text = reader[2].ToString();
-                        txtPassword.Text = reader[3].ToString();
-                        txtFullName.Text = reader[4].ToString();
-                        txtPhone.Text = reader[5].ToString();
-                        ddlUserType.SelectedValue = reader[6].ToString();   // ✅ DropDown
-                        chkIsActive.Checked = reader[7] != DBNull.Value && Convert.ToBoolean(reader[7]); // ✅ CheckBox
+                        if (reader.Read())
+                        {
+                            txtuserid.Text = reader[0].ToString();
+                            txtUsername.Text = reader[1].ToString();   // hash করা মান, না বদলালে একই থাকবে
+                            txtEmail.Text = reader[2].ToString();
+                            txtPassword.Text = "";                      // খালি রাখলে আগের password থাকবে
+                            txtFullName.Text = reader[4].ToString();
+                            txtPhone.Text = reader[5].ToString();
+
+                            string type = reader[6].ToString();
+                            ddlUserType.ClearSelection();
+                            ListItem li = ddlUserType.Items.FindByValue(type);
+                            if (li != null) li.Selected = true;
+
+                            chkIsActive.Checked = reader[7] != DBNull.Value && Convert.ToBoolean(reader[7]);
+                        }
                     }
                 }
-                else
-                {
-                    //User_ID = string.Empty;
-                }
-                con.Close();
             }
-            catch (Exception ex)
+            catch
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                Alert("Could not load the selected user.");
             }
-
         }
 
         protected void btnClear_Click(object sender, EventArgs e)
         {
             ClearFild();
         }
+
         private void ClearFild()
         {
             txtuserid.Text = txtUsername.Text = txtEmail.Text = txtPassword.Text = txtFullName.Text = txtPhone.Text = "";
+            ddlUserType.ClearSelection();
             chkIsActive.Checked = false;
         }
 
@@ -191,7 +258,7 @@ namespace Nexa_ERP.ERPConfiguration
                 Alert("Please select a user from the list first.");
                 return;
             }
-            if (Convert.ToString(Session["UserId"]) == id.ToString())
+            if (Convert.ToString(Session["User_ID"]) == id.ToString())
             {
                 Alert("You cannot delete the user you are currently logged in as.");
                 return;
@@ -213,9 +280,9 @@ namespace Nexa_ERP.ERPConfiguration
                     Alert(rows > 0 ? "Deleted Successfully!" : "User not found.");
                 }
             }
-            catch (Exception ex)
+            catch
             {
-                Alert("Error: " + ex.Message);
+                Alert("Delete failed. Please try again.");
             }
         }
     }
