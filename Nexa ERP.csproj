@@ -452,6 +452,7 @@ function showNotification%28message%29 {
     <Content Include="HRMPayroll\HRMPayrollReports\AttendanceReport\JobCardReport.aspx" />
     <Content Include="HRMPayroll\HRMPayrollReports\AttendanceReport\JobCardReport2.aspx" />
     <Content Include="HRMPayroll\HRMPayrollReports\AttendanceReport\JobCardReportCompliance.aspx" />
+    <Content Include="HRMPayroll\HRMPayrollReports\AttendanceReport\JobCardReportCompliance2.aspx" />
     <Content Include="HRMPayroll\HRMPayrollReports\HRReports\EmployeeIDCard.aspx" />
     <Content Include="HRMPayroll\HRMPayrollReports\HRReports\EmployeeIDCardEnglish.aspx" />
     <Content Include="HRMPayroll\HRMPayrollReports\LeaveReports.aspx" />
@@ -961,6 +962,13 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="HRMPayroll\HRMPayrollReports\AttendanceReport\JobCardReportCompliance.aspx.designer.cs">
       <DependentUpon>JobCardReportCompliance.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="HRMPayroll\HRMPayrollReports\AttendanceReport\JobCardReportCompliance2.aspx.cs">
+      <DependentUpon>JobCardReportCompliance2.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="HRMPayroll\HRMPayrollReports\AttendanceReport\JobCardReportCompliance2.aspx.designer.cs">
+      <DependentUpon>JobCardReportCompliance2.aspx</DependentUpon>
     </Compile>
     <Compile Include="HRMPayroll\HRMPayrollReports\HRReports\EmployeeIDCard.aspx.cs">
       <DependentUpon>EmployeeIDCard.aspx</DependentUpon>

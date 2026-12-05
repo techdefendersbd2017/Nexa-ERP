@@ -29,9 +29,11 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
 
                 Moduleload();
                 Menuload();
+                Formload();
                 LoadReports();
                 LoadDesigns();
                 LoadNextReportID();
+                LoadNextSortingNo();
                 LoadNextDesignID();
                 ToggleDesignSection();
             }
@@ -46,6 +48,20 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
         }
         void LoadNextReportID() { txtReportID.Text = NextId("Report_Information", "Report_ID").ToString(); }
         void LoadNextDesignID() { txtDesignID.Text = NextId("Report_Design", "Design_ID").ToString(); }
+
+        void LoadNextSortingNo()
+        {
+            using (SqlConnection con = conn.openConnection())
+            using (SqlCommand cmd = new SqlCommand(
+                @"SELECT ISNULL(MAX(TRY_CAST(SortingNo AS INT)),0)+1 FROM Report_Information
+                  WHERE Module_ID=@Module_ID AND Menu_ID=@Menu_ID AND Form_ID=@Form_ID", con))
+            {
+                cmd.Parameters.AddWithValue("@Module_ID", ddlmodule.SelectedValue);
+                cmd.Parameters.AddWithValue("@Menu_ID", ddlMenu.SelectedValue);
+                cmd.Parameters.AddWithValue("@Form_ID", Convert.ToInt64(ddlForm.SelectedValue));
+                txtSortingNo.Text = Convert.ToString(cmd.ExecuteScalar());
+            }
+        }
 
         // ================== Loaders ==================
         void Moduleload()
@@ -87,17 +103,40 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
             catch (Exception ex) { ShowAlert(ex.Message); }
         }
 
+        void Formload()
+        {
+            try
+            {
+                using (SqlConnection con = conn.openConnection())
+                using (SqlDataAdapter da = new SqlDataAdapter(
+                    "SELECT Form_ID, Form_Name FROM Form_Information WHERE Module_ID=@Module_ID AND Menu_ID=@Menu_ID ORDER BY SortingNo ASC", con))
+                {
+                    da.SelectCommand.Parameters.AddWithValue("@Module_ID", ddlmodule.SelectedValue);
+                    da.SelectCommand.Parameters.AddWithValue("@Menu_ID", ddlMenu.SelectedValue);
+                    DataTable dt = new DataTable();
+                    da.Fill(dt);
+                    ddlForm.DataSource = dt;
+                    ddlForm.DataTextField = "Form_Name";
+                    ddlForm.DataValueField = "Form_ID";
+                    ddlForm.DataBind();
+                    ddlForm.Items.Insert(0, new ListItem("--Select--", "0"));
+                }
+            }
+            catch (Exception ex) { ShowAlert(ex.Message); }
+        }
+
         void LoadReports()
         {
             using (SqlConnection con = conn.openConnection())
             using (SqlDataAdapter da = new SqlDataAdapter(
                 @"SELECT r.*, (SELECT COUNT(*) FROM Report_Design d WHERE d.Report_ID = r.Report_ID) AS DesignCount
                   FROM Report_Information r
-                  WHERE r.Module_ID=@Module_ID AND r.Menu_ID=@Menu_ID
+                  WHERE r.Module_ID=@Module_ID AND r.Menu_ID=@Menu_ID AND r.Form_ID=@Form_ID
                   ORDER BY r.SortingNo ASC", con))
             {
                 da.SelectCommand.Parameters.AddWithValue("@Module_ID", ddlmodule.SelectedValue);
                 da.SelectCommand.Parameters.AddWithValue("@Menu_ID", ddlMenu.SelectedValue);
+                da.SelectCommand.Parameters.AddWithValue("@Form_ID", Convert.ToInt64(ddlForm.SelectedValue));
                 DataTable dt = new DataTable();
                 da.Fill(dt);
                 gvReport.DataSource = dt;
@@ -131,11 +170,19 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
         protected void ddlmodule_SelectedIndexChanged(object sender, EventArgs e)
         {
             Menuload();
+            Formload();
             ClearReportForm();
             LoadReports();
         }
 
         protected void ddlMenu_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            Formload();
+            ClearReportForm();
+            LoadReports();
+        }
+
+        protected void ddlForm_SelectedIndexChanged(object sender, EventArgs e)
         {
             ClearReportForm();
             LoadReports();
@@ -146,8 +193,8 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
         {
             if (!EnsureSave(!RecordExists("Report_Information", "Report_ID", txtReportID.Text))) return;
 
-            if (ddlmodule.SelectedValue == "0" || ddlMenu.SelectedValue == "0")
-            { ShowAlert("Please select Module and Menu."); return; }
+            if (ddlmodule.SelectedValue == "0" || ddlMenu.SelectedValue == "0" || ddlForm.SelectedValue == "0")
+            { ShowAlert("Please select Module, Menu and Form."); return; }
             if (string.IsNullOrWhiteSpace(txtReportName.Text))
             { ShowAlert("Report Name is required."); return; }
 
@@ -161,6 +208,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
                     cmd.Parameters.Add("@Report_ID", SqlDbType.BigInt).Value = reportId;
                     cmd.Parameters.Add("@Module_ID", SqlDbType.VarChar).Value = ddlmodule.SelectedValue;
                     cmd.Parameters.Add("@Menu_ID", SqlDbType.VarChar).Value = ddlMenu.SelectedValue;
+                    cmd.Parameters.Add("@Form_ID", SqlDbType.BigInt).Value = Convert.ToInt64(ddlForm.SelectedValue);
                     cmd.Parameters.Add("@Report_Name", SqlDbType.VarChar).Value = txtReportName.Text.Trim();
                     cmd.Parameters.Add("@Report_Description", SqlDbType.VarChar).Value = txtDescription.Text.Trim();
                     cmd.Parameters.Add("@SortingNo", SqlDbType.Int).Value =
@@ -173,6 +221,15 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
                 SelectedReportId = reportId;
                 lblSelectedReport.Text = txtReportName.Text.Trim();
                 Nexa_ERP.Security.PermissionHelper.ClearUrlCache();
+
+                // পরবর্তী Entry-র জন্য ফর্ম খালি করে নতুন Report ID ও Sorting No দেখাও
+                txtReportName.Text = "";
+                txtDescription.Text = "";
+                chkIsActive.Checked = true;
+                gvReport.SelectedIndex = -1;
+                ClearDesignForm();
+                LoadNextReportID();
+                LoadNextSortingNo();
                 ShowAlert("Report saved successfully! এখন Design যোগ করুন।");
             }
             catch (Exception ex) { ShowAlert(ex.Message); }
@@ -220,8 +277,19 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
 
         protected void gvReport_RowDeleting(object sender, GridViewDeleteEventArgs e)
         {
+            DeleteReport(Convert.ToInt64(gvReport.DataKeys[e.RowIndex].Value));
+        }
+
+        protected void btnDelete_Click(object sender, EventArgs e)
+        {
+            if (SelectedReportId <= 0 || txtReportID.Text != SelectedReportId.ToString())
+            { ShowAlert("Please select a report from the list first."); return; }
+            DeleteReport(SelectedReportId);
+        }
+
+        void DeleteReport(long id)
+        {
             if (!EnsureDelete()) return;
-            long id = Convert.ToInt64(gvReport.DataKeys[e.RowIndex].Value);
             try
             {
                 using (SqlConnection con = conn.openConnection())
@@ -246,23 +314,43 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
             if (SelectedReportId <= 0) { ShowAlert("Please select a report first."); return; }
             if (!EnsureSave(!RecordExists("Report_Design", "Design_ID", txtDesignID.Text))) return;
 
-            if (string.IsNullOrWhiteSpace(txtDesignName.Text) || string.IsNullOrWhiteSpace(txtDesignUrl.Text))
-            { ShowAlert("Design Name and Design URL are required."); return; }
+            if (string.IsNullOrWhiteSpace(txtDesignName.Text) ||
+                string.IsNullOrWhiteSpace(txtDesignUrl.Text) ||
+                string.IsNullOrWhiteSpace(txtComplianceUrl.Text))
+            { ShowAlert("Design Name, Original URL and Compliance URL are required."); return; }
 
             try
             {
+                long designId = Convert.ToInt64(txtDesignID.Text);
+
                 using (SqlConnection con = conn.openConnection())
-                using (SqlCommand cmd = new SqlCommand("sp_ReportDesign_Upsert", con))
+                using (SqlTransaction tran = con.BeginTransaction())
                 {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.Add("@Design_ID", SqlDbType.BigInt).Value = Convert.ToInt64(txtDesignID.Text);
-                    cmd.Parameters.Add("@Report_ID", SqlDbType.BigInt).Value = SelectedReportId;
-                    cmd.Parameters.Add("@Design_Name", SqlDbType.VarChar).Value = txtDesignName.Text.Trim();
-                    cmd.Parameters.Add("@Design_Url", SqlDbType.VarChar).Value = txtDesignUrl.Text.Trim();
-                    cmd.Parameters.Add("@Is_Default", SqlDbType.Bit).Value = chkIsDefault.Checked;
-                    cmd.Parameters.Add("@is_active", SqlDbType.Bit).Value = chkDesignActive.Checked;
-                    cmd.ExecuteNonQuery();
+                    using (SqlCommand cmd = new SqlCommand("sp_ReportDesign_Upsert", con, tran))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.Add("@Design_ID", SqlDbType.BigInt).Value = designId;
+                        cmd.Parameters.Add("@Report_ID", SqlDbType.BigInt).Value = SelectedReportId;
+                        cmd.Parameters.Add("@Design_Name", SqlDbType.VarChar).Value = txtDesignName.Text.Trim();
+                        cmd.Parameters.Add("@Design_Url", SqlDbType.VarChar).Value = txtDesignUrl.Text.Trim();
+                        cmd.Parameters.Add("@Is_Default", SqlDbType.Bit).Value = chkIsDefault.Checked;
+                        cmd.Parameters.Add("@is_active", SqlDbType.Bit).Value = chkDesignActive.Checked;
+                        cmd.ExecuteNonQuery();
+                    }
+
+                    using (SqlCommand cmd = new SqlCommand(
+                        "UPDATE Report_Design SET Compliance_Url=@Compliance_Url WHERE Design_ID=@Design_ID AND Report_ID=@Report_ID", con, tran))
+                    {
+                        cmd.Parameters.Add("@Compliance_Url", SqlDbType.VarChar, 500).Value = txtComplianceUrl.Text.Trim();
+                        cmd.Parameters.Add("@Design_ID", SqlDbType.BigInt).Value = designId;
+                        cmd.Parameters.Add("@Report_ID", SqlDbType.BigInt).Value = SelectedReportId;
+                        if (cmd.ExecuteNonQuery() == 0)
+                            throw new Exception("Compliance URL could not be saved. Please check the Design ID.");
+                    }
+
+                    tran.Commit();
                 }
+
                 ClearDesignForm();
                 ShowAlert("Design saved successfully!");
             }
@@ -293,6 +381,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
                             txtDesignID.Text = r["Design_ID"].ToString();
                             txtDesignName.Text = r["Design_Name"].ToString();
                             txtDesignUrl.Text = r["Design_Url"].ToString();
+                            txtComplianceUrl.Text = r["Compliance_Url"].ToString();
                             chkIsDefault.Checked = Convert.ToBoolean(r["Is_Default"]);
                             chkDesignActive.Checked = Convert.ToBoolean(r["is_active"]);
                         }
@@ -323,8 +412,19 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
 
         protected void gvDesign_RowDeleting(object sender, GridViewDeleteEventArgs e)
         {
+            DeleteDesign(Convert.ToInt64(gvDesign.DataKeys[e.RowIndex].Value));
+        }
+
+        protected void btnDeleteDesign_Click(object sender, EventArgs e)
+        {
+            if (!RecordExists("Report_Design", "Design_ID", txtDesignID.Text))
+            { ShowAlert("Please select a design from the Design List (Edit) first."); return; }
+            DeleteDesign(Convert.ToInt64(txtDesignID.Text));
+        }
+
+        void DeleteDesign(long id)
+        {
             if (!EnsureDelete()) return;
-            long id = Convert.ToInt64(gvDesign.DataKeys[e.RowIndex].Value);
             try
             {
                 using (SqlConnection con = conn.openConnection())
@@ -355,12 +455,12 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
         {
             txtReportName.Text = "";
             txtDescription.Text = "";
-            txtSortingNo.Text = "";
-            chkIsActive.Checked = false;
+            chkIsActive.Checked = true;
             gvReport.SelectedIndex = -1;
             SelectedReportId = 0;
             lblSelectedReport.Text = "No report selected";
             LoadNextReportID();
+            LoadNextSortingNo();
             ClearDesignForm();
             LoadDesigns();
             ToggleDesignSection();
@@ -370,6 +470,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
         {
             txtDesignName.Text = "";
             txtDesignUrl.Text = "";
+            txtComplianceUrl.Text = "";
             chkIsDefault.Checked = false;
             chkDesignActive.Checked = true;
             gvDesign.SelectedIndex = -1;
@@ -384,18 +485,24 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
 
         /// <summary>
         /// অন্য কোনো পেজ থেকে Report ভিউ করার সময় এটি ব্যবহার করুন:
-        /// Response.Redirect(ReportsEntry.GetDefaultDesignUrl(reportId));
+        /// Original   : ReportsEntry.GetDefaultDesignUrl(reportId);
+        /// Compliance : ReportsEntry.GetDefaultDesignUrl(reportId, true);
         /// </summary>
-        public static string GetDefaultDesignUrl(long reportId)
+        public static string GetDefaultDesignUrl(long reportId, bool isCompliance = false)
         {
+            string sql = isCompliance
+                ? @"SELECT TOP 1 Compliance_Url FROM Report_Design
+                    WHERE Report_ID=@Report_ID AND is_active=1
+                    ORDER BY Is_Default DESC, Design_ID"
+                : "SELECT Design_Url FROM vw_Report_DefaultDesign WHERE Report_ID=@Report_ID";
+
             Database_Connection c = new Database_Connection();
             using (SqlConnection con = c.openConnection())
-            using (SqlCommand cmd = new SqlCommand(
-                "SELECT Design_Url FROM vw_Report_DefaultDesign WHERE Report_ID=@Report_ID", con))
+            using (SqlCommand cmd = new SqlCommand(sql, con))
             {
                 cmd.Parameters.Add("@Report_ID", SqlDbType.BigInt).Value = reportId;
-                object o = cmd.ExecuteScalar();
-                return o == null ? null : o.ToString();
+                string url = Convert.ToString(cmd.ExecuteScalar());
+                return string.IsNullOrWhiteSpace(url) ? null : url;
             }
         }
     }

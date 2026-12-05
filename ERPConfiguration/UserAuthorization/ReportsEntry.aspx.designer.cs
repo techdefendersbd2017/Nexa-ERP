@@ -96,6 +96,15 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
         protected global::System.Web.UI.WebControls.DropDownList ddlMenu;
 
         /// <summary>
+        /// ddlForm control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlForm;
+
+        /// <summary>
         /// txtReportName control.
         /// </summary>
         /// <remarks>
@@ -130,6 +139,15 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnClear;
+
+        /// <summary>
+        /// btnDelete control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnDelete;
 
         /// <summary>
         /// btnSave control.
@@ -186,6 +204,15 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
         protected global::System.Web.UI.WebControls.TextBox txtDesignUrl;
 
         /// <summary>
+        /// txtComplianceUrl control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtComplianceUrl;
+
+        /// <summary>
         /// chkIsDefault control.
         /// </summary>
         /// <remarks>
@@ -211,6 +238,15 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnClearDesign;
+
+        /// <summary>
+        /// btnDeleteDesign control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnDeleteDesign;
 
         /// <summary>
         /// btnSaveDesign control.

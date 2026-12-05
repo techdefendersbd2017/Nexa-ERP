@@ -26,6 +26,7 @@
         .btn:active { transform:scale(.95); }
         .btn-gray  { background:linear-gradient(to right,#6c757d,#5c636a); }
         .btn-green { background:linear-gradient(to right,#198754,#157347); }
+        .btn-red   { background:linear-gradient(to right,#dc3545,#bb2d3b); }
         .btn-blue  { background:linear-gradient(to right,#0d6efd,#0b5ed7); }
 
         /* GridView */
@@ -101,6 +102,12 @@
                                         </div>
 
                                         <div class="md:col-span-2">
+                                            <label class="lbl">Form Name</label>
+                                            <asp:DropDownList ID="ddlForm" AutoPostBack="true" runat="server"
+                                                OnSelectedIndexChanged="ddlForm_SelectedIndexChanged" CssClass="fld" />
+                                        </div>
+
+                                        <div class="md:col-span-2">
                                             <label class="lbl">Report Name</label>
                                             <asp:TextBox ID="txtReportName" runat="server" CssClass="fld" placeholder="e.g. Daily Sales Report" />
                                         </div>
@@ -111,13 +118,15 @@
                                         </div>
 
                                         <div class="md:col-span-2 flex items-center gap-2 pt-1">
-                                            <asp:CheckBox ID="chkIsActive" runat="server" CssClass="accent-[#198754] cursor-pointer" />
+                                            <asp:CheckBox ID="chkIsActive" runat="server" Checked="true" CssClass="accent-[#198754] cursor-pointer" />
                                             <asp:Label runat="server" AssociatedControlID="chkIsActive" Text="Is Active?" CssClass="font-semibold text-[0.85rem] text-[#374151] cursor-pointer select-none" />
                                         </div>
                                     </div>
 
                                     <div class="border-t border-[#e6e9ef] mt-5 pt-4 flex justify-end gap-3">
                                         <asp:Button ID="btnClear" runat="server" Text="Clear" OnClick="btnClear_Click" CssClass="btn btn-gray" />
+                                        <asp:Button ID="btnDelete" runat="server" Text="Delete" OnClick="btnDelete_Click" CssClass="btn btn-red"
+                                            OnClientClick="return confirm('Delete this report and ALL its designs?');" />
                                         <asp:Button ID="btnSave" runat="server" Text="Save Report" OnClick="btnSave_Click" CssClass="btn btn-green" />
                                     </div>
                                 </div>
@@ -151,8 +160,13 @@
                                         </div>
 
                                         <div class="md:col-span-2">
-                                            <label class="lbl">Design File / URL</label>
-                                            <asp:TextBox ID="txtDesignUrl" runat="server" CssClass="fld" placeholder="~/Reports/Sales/DailySales_V1.aspx" />
+                                            <label class="lbl">Original Report File / URL</label>
+                                            <asp:TextBox ID="txtDesignUrl" runat="server" CssClass="fld" MaxLength="500" placeholder="~/Reports/Sales/DailySales_Original.aspx" />
+                                        </div>
+
+                                        <div class="md:col-span-2">
+                                            <label class="lbl">Compliance Report File / URL</label>
+                                            <asp:TextBox ID="txtComplianceUrl" runat="server" CssClass="fld" MaxLength="500" placeholder="~/Reports/Sales/DailySales_Compliance.aspx" />
                                         </div>
 
                                         <div class="md:col-span-2 flex flex-wrap items-center gap-6 pt-1">
@@ -169,6 +183,8 @@
 
                                     <div class="border-t border-[#e6e9ef] mt-5 pt-4 flex justify-end gap-3">
                                         <asp:Button ID="btnClearDesign" runat="server" Text="Clear" OnClick="btnClearDesign_Click" CssClass="btn btn-gray" />
+                                        <asp:Button ID="btnDeleteDesign" runat="server" Text="Delete" OnClick="btnDeleteDesign_Click" CssClass="btn btn-red"
+                                            OnClientClick="return confirm('Delete this design?');" />
                                         <asp:Button ID="btnSaveDesign" runat="server" Text="Save Design" OnClick="btnSaveDesign_Click" CssClass="btn btn-blue" />
                                     </div>
                                 </div>
@@ -190,23 +206,21 @@
                                         OnSelectedIndexChanged="gvReport_SelectedIndexChanged"
                                         OnRowDeleting="gvReport_RowDeleting">
                                         <Columns>
-                                            <asp:CommandField ShowSelectButton="True" SelectText="Select">
-                                                <ItemStyle Width="60px" CssClass="text-blue-600 font-medium hover:underline cursor-pointer" />
-                                            </asp:CommandField>
-                                            <asp:BoundField DataField="Report_ID" HeaderText="ID" />
-                                            <asp:BoundField DataField="Report_Name" HeaderText="Report Name" />
-                                            <asp:BoundField DataField="SortingNo" HeaderText="Sort" />
-                                            <asp:BoundField DataField="DesignCount" HeaderText="Designs" />
-                                            <asp:CheckBoxField DataField="is_active" HeaderText="Status" />
                                             <asp:TemplateField HeaderText="Action">
-                                                <ItemStyle Width="60px" HorizontalAlign="Center" />
+                                                <ItemStyle Width="90px" Wrap="false" />
                                                 <ItemTemplate>
+                                                    <asp:LinkButton ID="lnkSelect" runat="server" CommandName="Select" Text="Select"
+                                                        CssClass="text-blue-600 font-medium hover:underline mr-3" />
                                                     <asp:LinkButton ID="lnkDelete" runat="server" CommandName="Delete" CssClass="text-red-600 hover:text-red-800" ToolTip="Delete"
                                                         OnClientClick="return confirm('Delete this report and ALL its designs?');">
                                                         <i class="fa-solid fa-trash"></i>
                                                     </asp:LinkButton>
                                                 </ItemTemplate>
                                             </asp:TemplateField>
+                                            <asp:BoundField DataField="Report_ID" HeaderText="ID" />
+                                            <asp:BoundField DataField="Report_Name" HeaderText="Report Name" />
+                                            <asp:BoundField DataField="DesignCount" HeaderText="Designs" />
+                                            <asp:CheckBoxField DataField="is_active" HeaderText="Status" />
                                         </Columns>
                                         <EmptyDataTemplate>
                                             <div class="p-6 text-center text-gray-400 text-sm">কোনো Report পাওয়া যায়নি</div>
@@ -228,21 +242,11 @@
                                         OnRowCommand="gvDesign_RowCommand"
                                         OnRowDeleting="gvDesign_RowDeleting">
                                         <Columns>
-                                            <asp:CommandField ShowSelectButton="True" SelectText="Edit">
-                                                <ItemStyle Width="50px" CssClass="text-blue-600 font-medium hover:underline cursor-pointer" />
-                                            </asp:CommandField>
-                                            <asp:BoundField DataField="Design_Name" HeaderText="Design" />
-                                            <asp:TemplateField HeaderText="Default">
-                                                <ItemTemplate>
-                                                    <%# Convert.ToBoolean(Eval("Is_Default"))
-                                                        ? "<span class='badge-default'><i class='fa-solid fa-star'></i> Default</span>"
-                                                        : "<span class='badge-no'>—</span>" %>
-                                                </ItemTemplate>
-                                            </asp:TemplateField>
-                                            <asp:CheckBoxField DataField="is_active" HeaderText="Active" />
                                             <asp:TemplateField HeaderText="Action">
-                                                <ItemStyle Width="80px" HorizontalAlign="Center" />
+                                                <ItemStyle Width="110px" Wrap="false" />
                                                 <ItemTemplate>
+                                                    <asp:LinkButton ID="lnkEdit" runat="server" CommandName="Select" Text="Edit"
+                                                        CssClass="text-blue-600 font-medium hover:underline mr-2" />
                                                     <asp:LinkButton ID="lnkDefault" runat="server" CommandName="SetDefault" CommandArgument='<%# Eval("Design_ID") %>'
                                                         CssClass="text-amber-500 hover:text-amber-600 mr-2" ToolTip="Make Default"
                                                         Visible='<%# !Convert.ToBoolean(Eval("Is_Default")) %>'>
@@ -254,6 +258,25 @@
                                                     </asp:LinkButton>
                                                 </ItemTemplate>
                                             </asp:TemplateField>
+                                            <asp:BoundField DataField="Design_Name" HeaderText="Design" />
+                                            <asp:TemplateField HeaderText="Links">
+                                                <ItemTemplate>
+                                                    <asp:HyperLink runat="server" Text="Original" Target="_blank" CssClass="text-blue-600 hover:underline mr-2"
+                                                        NavigateUrl='<%# Eval("Design_Url").ToString() %>'
+                                                        Visible='<%# Eval("Design_Url").ToString() != "" %>' />
+                                                    <asp:HyperLink runat="server" Text="Compliance" Target="_blank" CssClass="text-purple-600 hover:underline"
+                                                        NavigateUrl='<%# Eval("Compliance_Url").ToString() %>'
+                                                        Visible='<%# Eval("Compliance_Url").ToString() != "" %>' />
+                                                </ItemTemplate>
+                                            </asp:TemplateField>
+                                            <asp:TemplateField HeaderText="Default">
+                                                <ItemTemplate>
+                                                    <%# Convert.ToBoolean(Eval("Is_Default"))
+                                                        ? "<span class='badge-default'><i class='fa-solid fa-star'></i> Default</span>"
+                                                        : "<span class='badge-no'>—</span>" %>
+                                                </ItemTemplate>
+                                            </asp:TemplateField>
+                                            <asp:CheckBoxField DataField="is_active" HeaderText="Active" />
                                         </Columns>
                                         <EmptyDataTemplate>
                                             <div class="p-6 text-center text-gray-400 text-sm">এই Report-এর কোনো Design নেই</div>
