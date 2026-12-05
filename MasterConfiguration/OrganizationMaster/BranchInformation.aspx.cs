@@ -7,7 +7,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.ERPConfiguration.CompanyInformation
 {
-    public partial class BranchInformation : System.Web.UI.Page
+    public partial class BranchInformation : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         Database_Connection conn = new Database_Connection();
@@ -68,6 +68,8 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            if (!EnsureSave(!RecordExists("Branch_Information", "Branch_ID", txtBranchID.Text))) return;
+
             try
             {
                 byte[] logoBytes = null;
@@ -201,6 +203,41 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
             ddlGroup.SelectedIndex = 0;
             imgLogoPreview.ImageUrl = "~/Images/no-image.png";
             LoadNextBranchID();
+        }
+
+        protected void btnDelete_Click(object sender, EventArgs e)
+        {
+            if (!EnsureDelete()) return;
+
+            string __id = (Convert.ToString(txtBranchID.Text) ?? "").Trim();
+            if (__id == "" || __id == "0")
+            {
+                Alert("Please select a branch from the list first.");
+                return;
+            }
+
+            SqlConnection __c = null;
+            try
+            {
+                __c = conn.openConnection();
+                string __msg;
+                bool __ok = DeleteRecord(__c, "Branch_Information", "Branch_ID", __id, out __msg);
+                if (__c.State != ConnectionState.Closed) __c.Close();
+                if (__ok)
+                {
+                    LoadBranchInformation();
+                    ClearForm();
+                }
+                Alert(__msg);
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
+            }
+            finally
+            {
+                if (__c != null && __c.State != ConnectionState.Closed) __c.Close();
+            }
         }
     }
 }

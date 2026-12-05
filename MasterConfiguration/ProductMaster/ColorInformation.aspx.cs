@@ -7,7 +7,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
 {
-    public partial class ColorInformation : System.Web.UI.Page
+    public partial class ColorInformation : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         Database_Connection conn = new Database_Connection();
@@ -64,6 +64,10 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
         // Save & Update Button Click
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(hfColorID.Value) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             if (string.IsNullOrEmpty(txtColorName.Text.Trim()))
             {
                 lblMessage.Text = "Please enter color name!";
@@ -134,6 +138,7 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
                 }
                 else if (e.CommandName == "DeleteRow")
                 {
+                    if (!EnsureDelete()) return;
                     con = conn.openConnection();
                     SqlCommand cmd = new SqlCommand("DELETE FROM ColorInformation WHERE ColorID = @ColorID", con);
                     cmd.Parameters.AddWithValue("@ColorID", colorId);
@@ -202,3 +207,4 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
         }
     }
 }
+

@@ -10,7 +10,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.TrimsAccessories.MsterSetup
 {
-    public partial class SizeCreate : System.Web.UI.Page
+    public partial class SizeCreate : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
@@ -62,7 +62,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
                 string query = @"SELECT s.SizeID, g.GroupName, s.SizeName, 
                                  'Active' AS Status 
                                  FROM Sizes s 
-                                 INNER JOIN SizeGroups g ON s.GroupID = g.GroupID  where s.GroupID ='"+ddlSizeGroup.SelectedValue+ "' ORDER BY g.GroupName,s.SizeID ASC";
+                                 INNER JOIN SizeGroups g ON s.GroupID = g.GroupID  where s.GroupID ='" + ddlSizeGroup.SelectedValue + "' ORDER BY g.GroupName,s.SizeID ASC";
                 SqlDataAdapter da = new SqlDataAdapter(query, con);
                 DataTable dt = new DataTable();
                 da.Fill(dt);
@@ -123,6 +123,10 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         // সাইজ গ্রুপ সেভ অথবা আপডেট করার জন্য
         protected void btnSaveGroup_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(ViewState["GroupID"]) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             if (string.IsNullOrEmpty(txtGroupName.Text.Trim()))
             {
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Please enter group name!');", true);
@@ -167,6 +171,10 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         // সাইজ সেভ করার জন্য
         protected void btnSaveSize_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(txtSizeId.Text) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             if (ddlSizeGroup.SelectedValue == "0")
             {
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Please select a size group!');", true);
@@ -284,6 +292,78 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         protected void ddlSizeGroup_SelectedIndexChanged(object sender, EventArgs e)
         {
             LoadSizeInformation();
+        }
+
+        protected void btnDeleteSize_Click(object sender, EventArgs e)
+        {
+            if (!EnsureDelete()) return;
+
+            string __id = (Convert.ToString(txtSizeId.Text) ?? "").Trim();
+            if (__id == "" || __id == "0")
+            {
+                Alert("Please select a size from the list first.");
+                return;
+            }
+
+            SqlConnection __c = null;
+            try
+            {
+                __c = conn.openConnection();
+                string __msg;
+                bool __ok = DeleteRecord(__c, "Sizes", "SizeID", __id, out __msg);
+                if (__c.State != ConnectionState.Closed) __c.Close();
+                if (__ok)
+                {
+                    clearform();
+                    LoadSizeInformation();
+                }
+                Alert(__msg);
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
+            }
+            finally
+            {
+                if (__c != null && __c.State != ConnectionState.Closed) __c.Close();
+            }
+        }
+
+        protected void btnDeleteGroup_Click(object sender, EventArgs e)
+        {
+            if (!EnsureDelete()) return;
+
+            string __id = (Convert.ToString(ViewState["GroupID"]) ?? "").Trim();
+            if (__id == "" || __id == "0")
+            {
+                Alert("Please select a size group from the list first.");
+                return;
+            }
+
+            SqlConnection __c = null;
+            try
+            {
+                __c = conn.openConnection();
+                string __msg;
+                bool __ok = DeleteRecord(__c, "SizeGroups", "GroupID", __id, out __msg);
+                if (__c.State != ConnectionState.Closed) __c.Close();
+                if (__ok)
+                {
+                    ViewState["GroupID"] = null;
+                    clearform();
+                    LoadSizeGroupDropdown();
+                    LoadSizeGroupList();
+                }
+                Alert(__msg);
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
+            }
+            finally
+            {
+                if (__c != null && __c.State != ConnectionState.Closed) __c.Close();
+            }
         }
     }
 }

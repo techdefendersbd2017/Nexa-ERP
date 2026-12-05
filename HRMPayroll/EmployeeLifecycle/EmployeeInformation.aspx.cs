@@ -31,6 +31,8 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
                 LoadPermanentDistrict();LoadPermanentPoliceStation();LoadPresentDistrict();LoadPresentPoliceStation();
                 //======Nominee Information=======
                 LoadNomineeRelation(); LoadNomineetDistrict(); LoadNomineePoliceStation();
+                //======Salary Information==============
+                LoadBankName();
             }
 
         }
@@ -319,6 +321,35 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
                     ddlPayType.DataTextField = "Pay_Type_Name";
                     ddlPayType.DataValueField = "Pay_Type_ID";
                     ddlPayType.DataBind();
+                }
+            }
+            catch (Exception ex)
+            {
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+            }
+            finally
+            {
+                if (con != null && con.State == ConnectionState.Open)
+                {
+                    con.Close();
+                }
+            }
+        }
+        private void LoadBankName()
+        {
+            try
+            {
+                using (SqlConnection con = conn.openConnection())
+                {
+                    string query = "SELECT * FROM Bank_Information order By Bank_Name asc";
+                    SqlDataAdapter da = new SqlDataAdapter(query, con);
+                    DataTable dt = new DataTable();
+                    da.Fill(dt);
+
+                    ddlBank.DataSource = dt;
+                    ddlBank.DataTextField = "Bank_Name";
+                    ddlBank.DataValueField = "Bank_Code";
+                    ddlBank.DataBind();
                 }
             }
             catch (Exception ex)
@@ -711,7 +742,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
         }
         protected void btnSave_Click(object sender, EventArgs e)
         {
-            const int MAX_PHOTO_SIZE_BYTES = 300 * 1024; 
+            const int MAX_PHOTO_SIZE_BYTES = 300 * 1024;
             if (FileUpload1.HasFile && FileUpload1.PostedFile.ContentLength > MAX_PHOTO_SIZE_BYTES)
             {
                 ClientScript.RegisterStartupScript(this.GetType(), "PhotoTooLarge", "alert('The photo size must not exceed 300 KB. Please upload a smaller image.');", true);
@@ -720,18 +751,19 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
 
             using (SqlConnection con = conn.openConnection())
             {
-                using (SqlCommand cmd = new SqlCommand("sp_SaveEmployeeFullInformation", con))
+                using (SqlCommand cmd = new SqlCommand("Pro_Employee_Entry_Web", con))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
 
-                    // Parameters Mapping
-                    cmd.Parameters.AddWithValue("@EmployeeIDNo", txtEmpID.Text.Trim());
+                    // ---------- Office Information ----------
+                    cmd.Parameters.AddWithValue("@Employee_ID", txtEmpID.Text.Trim());
                     cmd.Parameters.AddWithValue("@Name", txtName.Text.Trim());
-                    cmd.Parameters.AddWithValue("@BanglaName", string.IsNullOrEmpty(txtBanglaName.Text) ? (object)DBNull.Value : txtBanglaName.Text.Trim());
-                    cmd.Parameters.AddWithValue("@JoiningDate", string.IsNullOrEmpty(txtJoiningDate.Text) ? (object)DBNull.Value : Convert.ToDateTime(txtJoiningDate.Text));
-                    cmd.Parameters.AddWithValue("@ProbationPeriod", string.IsNullOrEmpty(txtProbationPeriod.Text) ? (object)DBNull.Value : Convert.ToDateTime(txtProbationPeriod.Text));
+                    cmd.Parameters.AddWithValue("@Bangal_Name", string.IsNullOrEmpty(txtBanglaName.Text) ? (object)DBNull.Value : txtBanglaName.Text.Trim());
+                    cmd.Parameters.AddWithValue("@Joining_Date", string.IsNullOrEmpty(txtJoiningDate.Text) ? (object)DBNull.Value : Convert.ToDateTime(txtJoiningDate.Text));
+                    cmd.Parameters.AddWithValue("@Probationary_Date", txtProbationPeriod.Text);
                     cmd.Parameters.AddWithValue("@EmployeeStatus", ddlEmployeeStatus.SelectedValue);
-                    cmd.Parameters.AddWithValue("@SeparationDate", string.IsNullOrEmpty(txtSeparationDate.Text) ? (object)DBNull.Value : Convert.ToDateTime(txtSeparationDate.Text));
+                    cmd.Parameters.AddWithValue("@SeparationDate", txtSeparationDate.Text);
+
                     if (FileUpload1.HasFile)
                     {
                         using (MemoryStream ms = new MemoryStream())
@@ -745,6 +777,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
                     {
                         cmd.Parameters.Add("@Photo", SqlDbType.VarBinary, -1).Value = DBNull.Value;
                     }
+
                     cmd.Parameters.AddWithValue("@BranchID", ddlBranch.SelectedValue);
                     cmd.Parameters.AddWithValue("@DepartmentID", ddlDepartment.SelectedValue);
                     cmd.Parameters.AddWithValue("@SectionID", ddlSection.SelectedValue);
@@ -755,17 +788,22 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
                     cmd.Parameters.AddWithValue("@FloorID", ddlFloor.SelectedValue);
                     cmd.Parameters.AddWithValue("@WeeklyHolidayID", ddlWeekoff.SelectedValue);
 
+                    // ---------- Salary Information ----------
                     cmd.Parameters.AddWithValue("@GrossSalary", txtGrossSalary.Text);
-                    cmd.Parameters.AddWithValue("@BankHolderID", ddlBankHolder.SelectedValue);
-                    cmd.Parameters.AddWithValue("@BankID", ddlBank.SelectedValue);
-                    cmd.Parameters.AddWithValue("@AccountNumber", txtAccountNumber.Text);
-                    cmd.Parameters.AddWithValue("@RoutingNo", txtRoutingNo.Text);
+                    // JoiningGross / NonComplianceGross এর টেক্সটবক্স পেজে থাকলে নিচের দুই লাইনের // তুলুন
+                    cmd.Parameters.AddWithValue("@JoiningGross", txtJoiningGross.Text);
+                    cmd.Parameters.AddWithValue("@NonComplianceGross", txtNonComplianceGross.Text);
                     cmd.Parameters.AddWithValue("@PayTypeID", ddlPayType.SelectedValue);
                     cmd.Parameters.AddWithValue("@TaxableGrossSalary", txtTaxableGrossSalary.Text);
                     cmd.Parameters.AddWithValue("@NonTaxableGrossSalary", txtNonTaxableGrossSalary.Text);
                     cmd.Parameters.AddWithValue("@TaxHolderID", ddlTaxHolder.SelectedValue);
                     cmd.Parameters.AddWithValue("@TaxAmount", txtTaxAmount.Text);
+                    cmd.Parameters.AddWithValue("@BankHolderID", ddlBankHolder.SelectedValue);
+                    cmd.Parameters.AddWithValue("@BankID", ddlBank.SelectedValue);
+                    cmd.Parameters.AddWithValue("@AccountNumber", txtAccountNumber.Text);
+                    cmd.Parameters.AddWithValue("@RoutingNo", txtRoutingNo.Text);
 
+                    // ---------- Personal Information ----------
                     cmd.Parameters.AddWithValue("@FatherEnglish", txtFatherEnglish.Text);
                     cmd.Parameters.AddWithValue("@FatherBangla", txtFatherBangla.Text);
                     cmd.Parameters.AddWithValue("@MotherEnglish", txtMotherEnglish.Text);
@@ -789,12 +827,15 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
                     cmd.Parameters.AddWithValue("@Education", ddlEducation.SelectedValue);
                     cmd.Parameters.AddWithValue("@Email", txtEmail.Text);
 
-                    cmd.Parameters.AddWithValue("@PermanentDistrictID",ddlPermanentDistrict.SelectedValue );
+                    // ---------- Permanent Address ----------
+                    cmd.Parameters.AddWithValue("@PermanentDistrictID", ddlPermanentDistrict.SelectedValue);
                     cmd.Parameters.AddWithValue("@PermanentPoliceStationID", ddlPermanentPoliceStation.SelectedValue);
                     cmd.Parameters.AddWithValue("@PermanentPostOfficeEnglish", txtPermanentPostOfficeEnglish.Text);
                     cmd.Parameters.AddWithValue("@PermanentPostOfficeBangla", txtPermanentPostOfficeBangla.Text);
                     cmd.Parameters.AddWithValue("@PermanentVillageEnglish", txtPermanentVillageEnglish.Text);
                     cmd.Parameters.AddWithValue("@PermanentVillageBangla", txtPermanentVillageBangla.Text);
+
+                    // ---------- Present Address ----------
                     cmd.Parameters.AddWithValue("@presentpermanentaddresssame", chkSame.Checked);
                     cmd.Parameters.AddWithValue("@PresentDistrictID", ddlPresentDistrict.SelectedValue);
                     cmd.Parameters.AddWithValue("@PresentPoliceStationID", ddlPresentPoliceStation.SelectedValue);
@@ -803,10 +844,12 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
                     cmd.Parameters.AddWithValue("@PresentVillageEnglish", txtPresentVillageEnglish.Text);
                     cmd.Parameters.AddWithValue("@PresentVillageBangla", txtPresentVillageBangla.Text);
 
+                    // ---------- House Holder ----------
                     cmd.Parameters.AddWithValue("@HouseHolderNameEnglish", txtHouseHolderNameEnglish.Text);
                     cmd.Parameters.AddWithValue("@HouseHolderNameBangla", txtHouseHolderNameBangla.Text);
                     cmd.Parameters.AddWithValue("@HouseHolderPhoneNo", txtHouseHolderPhoneNo.Text);
 
+                    // ---------- Nominee Information ----------
                     cmd.Parameters.AddWithValue("@RelationWithNominee", string.IsNullOrEmpty(ddlNomineeRelation.SelectedValue) ? (object)DBNull.Value : ddlNomineeRelation.SelectedValue);
                     cmd.Parameters.AddWithValue("@NomineesName", txtNomineesName.Text.Trim());
                     cmd.Parameters.AddWithValue("@NomineeNameBangla", txtNomineeNameBangla.Text.Trim());
@@ -822,22 +865,12 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
                     cmd.Parameters.AddWithValue("@NomineesVillageEnglish", txtNomineeVillageEnglish.Text.Trim());
                     cmd.Parameters.AddWithValue("@NomineesVillageBangla", txtNomineeVillageBangla.Text.Trim());
 
-                    // --- Tab 6: Experience Parameters ---
+                    // ---------- Experience ----------
                     cmd.Parameters.AddWithValue("@FactoryName", txtFactoryName.Text.Trim());
+                    cmd.Parameters.AddWithValue("@FactoryNameBangla", txtFactoryNameBangla.Text.Trim());
                     cmd.Parameters.AddWithValue("@FactoryAddress", txtFactoryAddress.Text.Trim());
-                    cmd.Parameters.AddWithValue("@TotalExperienceYear", string.IsNullOrEmpty(txtTotalExpYear.Text) ? (object)DBNull.Value : Convert.ToInt32(txtTotalExpYear.Text));
-                    cmd.Parameters.AddWithValue("@TotalExperienceMonth", string.IsNullOrEmpty(txtTotalExpMonth.Text) ? (object)DBNull.Value : Convert.ToInt32(txtTotalExpMonth.Text));
-                    cmd.Parameters.AddWithValue("@UseExperienceDateRange", chkUseExpDate.Checked);
-                    cmd.Parameters.AddWithValue("@ExperienceFromDate", string.IsNullOrEmpty(txtExpFromDate.Text) ? (object)DBNull.Value : Convert.ToDateTime(txtExpFromDate.Text));
-                    cmd.Parameters.AddWithValue("@ExperienceTillDate", string.IsNullOrEmpty(txtExpTillDate.Text) ? (object)DBNull.Value : Convert.ToDateTime(txtExpTillDate.Text));
-
-                    // --- Tab 7: Reference Parameters ---
-                    cmd.Parameters.AddWithValue("@RefEmployeeIDNo", txtRefEmpID.Text.Trim());
-                    cmd.Parameters.AddWithValue("@RefName", txtRefName.Text.Trim());
-                    cmd.Parameters.AddWithValue("@RefDesignation", txtRefDesignation.Text.Trim());
-                    cmd.Parameters.AddWithValue("@RefCompany", txtRefCompany.Text.Trim());
-                    cmd.Parameters.AddWithValue("@RefEmail", txtRefEmail.Text.Trim());
-                    cmd.Parameters.AddWithValue("@RefPhone", txtRefPhone.Text.Trim());
+                    cmd.Parameters.AddWithValue("@FactoryAddressBangla", txtFactoryAddressBangla.Text.Trim());
+                    cmd.Parameters.AddWithValue("@TotalExperienceYear", txtTotalExpYear.Text.Trim());
 
                     try
                     {
@@ -851,7 +884,6 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
                     }
                     catch (Exception ex)
                     {
-                        // Error handling logic here
                         ClientScript.RegisterStartupScript(this.GetType(), "SaveError",
                             "alert('Unable to save the information. Please try again or contact the system administrator.');", true);
                     }
@@ -886,16 +918,19 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
                         {
                             if (reader.Read())
                             {
+                                // ---------- Office Information ----------
                                 txtName.Text = reader["Name"] == DBNull.Value ? "" : reader["Name"].ToString();
-                                txtBanglaName.Text = reader["BanglaName"] == DBNull.Value ? "" : reader["BanglaName"].ToString();
-                                txtJoiningDate.Text = reader["JoiningDate"] == DBNull.Value ? "" : Convert.ToDateTime(reader["JoiningDate"]).ToString("yyyy-MM-dd");
-                                txtProbationPeriod.Text = reader["ProbationPeriod"] == DBNull.Value ? "" : Convert.ToDateTime(reader["ProbationPeriod"]).ToString("yyyy-MM-dd");
-                                txtSeparationDate.Text = reader["SeparationDate"] == DBNull.Value ? "" : Convert.ToDateTime(reader["SeparationDate"]).ToString("yyyy-MM-dd");
-                                string status = reader["EmployeeStatus"] == DBNull.Value ? "" : reader["EmployeeStatus"].ToString();
+                                txtBanglaName.Text = reader["Bangla_name"] == DBNull.Value ? "" : reader["Bangla_name"].ToString();
+                                txtJoiningDate.Text = reader["Joining_Date"] == DBNull.Value ? "" : Convert.ToDateTime(reader["Joining_Date"]).ToString("yyyy-MM-dd");
+                                txtProbationPeriod.Text = reader["Probationary_Date"] == DBNull.Value ? "" : Convert.ToDateTime(reader["Probationary_Date"]).ToString("yyyy-MM-dd");
+                                txtSeparationDate.Text = reader["Resign_Date"] == DBNull.Value ? "" : Convert.ToDateTime(reader["Resign_Date"]).ToString("yyyy-MM-dd");
+
+                                string status = reader["Resign_Status"] == DBNull.Value ? "" : reader["Resign_Status"].ToString();
                                 if (ddlEmployeeStatus.Items.FindByValue(status) != null)
                                 {
                                     ddlEmployeeStatus.SelectedValue = status;
                                 }
+
                                 if (reader["Photo"] != DBNull.Value)
                                 {
                                     byte[] photoBytes = (byte[])reader["Photo"];
@@ -910,133 +945,151 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
                                     imgPhotoPreview.Style["display"] = "none";
                                     photoPlaceholderText.Style["display"] = "block";
                                 }
-                                string BranchID = reader["BranchID"] == DBNull.Value ? "" : reader["BranchID"].ToString();
+
+                                string BranchID = reader["Branch_Code"] == DBNull.Value ? "" : reader["Branch_Code"].ToString();
                                 if (ddlBranch.Items.FindByValue(BranchID) != null)
                                 {
                                     ddlBranch.SelectedValue = BranchID;
                                 }
-                                string DepartmentID = reader["DepartmentID"] == DBNull.Value ? "" : reader["DepartmentID"].ToString();
+                                string DepartmentID = reader["Department_Code"] == DBNull.Value ? "" : reader["Department_Code"].ToString();
                                 if (ddlDepartment.Items.FindByValue(DepartmentID) != null)
                                 {
                                     ddlDepartment.SelectedValue = DepartmentID;
                                 }
-                                string SectionID = reader["SectionID"] == DBNull.Value ? "" : reader["SectionID"].ToString();
+                                string SectionID = reader["Section_Code"] == DBNull.Value ? "" : reader["Section_Code"].ToString();
                                 if (ddlSection.Items.FindByValue(SectionID) != null)
                                 {
                                     ddlSection.SelectedValue = SectionID;
                                 }
-                                string LineID = reader["LineID"] == DBNull.Value ? "" : reader["LineID"].ToString();
+                                string LineID = reader["Line_Code"] == DBNull.Value ? "" : reader["Line_Code"].ToString();
                                 if (ddlLine.Items.FindByValue(LineID) != null)
                                 {
                                     ddlLine.SelectedValue = LineID;
                                 }
-                                string DesignationID = reader["DesignationID"] == DBNull.Value ? "" : reader["DesignationID"].ToString();
+                                string DesignationID = reader["Designation_Code"] == DBNull.Value ? "" : reader["Designation_Code"].ToString();
                                 if (ddlDesignation.Items.FindByValue(DesignationID) != null)
                                 {
                                     ddlDesignation.SelectedValue = DesignationID;
                                 }
-                                string CategoryID = reader["CategoryID"] == DBNull.Value ? "" : reader["CategoryID"].ToString();
+                                string CategoryID = reader["Catagory_Code"] == DBNull.Value ? "" : reader["Catagory_Code"].ToString();
                                 if (ddlCategory.Items.FindByValue(CategoryID) != null)
                                 {
                                     ddlCategory.SelectedValue = CategoryID;
                                 }
-                                string ShiftID = reader["ShiftID"] == DBNull.Value ? "" : reader["ShiftID"].ToString();
+                                string ShiftID = reader["Shift_Code"] == DBNull.Value ? "" : reader["Shift_Code"].ToString();
                                 if (ddlShift.Items.FindByValue(ShiftID) != null)
                                 {
                                     ddlShift.SelectedValue = ShiftID;
                                 }
-                                string FloorID = reader["FloorID"] == DBNull.Value ? "" : reader["FloorID"].ToString();
+                                string FloorID = reader["Floor_Code"] == DBNull.Value ? "" : reader["Floor_Code"].ToString();
                                 if (ddlFloor.Items.FindByValue(FloorID) != null)
                                 {
                                     ddlFloor.SelectedValue = FloorID;
                                 }
-                                string WeeklyHolidayID = reader["WeeklyHolidayID"] == DBNull.Value ? "" : reader["WeeklyHolidayID"].ToString();
+                                string WeeklyHolidayID = reader["week_off_Code"] == DBNull.Value ? "" : reader["week_off_Code"].ToString();
                                 if (ddlWeekoff.Items.FindByValue(WeeklyHolidayID) != null)
                                 {
                                     ddlWeekoff.SelectedValue = WeeklyHolidayID;
                                 }
-                                txtGrossSalary.Text = reader["GrossSalary"] == DBNull.Value ? "" : reader["GrossSalary"].ToString();
-                                txtAccountNumber.Text = reader["AccountNumber"] == DBNull.Value ? "" : reader["AccountNumber"].ToString();
-                                txtRoutingNo.Text = reader["RoutingNo"] == DBNull.Value ? "" : reader["RoutingNo"].ToString();
-                                txtTaxableGrossSalary.Text = reader["TaxableGrossSalary"] == DBNull.Value ? "" : reader["TaxableGrossSalary"].ToString();
-                                txtNonTaxableGrossSalary.Text = reader["NonTaxableGrossSalary"] == DBNull.Value ? "" : reader["NonTaxableGrossSalary"].ToString();
-                                txtTaxAmount.Text = reader["TaxAmount"] == DBNull.Value ? "" : reader["TaxAmount"].ToString();
-                                string BankHolderID = reader["BankHolderID"] == DBNull.Value ? "" : reader["BankHolderID"].ToString();
-                                if (ddlBankHolder.Items.FindByValue(BankHolderID) != null)
-                                {
-                                    ddlBankHolder.SelectedValue = BankHolderID;
-                                }
-                                string BankID = reader["BankID"] == DBNull.Value ? "" : reader["BankID"].ToString();
-                                if (ddlBank.Items.FindByValue(BankID) != null)
-                                {
-                                    ddlBank.SelectedValue = BankID;
-                                }
-                                string PayTypeID = reader["PayTypeID"] == DBNull.Value ? "" : reader["PayTypeID"].ToString();
+
+                                // ---------- Salary Information ----------
+                                txtGrossSalary.Text = reader["Gross_Salary"] == DBNull.Value ? "" : reader["Gross_Salary"].ToString();
+                                txtJoiningGross.Text = reader["JoiningGross"] == DBNull.Value ? "" : reader["JoiningGross"].ToString();
+                                txtNonComplianceGross.Text = reader["NonComplianceGross"] == DBNull.Value ? "" : reader["NonComplianceGross"].ToString();
+
+                                string PayTypeID = reader["Pay_Type"] == DBNull.Value ? "" : reader["Pay_Type"].ToString();
                                 if (ddlPayType.Items.FindByValue(PayTypeID) != null)
                                 {
                                     ddlPayType.SelectedValue = PayTypeID;
                                 }
-                                string TaxHolderID = reader["TaxHolderID"] == DBNull.Value ? "" : reader["TaxHolderID"].ToString();
+
+                                txtTaxableGrossSalary.Text = reader["Bank_Salary"] == DBNull.Value ? "" : reader["Bank_Salary"].ToString();
+                                txtNonTaxableGrossSalary.Text = reader["Cash_Salary"] == DBNull.Value ? "" : reader["Cash_Salary"].ToString();
+
+                                string TaxHolderID = reader["Tex_Holder"] == DBNull.Value ? "" : reader["Tex_Holder"].ToString();
                                 if (ddlTaxHolder.Items.FindByValue(TaxHolderID) != null)
                                 {
                                     ddlTaxHolder.SelectedValue = TaxHolderID;
                                 }
-                                txtFatherEnglish.Text = reader["FatherEnglish"] == DBNull.Value ? "" : reader["FatherEnglish"].ToString();
-                                txtFatherBangla.Text = reader["FatherBangla"] == DBNull.Value ? "" : reader["FatherBangla"].ToString();
-                                txtMotherEnglish.Text = reader["MotherEnglish"] == DBNull.Value ? "" : reader["MotherEnglish"].ToString();
-                                txtMotherBangla.Text = reader["MotherBangla"] == DBNull.Value ? "" : reader["MotherBangla"].ToString();
-                                txtSpouseEnglish.Text = reader["SpouseEnglish"] == DBNull.Value ? "" : reader["SpouseEnglish"].ToString();
-                                txtSpouseBangla.Text = reader["SpouseBangla"] == DBNull.Value ? "" : reader["SpouseBangla"].ToString();
+                                txtTaxAmount.Text = reader["Tex_Amount"] == DBNull.Value ? "" : reader["Tex_Amount"].ToString();
+
+                                string BankHolderID = reader["Bank_Holder"] == DBNull.Value ? "" : reader["Bank_Holder"].ToString();
+                                if (ddlBankHolder.Items.FindByValue(BankHolderID) != null)
+                                {
+                                    ddlBankHolder.SelectedValue = BankHolderID;
+                                }
+                                string BankID = reader["Bank_Code"] == DBNull.Value ? "" : reader["Bank_Code"].ToString();
+                                if (ddlBank.Items.FindByValue(BankID) != null)
+                                {
+                                    ddlBank.SelectedValue = BankID;
+                                }
+                                txtAccountNumber.Text = reader["A_C_No"] == DBNull.Value ? "" : reader["A_C_No"].ToString();
+                                txtRoutingNo.Text = reader["RoutingNo"] == DBNull.Value ? "" : reader["RoutingNo"].ToString();
+
+                                // ---------- Personal Information ----------
+                                txtFatherEnglish.Text = reader["Fathers"] == DBNull.Value ? "" : reader["Fathers"].ToString();
+                                txtFatherBangla.Text = reader["Fathers_Bangla"] == DBNull.Value ? "" : reader["Fathers_Bangla"].ToString();
+                                txtMotherEnglish.Text = reader["Mothers"] == DBNull.Value ? "" : reader["Mothers"].ToString();
+                                txtMotherBangla.Text = reader["Mothers_Bangla"] == DBNull.Value ? "" : reader["Mothers_Bangla"].ToString();
+                                txtSpouseEnglish.Text = reader["SpousNameEnglish"] == DBNull.Value ? "" : reader["SpousNameEnglish"].ToString();
+                                txtSpouseBangla.Text = reader["SpousNameBangla"] == DBNull.Value ? "" : reader["SpousNameBangla"].ToString();
                                 txtNID.Text = reader["NID"] == DBNull.Value ? "" : reader["NID"].ToString();
                                 txtBID.Text = reader["BID"] == DBNull.Value ? "" : reader["BID"].ToString();
-                                txtDateOfBirth.Text = reader["DateOfBirth"] == DBNull.Value ? "" : reader["DateOfBirth"].ToString();
-                                string maritalStatus = reader["MaritalStatus"] == DBNull.Value ? "" : reader["MaritalStatus"].ToString();
-                                if (ddlMaritalStatus.Items.FindByValue(maritalStatus) != null)
+                                txtDateOfBirth.Text = reader["Date_of_Birth"] == DBNull.Value ? "" : Convert.ToDateTime(reader["Date_of_Birth"]).ToString("yyyy-MM-dd");
+
+                                string gender = reader["Gender"] == DBNull.Value ? "" : reader["Gender"].ToString();
+                                if (ddlGender.Items.FindByValue(gender) != null)
                                 {
-                                    ddlMaritalStatus.SelectedValue = maritalStatus;
+                                    ddlGender.SelectedValue = gender;
                                 }
                                 string religion = reader["Religion"] == DBNull.Value ? "" : reader["Religion"].ToString();
                                 if (ddlReligion.Items.FindByValue(religion) != null)
                                 {
                                     ddlReligion.SelectedValue = religion;
                                 }
-                                txtNoofChild.Text = reader["NoofChild"] == DBNull.Value ? "" : reader["NoofChild"].ToString();
-                                string gender = reader["Gender"] == DBNull.Value ? "" : reader["Gender"].ToString();
-                                if (ddlGender.Items.FindByValue(gender) != null)
-                                {
-                                    ddlGender.SelectedValue = gender;
-                                }
-                                txtHeightFeet.Text = reader["HeightFeet"] == DBNull.Value ? "" : reader["HeightFeet"].ToString();
-                                txtHeightInch.Text = reader["HeightInch"] == DBNull.Value ? "" : reader["HeightInch"].ToString();
-                                txtWeightKG.Text = reader["WeightKG"] == DBNull.Value ? "" : reader["WeightKG"].ToString();
-                                string bloodGroup = reader["BloodGroup"] == DBNull.Value ? "" : reader["BloodGroup"].ToString();
+                                string bloodGroup = reader["Blood_Group"] == DBNull.Value ? "" : reader["Blood_Group"].ToString();
                                 if (ddlBloodGroup.Items.FindByValue(bloodGroup) != null)
                                 {
                                     ddlBloodGroup.SelectedValue = bloodGroup;
                                 }
-                                txtTIN.Text = reader["TIN"] == DBNull.Value ? "" : reader["TIN"].ToString();
-                                txtPersonalPhone.Text = reader["PersonalPhone"] == DBNull.Value ? "" : reader["PersonalPhone"].ToString();
-                                txtHomePhone.Text = reader["HomePhone"] == DBNull.Value ? "" : reader["HomePhone"].ToString();
-                                string education = reader["Education"] == DBNull.Value ? "" : reader["Education"].ToString();
+                                txtPersonalPhone.Text = reader["Personal_Phone"] == DBNull.Value ? "" : reader["Personal_Phone"].ToString();
+
+                                string education = reader["Education_Code"] == DBNull.Value ? "" : reader["Education_Code"].ToString();
                                 if (ddlEducation.Items.FindByValue(education) != null)
                                 {
                                     ddlEducation.SelectedValue = education;
                                 }
+                                string maritalStatus = reader["Marital_Status_Code"] == DBNull.Value ? "" : reader["Marital_Status_Code"].ToString();
+                                if (ddlMaritalStatus.Items.FindByValue(maritalStatus) != null)
+                                {
+                                    ddlMaritalStatus.SelectedValue = maritalStatus;
+                                }
+
+                                txtNoofChild.Text = reader["Number_of_Child"] == DBNull.Value ? "" : reader["Number_of_Child"].ToString();
+                                txtHeightFeet.Text = reader["Hight"] == DBNull.Value ? "" : reader["Hight"].ToString();
+                                txtHeightInch.Text = reader["Hight_inchi"] == DBNull.Value ? "" : reader["Hight_inchi"].ToString();
+                                txtWeightKG.Text = reader["Weight"] == DBNull.Value ? "" : reader["Weight"].ToString();
+                                txtTIN.Text = reader["TIN"] == DBNull.Value ? "" : reader["TIN"].ToString();
+                                txtHomePhone.Text = reader["Home_Phone"] == DBNull.Value ? "" : reader["Home_Phone"].ToString();
                                 txtEmail.Text = reader["Email"] == DBNull.Value ? "" : reader["Email"].ToString();
-                                string PermanentDistrictID = reader["PermanentDistrictID"] == DBNull.Value ? "" : reader["PermanentDistrictID"].ToString();
+
+                                // ---------- Permanent Address ----------
+                                string PermanentDistrictID = reader["District_Code"] == DBNull.Value ? "" : reader["District_Code"].ToString();
                                 if (ddlPermanentDistrict.Items.FindByValue(PermanentDistrictID) != null)
                                 {
                                     ddlPermanentDistrict.SelectedValue = PermanentDistrictID;
                                 }
-                                string PermanentPoliceStationID = reader["PermanentPoliceStationID"] == DBNull.Value ? "" : reader["PermanentPoliceStationID"].ToString();
+                                string PermanentPoliceStationID = reader["Upzila_Code"] == DBNull.Value ? "" : reader["Upzila_Code"].ToString();
                                 if (ddlPermanentPoliceStation.Items.FindByValue(PermanentPoliceStationID) != null)
                                 {
                                     ddlPermanentPoliceStation.SelectedValue = PermanentPoliceStationID;
                                 }
-                                txtPermanentPostOfficeEnglish.Text = reader["PermanentPostOfficeEnglish"] == DBNull.Value ? "" : reader["PermanentPostOfficeEnglish"].ToString();
-                                txtPermanentPostOfficeBangla.Text = reader["PermanentPostOfficeBangla"] == DBNull.Value ? "" : reader["PermanentPostOfficeBangla"].ToString();
-                                txtPermanentVillageEnglish.Text = reader["PermanentVillageEnglish"] == DBNull.Value ? "" : reader["PermanentVillageEnglish"].ToString();
-                                txtPermanentVillageBangla.Text = reader["PermanentVillageBangla"] == DBNull.Value ? "" : reader["PermanentVillageBangla"].ToString();
+                                txtPermanentPostOfficeEnglish.Text = reader["Post"] == DBNull.Value ? "" : reader["Post"].ToString();
+                                txtPermanentPostOfficeBangla.Text = reader["B_Post"] == DBNull.Value ? "" : reader["B_Post"].ToString();
+                                txtPermanentVillageEnglish.Text = reader["Village"] == DBNull.Value ? "" : reader["Village"].ToString();
+                                txtPermanentVillageBangla.Text = reader["B_Village"] == DBNull.Value ? "" : reader["B_Village"].ToString();
+
+                                // ---------- Present Address ----------
                                 object dbValue = reader["PresentPermanentAddressSame"];
                                 if (dbValue == DBNull.Value || dbValue == null)
                                 {
@@ -1053,70 +1106,62 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
                                                        || valStr.Equals("True", StringComparison.OrdinalIgnoreCase)
                                                        || valStr.Equals("Yes", StringComparison.OrdinalIgnoreCase);
                                 }
-                                string PresentDistrictID = reader["PresentDistrictID"] == DBNull.Value ? "" : reader["PresentDistrictID"].ToString();
+                                string PresentDistrictID = reader["PresentDistrict_Code"] == DBNull.Value ? "" : reader["PresentDistrict_Code"].ToString();
                                 if (ddlPresentDistrict.Items.FindByValue(PresentDistrictID) != null)
                                 {
                                     ddlPresentDistrict.SelectedValue = PresentDistrictID;
                                 }
-                                string PresentPoliceStationID = reader["PresentPoliceStationID"] == DBNull.Value ? "" : reader["PresentPoliceStationID"].ToString();
+                                string PresentPoliceStationID = reader["PresentUpzila_Code"] == DBNull.Value ? "" : reader["PresentUpzila_Code"].ToString();
                                 if (ddlPresentPoliceStation.Items.FindByValue(PresentPoliceStationID) != null)
                                 {
                                     ddlPresentPoliceStation.SelectedValue = PresentPoliceStationID;
                                 }
-                                txtPresentPostOfficeEnglish.Text = reader["PresentPostOfficeEnglish"] == DBNull.Value ? "" : reader["PresentPostOfficeEnglish"].ToString();
-                                txtPresentPostOfficeBangla.Text = reader["PresentPostOfficeBangla"] == DBNull.Value ? "" : reader["PresentPostOfficeBangla"].ToString();
-                                txtPresentVillageEnglish.Text = reader["PresentVillageEnglish"] == DBNull.Value ? "" : reader["PresentVillageEnglish"].ToString();
-                                txtPresentVillageBangla.Text = reader["PresentVillageBangla"] == DBNull.Value ? "" : reader["PresentVillageBangla"].ToString();
+                                txtPresentPostOfficeEnglish.Text = reader["P_Post"] == DBNull.Value ? "" : reader["P_Post"].ToString();
+                                txtPresentPostOfficeBangla.Text = reader["B_P_Post"] == DBNull.Value ? "" : reader["B_P_Post"].ToString();
+                                txtPresentVillageEnglish.Text = reader["P_Village"] == DBNull.Value ? "" : reader["P_Village"].ToString();
+                                txtPresentVillageBangla.Text = reader["B_P_Village"] == DBNull.Value ? "" : reader["B_P_Village"].ToString();
 
-                                txtHouseHolderNameEnglish.Text = reader["HouseHolderNameEnglish"] == DBNull.Value ? "" : reader["HouseHolderNameEnglish"].ToString();
-                                txtHouseHolderNameBangla.Text = reader["HouseHolderNameBangla"] == DBNull.Value ? "" : reader["HouseHolderNameBangla"].ToString();
-                                txtHouseHolderPhoneNo.Text = reader["HouseHolderPhoneNo"] == DBNull.Value ? "" : reader["HouseHolderPhoneNo"].ToString();
+                                // ---------- House Holder ----------
+                                txtHouseHolderNameEnglish.Text = reader["House_Holder_name"] == DBNull.Value ? "" : reader["House_Holder_name"].ToString();
+                                txtHouseHolderNameBangla.Text = reader["House_Hodler_Bangla"] == DBNull.Value ? "" : reader["House_Hodler_Bangla"].ToString();
+                                txtHouseHolderPhoneNo.Text = reader["House_Holder_Phone"] == DBNull.Value ? "" : reader["House_Holder_Phone"].ToString();
 
-                                // --- Nominee Details (Tab 5) ---
-                                if (reader["RelationWithNominee"] != DBNull.Value) ddlNomineeRelation.SelectedValue = reader["RelationWithNominee"].ToString();
-                                txtNomineesName.Text = reader["NomineesName"] != DBNull.Value ? reader["NomineesName"].ToString() : string.Empty;
-                                txtNomineeNameBangla.Text = reader["NomineeNameBangla"] != DBNull.Value ? reader["NomineeNameBangla"].ToString() : string.Empty;
+                                // ---------- Nominee Details ----------
+                                string RelationID = reader["Relation_ID"] == DBNull.Value ? "" : reader["Relation_ID"].ToString();
+                                if (ddlNomineeRelation.Items.FindByValue(RelationID) != null)
+                                {
+                                    ddlNomineeRelation.SelectedValue = RelationID;
+                                }
+                                txtNomineesName.Text = reader["Nominee_Name"] != DBNull.Value ? reader["Nominee_Name"].ToString() : string.Empty;
+                                txtNomineeNameBangla.Text = reader["Nominee_Name_Bangla"] != DBNull.Value ? reader["Nominee_Name_Bangla"].ToString() : string.Empty;
                                 txtNomineesNID.Text = reader["NomineesNID"] != DBNull.Value ? reader["NomineesNID"].ToString() : string.Empty;
                                 txtNomineesBID.Text = reader["NomineesBID"] != DBNull.Value ? reader["NomineesBID"].ToString() : string.Empty;
-                                txtNomineesDateOfBirth.Text = reader["NomineesDateOfBirth"] != DBNull.Value ? reader["NomineesDateOfBirth"].ToString() : string.Empty;
-                                txtNomineesPhoneNo.Text = reader["NomineesPhoneNo"] != DBNull.Value ? reader["NomineesPhoneNo"].ToString() : string.Empty;
+                                txtNomineesDateOfBirth.Text = reader["Nominee_Date_of_Birth"] == DBNull.Value ? "" : Convert.ToDateTime(reader["Nominee_Date_of_Birth"]).ToString("yyyy-MM-dd");
+                                txtNomineesPhoneNo.Text = reader["Nominee_Phone_no"] != DBNull.Value ? reader["Nominee_Phone_no"].ToString() : string.Empty;
 
-                                if (reader["EmployeeNomineeAddressSame"] != DBNull.Value)
+                                CheckNominee.Checked = reader["EmployeeNomineeAddressSame"] != DBNull.Value && Convert.ToBoolean(reader["EmployeeNomineeAddressSame"]);
+
+                                string NomineeDistrictID = reader["NomineesDistrictID"] == DBNull.Value ? "" : reader["NomineesDistrictID"].ToString();
+                                if (ddlNomineeDistrict.Items.FindByValue(NomineeDistrictID) != null)
                                 {
-                                    CheckNominee.Checked = Convert.ToBoolean(reader["EmployeeNomineeAddressSame"]);
+                                    ddlNomineeDistrict.SelectedValue = NomineeDistrictID;
                                 }
-                                if (reader["NomineesDistrictID"] != DBNull.Value) ddlNomineeDistrict.SelectedValue = reader["NomineesDistrictID"].ToString();
-                                if (reader["NomineesPoliceStationID"] != DBNull.Value) ddlNomineePoliceStation.SelectedValue = reader["NomineesPoliceStationID"].ToString();
-                                txtNomineePostOfficeEnglish.Text = reader["NomineesPostOfficeEnglish"] != DBNull.Value ? reader["NomineesPostOfficeEnglish"].ToString() : string.Empty;
-                                txtNomineePostOfficeBangla.Text = reader["NomineesPostOfficeBangla"] != DBNull.Value ? reader["NomineesPostOfficeBangla"].ToString() : string.Empty;
-                                txtNomineeVillageEnglish.Text = reader["NomineesVillageEnglish"] != DBNull.Value ? reader["NomineesVillageEnglish"].ToString() : string.Empty;
-                                txtNomineeVillageBangla.Text = reader["NomineesVillageBangla"] != DBNull.Value ? reader["NomineesVillageBangla"].ToString() : string.Empty;
-
-
-                                // --- Tab 6: Experience Details ---
-                                txtFactoryName.Text = reader["FactoryName"] != DBNull.Value ? reader["FactoryName"].ToString() : string.Empty;
-                                txtFactoryAddress.Text = reader["FactoryAddress"] != DBNull.Value ? reader["FactoryAddress"].ToString() : string.Empty;
-                                txtTotalExpYear.Text = reader["TotalExperienceYear"] != DBNull.Value ? reader["TotalExperienceYear"].ToString() : string.Empty;
-                                txtTotalExpMonth.Text = reader["TotalExperienceMonth"] != DBNull.Value ? reader["TotalExperienceMonth"].ToString() : string.Empty;
-
-                                if (reader["UseExperienceDateRange"] != DBNull.Value)
+                                string NomineePoliceStationID = reader["NomineesPoliceStationID"] == DBNull.Value ? "" : reader["NomineesPoliceStationID"].ToString();
+                                if (ddlNomineePoliceStation.Items.FindByValue(NomineePoliceStationID) != null)
                                 {
-                                    chkUseExpDate.Checked = Convert.ToBoolean(reader["UseExperienceDateRange"]);
+                                    ddlNomineePoliceStation.SelectedValue = NomineePoliceStationID;
                                 }
+                                txtNomineePostOfficeEnglish.Text = reader["N_Post_En"] != DBNull.Value ? reader["N_Post_En"].ToString() : string.Empty;
+                                txtNomineePostOfficeBangla.Text = reader["N_Post_Ba"] != DBNull.Value ? reader["N_Post_Ba"].ToString() : string.Empty;
+                                txtNomineeVillageEnglish.Text = reader["N_Village_En"] != DBNull.Value ? reader["N_Village_En"].ToString() : string.Empty;
+                                txtNomineeVillageBangla.Text = reader["N_Village_Ba"] != DBNull.Value ? reader["N_Village_Ba"].ToString() : string.Empty;
 
-                                if (reader["ExperienceFromDate"] != DBNull.Value)
-                                    txtExpFromDate.Text = Convert.ToDateTime(reader["ExperienceFromDate"]).ToString("yyyy-MM-dd");
-
-                                if (reader["ExperienceTillDate"] != DBNull.Value)
-                                    txtExpTillDate.Text = Convert.ToDateTime(reader["ExperienceTillDate"]).ToString("yyyy-MM-dd");
-
-                                // --- Tab 7: Reference Details ---
-                                txtRefEmpID.Text = reader["RefEmployeeIDNo"] != DBNull.Value ? reader["RefEmployeeIDNo"].ToString() : string.Empty;
-                                txtRefName.Text = reader["RefName"] != DBNull.Value ? reader["RefName"].ToString() : string.Empty;
-                                txtRefDesignation.Text = reader["RefDesignation"] != DBNull.Value ? reader["RefDesignation"].ToString() : string.Empty;
-                                txtRefCompany.Text = reader["RefCompany"] != DBNull.Value ? reader["RefCompany"].ToString() : string.Empty;
-                                txtRefEmail.Text = reader["RefEmail"] != DBNull.Value ? reader["RefEmail"].ToString() : string.Empty;
-                                txtRefPhone.Text = reader["RefPhone"] != DBNull.Value ? reader["RefPhone"].ToString() : string.Empty;
+                                // ---------- Experience Details ----------
+                                txtFactoryName.Text = reader["Factory_Name"] != DBNull.Value ? reader["Factory_Name"].ToString() : string.Empty;
+                                txtFactoryNameBangla.Text = reader["Factory_Name_Bangla"] != DBNull.Value ? reader["Factory_Name_Bangla"].ToString() : string.Empty;
+                                txtFactoryAddress.Text = reader["Factory_Address"] != DBNull.Value ? reader["Factory_Address"].ToString() : string.Empty;
+                                txtFactoryAddressBangla.Text = reader["Factory_Address_Bangla"] != DBNull.Value ? reader["Factory_Address_Bangla"].ToString() : string.Empty;
+                                txtTotalExpYear.Text = reader["Total_Exprience"] != DBNull.Value ? reader["Total_Exprience"].ToString() : string.Empty;
                             }
                             else
                             {
@@ -1135,7 +1180,8 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
                     }
                     catch (Exception ex)
                     {
-                        string safeMsg = ex.Message.Replace("'", "").Replace("\n", " ").Replace("\r", ""); ClientScript.RegisterStartupScript(this.GetType(), "SearchError", "alert('DEBUG ERROR: " + safeMsg + "');", true);
+                        string safeMsg = ex.Message.Replace("'", "").Replace("\n", " ").Replace("\r", "");
+                        ClientScript.RegisterStartupScript(this.GetType(), "SearchError", "alert('DEBUG ERROR: " + safeMsg + "');", true);
                     }
                 }
                 EmployeeNomineeaddresssame();

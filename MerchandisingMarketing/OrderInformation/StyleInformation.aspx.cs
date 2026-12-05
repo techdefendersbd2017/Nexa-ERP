@@ -11,7 +11,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
 {
-    public partial class StyleInformation : System.Web.UI.Page
+    public partial class StyleInformation : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
@@ -142,3 +142,4 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
         }
     }
 }
+

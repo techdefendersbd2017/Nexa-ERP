@@ -10,7 +10,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MasterConfiguration.PurchaseMaster
 {
-    public partial class CurrencySetup : System.Web.UI.Page
+    public partial class CurrencySetup : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
@@ -84,6 +84,10 @@ namespace Nexa_ERP.MasterConfiguration.PurchaseMaster
         // কারেন্সি সেভ অথবা আপডেট করার জন্য
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(txtCurrencyID.Text) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             // ASP.NET Validators (RequiredField / RegEx / Compare) আগেই ক্লায়েন্ট ও সার্ভার সাইডে চেক করে দিচ্ছে,
             // তারপরও IsValid ডাবল-চেক করা হচ্ছে যাতে JS বন্ধ থাকলেও সুরক্ষা থাকে।
             if (!Page.IsValid)
@@ -201,6 +205,41 @@ namespace Nexa_ERP.MasterConfiguration.PurchaseMaster
         protected void btnSearch_Click(object sender, EventArgs e)
         {
             LoadCurrencyList(txtSearch.Text.Trim());
+        }
+
+        protected void btnDelete_Click(object sender, EventArgs e)
+        {
+            if (!EnsureDelete()) return;
+
+            string __id = (Convert.ToString(txtCurrencyID.Text) ?? "").Trim();
+            if (__id == "" || __id == "0")
+            {
+                Alert("Please select a currency from the list first.");
+                return;
+            }
+
+            SqlConnection __c = null;
+            try
+            {
+                __c = conn.openConnection();
+                string __msg;
+                bool __ok = DeleteRecord(__c, "CurrencyMaster", "CurrencyID", __id, out __msg);
+                if (__c.State != ConnectionState.Closed) __c.Close();
+                if (__ok)
+                {
+                    btnCancel_Click(sender, e);
+                    LoadCurrencyList();
+                }
+                Alert(__msg);
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
+            }
+            finally
+            {
+                if (__c != null && __c.State != ConnectionState.Closed) __c.Close();
+            }
         }
     }
 }

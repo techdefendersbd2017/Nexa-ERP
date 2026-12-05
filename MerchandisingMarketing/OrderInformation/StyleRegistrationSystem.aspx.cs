@@ -13,13 +13,13 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
 {
-    public partial class StyleRegistrationSystem : System.Web.UI.Page
+    public partial class StyleRegistrationSystem : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
         protected void Page_Load(object sender, EventArgs e)
         {
-            if(!IsPostBack)
+            if (!IsPostBack)
             {
                 string user = Request.QueryString["user"];
                 if (!string.IsNullOrEmpty(user))
@@ -54,7 +54,7 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
 
         protected void CheckBox1_CheckedChanged(object sender, EventArgs e)
         {
-            if(ChkSetItem.Checked== false)
+            if (ChkSetItem.Checked == false)
             {
                 txtNumberOfSetPcs.Enabled = false;
             }
@@ -79,7 +79,7 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
         {
             if (chkModel.Checked == true)
             {
-                ChkSetItem.Checked = false; 
+                ChkSetItem.Checked = false;
                 txtNumberOfSetPcs.Enabled = false;
                 txtNumberOfSetPcs.Text = string.Empty;
             }
@@ -87,7 +87,7 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
 
         protected void LinkButton3_Click(object sender, EventArgs e)
         {
-            PanelItemModelEntryInformation.Visible=true; 
+            PanelItemModelEntryInformation.Visible = true;
             PanelFabricationList.Visible = false;
             PanelColorInfo.Visible = false;
             PanelOrderEntry.Visible = false;

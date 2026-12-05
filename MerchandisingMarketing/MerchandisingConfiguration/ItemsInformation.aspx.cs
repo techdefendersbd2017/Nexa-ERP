@@ -10,13 +10,15 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
 {
-    public partial class ItemsInformation : System.Web.UI.Page
+    public partial class ItemsInformation : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
         SqlCommand cmd;
         protected void Page_Load(object sender, EventArgs e)
         {
+            ApplyButtonPermissions(LinkButton1, btnDelete);
+
             //if (!IsPostBack)
             //{
             //    string user = Request.QueryString["user"];
@@ -43,6 +45,10 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
 
         protected void LinkButton1_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(txtItemsID.Text) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             try
             {
                 con = conn.openConnection();
@@ -101,6 +107,41 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
             catch (Exception ex)
             {
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+            }
+        }
+
+        protected void btnDelete_Click(object sender, EventArgs e)
+        {
+            if (!EnsureDelete()) return;
+
+            string __id = (Convert.ToString(txtItemsID.Text) ?? "").Trim();
+            if (__id == "" || __id == "0")
+            {
+                Alert("Please select a saved item first.");
+                return;
+            }
+
+            SqlConnection __c = null;
+            try
+            {
+                __c = conn.openConnection();
+                string __msg;
+                bool __ok = DeleteRecord(__c, "Items_Information", "ItemsID", __id, out __msg);
+                if (__c.State != ConnectionState.Closed) __c.Close();
+                if (__ok)
+                {
+                    Button1_Click(sender, e);
+                    LoadgvItemsInformation();
+                }
+                Alert(__msg);
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
+            }
+            finally
+            {
+                if (__c != null && __c.State != ConnectionState.Closed) __c.Close();
             }
         }
     }

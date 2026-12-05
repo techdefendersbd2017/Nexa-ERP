@@ -1,625 +1,481 @@
 ﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="StoreRequisition.aspx.cs" Inherits="Nexa_ERP.Inventory.StoreRequisition" MaintainScrollPositionOnPostBack="true" %>
 
 <!DOCTYPE html>
-<html lang="en">
+
+<html xmlns="http://www.w3.org/1999/xhtml">
 <head runat="server">
-    <meta charset="utf-8" />
+    <title>Store Requisition</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Smart Dynamic Internal Requisition | Garments ERP</title>
-    <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <!-- FontAwesome Icons -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.default.min.css" />
     <style>
-        :root {
-            --bg-body: #f4f6f9;
-            --card-bg: #ffffff;
-            --text-color: #333333;
-            --border-color: #dee2e6;
-            --thead-bg: #343a40;
-            --muted: #6c757d;
-        }
-        body.dark-mode {
-            --bg-body: #121212;
-            --card-bg: #1e1e1e;
-            --text-color: #e0e0e0;
-            --border-color: #333333;
-            --thead-bg: #000000;
-            --muted: #9a9a9a;
-        }
-        body {
-            background-color: var(--bg-body);
-            color: var(--text-color);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            font-size: 0.85rem;
-            transition: background-color .2s ease, color .2s ease;
-        }
-        .card {
-            background-color: var(--card-bg);
-            border-color: var(--border-color);
-            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
-            margin-bottom: 1rem;
-        }
-        body.dark-mode .form-control,
-        body.dark-mode .form-select {
-            background-color: #2a2a2a;
-            color: #e0e0e0;
-            border-color: var(--border-color);
-        }
-        body.dark-mode .bg-light { background-color: #1a1a1a !important; }
-        body.dark-mode .table-striped > tbody > tr:nth-of-type(odd) > * { color: #e0e0e0; }
-        body.dark-mode .text-muted { color: var(--muted) !important; }
-
-        .table-sticky th {
-            position: sticky;
-            top: 0;
-            background-color: var(--thead-bg);
-            color: white;
-            z-index: 10;
-            white-space: nowrap;
-        }
-        .dashboard-card {
-            border-left: 4px solid #0d6efd;
-            transition: transform 0.15s ease, box-shadow .15s ease;
-            cursor: default;
-        }
-        .dashboard-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 0.25rem 0.5rem rgba(0,0,0,0.12);
-        }
-        .hidden-section { display: none !important; }
-
-        .required-mark { color: #dc3545; }
-
-        .grid-input {
-            min-width: 90px;
-        }
-        .qty-negative { color: #dc3545; font-weight: 600; }
-        .row-invalid { outline: 1px solid #dc3545; }
-
-        #grandTotalRow td {
-            font-weight: 700;
-            background-color: rgba(13,110,253,0.06);
-            border-top: 2px solid #0d6efd;
-        }
-        body.dark-mode #grandTotalRow td { background-color: rgba(13,110,253,0.15); }
-
-        .app-loading-overlay {
-            position: fixed; inset: 0; background: rgba(0,0,0,.35);
-            display: none; align-items: center; justify-content: center; z-index: 2000;
-        }
-        .app-loading-overlay.show { display: flex; }
-
-        /* Small fade so the UpdatePanel refresh doesn't feel abrupt */
-        .update-fade {
-            transition: opacity .12s ease-in-out;
-        }
-        .update-fading {
-            opacity: 0.45;
-        }
-
+        .ts-wrapper.single .ts-control { padding: 7px 10px; border: 1px solid #d1d5db; border-radius: .375rem; box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05); background: #fff; min-height: 38px; }
+        .ts-wrapper.single.focus .ts-control { border-color: #255C8C; box-shadow: 0 0 0 3px rgb(37 92 140 / .15); }
+        .ts-dropdown { border-radius: .375rem; box-shadow: 0 10px 25px rgb(0 0 0 / .12); z-index: 50; }
+        .ts-dropdown .active { background-color: #255C8C; color: #fff; }
+        .ts-dropdown .highlight { background: #fde68a; color: #111827; }
+        .info-box { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: .375rem; padding: 6px 10px; min-height: 38px; font-size: .875rem; display: flex; align-items: center; flex-wrap: wrap; }
+        .bad { border-color: #dc2626 !important; background: #fef2f2 !important; }
         @media print {
             .no-print { display: none !important; }
-            body { background: #fff; color: #000; font-size: 11px; }
-            .card { box-shadow: none; border: 1px solid #999; }
-            .table-sticky th { background-color: #eee !important; color: #000 !important; }
+            body { background: #fff !important; }
+            .shadow, .shadow-md { box-shadow: none !important; }
         }
     </style>
 </head>
-<body>
-    <form id="form1" runat="server">
-        <asp:ScriptManager ID="ScriptManager1" runat="server" EnablePartialRendering="true" />
+<body class="bg-slate-100 text-gray-800">
+    <form id="form1" runat="server" class="min-h-screen p-3">
 
-        <!-- Loading overlay -->
-        <div class="app-loading-overlay" id="loadingOverlay">
-            <div class="spinner-border text-light" role="status" style="width:3rem;height:3rem;">
-                <span class="visually-hidden">Processing...</span>
-            </div>
+        <asp:HiddenField ID="hfReqId" runat="server" />
+
+        <div class="max-w-[1320px] w-full m-auto mb-3 no-print">
+            <asp:Panel ID="pnlWho" runat="server" CssClass="flex items-center gap-2 rounded border px-3 py-2 text-sm bg-blue-50 border-blue-200 text-blue-800">
+                <i class="fa-solid fa-boxes-stacked"></i>
+                <asp:Label ID="lblWho" runat="server"></asp:Label>
+            </asp:Panel>
         </div>
 
-        <div class="container-fluid py-3">
+        <%-- ========================= List page : Dashboard + Requisition List ============================ --%>
+        <asp:Panel ID="pnlList" runat="server" DefaultButton="btnSearch">
 
-            <!-- Top Header & Theme Toggle (outside UpdatePanel - never needs to refresh) -->
-            <div class="d-flex justify-content-between align-items-center mb-3 no-print">
-                <div>
-                    <h4 class="fw-bold mb-0"><i class="fa-solid fa-boxes-stacked text-primary"></i> Internal Requisition Management</h4>
-                    <small class="text-muted">Inventory &raquo; Store &raquo; Internal Requisition</small>
-                </div>
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="btnThemeToggle" onclick="toggleTheme()">
-                        <i class="fa-solid fa-moon" id="themeIcon"></i> Theme
-                    </button>
+            <div class="max-w-[1320px] w-full m-auto mb-4 no-print">
+                <div class="grid grid-cols-2 md:grid-cols-6 gap-2">
+                    <div class="bg-white rounded-lg border border-gray-200 border-l-4 border-l-gray-400 p-3 text-center shadow-sm"><div class="text-xs text-gray-500">Draft</div><div class="text-xl font-semibold text-gray-700"><asp:Literal ID="litDraft" runat="server" Text="0" /></div></div>
+                    <div class="bg-white rounded-lg border border-gray-200 border-l-4 border-l-amber-500 p-3 text-center shadow-sm"><div class="text-xs text-gray-500">Pending</div><div class="text-xl font-semibold text-amber-600"><asp:Literal ID="litPending" runat="server" Text="0" /></div></div>
+                    <div class="bg-white rounded-lg border border-gray-200 border-l-4 border-l-sky-500 p-3 text-center shadow-sm"><div class="text-xs text-gray-500">Approved</div><div class="text-xl font-semibold text-sky-600"><asp:Literal ID="litApproved" runat="server" Text="0" /></div></div>
+                    <div class="bg-white rounded-lg border border-gray-200 border-l-4 border-l-green-500 p-3 text-center shadow-sm"><div class="text-xs text-gray-500">Issued</div><div class="text-xl font-semibold text-green-600"><asp:Literal ID="litIssued" runat="server" Text="0" /></div></div>
+                    <div class="bg-white rounded-lg border border-gray-200 border-l-4 border-l-slate-700 p-3 text-center shadow-sm"><div class="text-xs text-gray-500">Completed</div><div class="text-xl font-semibold text-slate-700"><asp:Literal ID="litCompleted" runat="server" Text="0" /></div></div>
+                    <div class="bg-white rounded-lg border border-gray-200 border-l-4 border-l-[#255C8C] p-3 text-center shadow-sm"><div class="text-xs text-gray-500">Total Value</div><div class="text-xl font-semibold text-[#255C8C]"><asp:Literal ID="litTotalValue" runat="server" Text="0.00" /></div></div>
                 </div>
             </div>
 
-            <asp:UpdatePanel ID="upMain" runat="server" UpdateMode="Always" ChildrenAsTriggers="true">
-                <ContentTemplate>
+            <div class="max-w-[1320px] w-full m-auto rounded-lg shadow border border-gray-200">
+                <div class="bg-gradient-to-r from-[#255C8C] to-[#3479b5] flex flex-wrap gap-2 justify-between items-center rounded-t-lg px-5 py-3">
+                    <p class="text-xl font-semibold text-white">Store Requisition List</p>
+                    <asp:LinkButton ID="btnNew" runat="server" OnClick="btnNew_Click" CausesValidation="false" CssClass="flex gap-1.5 items-center bg-[#16A34A] hover:bg-[#15803D] text-white px-3 py-2 rounded shadow-md font-medium text-sm no-underline justify-center">
+                        <i class="fa-solid fa-plus text-xs"></i><span>Add New</span>
+                    </asp:LinkButton>
+                </div>
+                <div class="bg-white rounded-b-lg p-4">
 
-                    <!-- Validation Summary -->
-                    <asp:ValidationSummary ID="ValidationSummary1" runat="server" CssClass="alert alert-danger py-2" DisplayMode="BulletList" HeaderText="Please correct the following before submitting:" />
-
-                    <!-- Dashboard Summary Cards -->
-                    <div class="row g-2 mb-3 no-print">
-                        <div class="col"><div class="card dashboard-card p-2 text-center"><h6 class="mb-1">Draft</h6><h5 class="text-secondary mb-0"><asp:Literal ID="litDraftCount" runat="server" Text="04" /></h5></div></div>
-                        <div class="col"><div class="card dashboard-card p-2 text-center"><h6 class="mb-1">Pending</h6><h5 class="text-warning mb-0"><asp:Literal ID="litPendingCount" runat="server" Text="12" /></h5></div></div>
-                        <div class="col"><div class="card dashboard-card p-2 text-center"><h6 class="mb-1">Approved</h6><h5 class="text-info mb-0"><asp:Literal ID="litApprovedCount" runat="server" Text="08" /></h5></div></div>
-                        <div class="col"><div class="card dashboard-card p-2 text-center"><h6 class="mb-1">Ready Issue</h6><h5 class="text-primary mb-0"><asp:Literal ID="litReadyCount" runat="server" Text="05" /></h5></div></div>
-                        <div class="col"><div class="card dashboard-card p-2 text-center"><h6 class="mb-1">Issued</h6><h5 class="text-success mb-0"><asp:Literal ID="litIssuedCount" runat="server" Text="19" /></h5></div></div>
-                        <div class="col"><div class="card dashboard-card p-2 text-center"><h6 class="mb-1">Completed</h6><h5 class="text-dark mb-0"><asp:Literal ID="litCompletedCount" runat="server" Text="142" /></h5></div></div>
-                        <div class="col"><div class="card dashboard-card p-2 text-center border-success"><h6 class="mb-1">Total Value</h6><h5 class="text-success mb-0"><asp:Literal ID="litTotalValue" runat="server" Text="৳45.2L" /></h5></div></div>
-                    </div>
-
-                    <!-- Requisition Category Switcher -->
-                    <div class="card p-3 bg-light no-print">
-                        <div class="row g-2 align-items-end">
-                            <div class="col-md-4">
-                                <label for="ddlReqCategory" class="form-label fw-bold mb-2">Requisition Category:</label>
-                                <select id="ddlReqCategory" class="form-select form-select-sm" onchange="handleCategoryChange()">
-                                    <option value="GIR" selected>🏢 General Internal Requisition</option>
-                                    <option value="PMR">👕 Production Material Requisition</option>
-                                </select>
+                    <div class="grid grid-cols-12 gap-3 border border-gray-200 bg-slate-50/60 rounded-lg p-3">
+                        <div class="col-span-12 grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
+                            <div class="flex flex-col gap-0.5 w-full">
+                                <label class="text-sm font-medium">Requisition No</label>
+                                <asp:TextBox ID="txtSearchReqNo" runat="server" MaxLength="30" placeholder="e.g REQ-2026-0001" CssClass="w-full h-[38px] text-sm border rounded-md outline-none border-gray-300 px-3 focus:border-[#255C8C] focus:ring-2 focus:ring-[#255C8C]/20 shadow-sm"></asp:TextBox>
                             </div>
-                        </div>
-                        <asp:HiddenField ID="hdnReqCategory" runat="server" Value="GIR" />
-                    </div>
-
-                    <!-- Master Information Section -->
-                    <div class="card">
-                        <div class="card-header bg-primary text-white fw-bold"><i class="fa-solid fa-info-circle"></i> Master Information</div>
-                        <div class="card-body">
-                            <div class="row g-2">
-                                <div class="col-md-2">
-                                    <label class="form-label">Company <span class="required-mark">*</span></label>
-                                    <asp:DropDownList ID="ddlCompany" runat="server" CssClass="form-select form-select-sm" AutoPostBack="true" OnSelectedIndexChanged="ddlCompany_SelectedIndexChanged"></asp:DropDownList>
-                                    <asp:RequiredFieldValidator ID="rfvCompany" runat="server" ControlToValidate="ddlCompany" InitialValue="" ErrorMessage="Company is required." Display="Dynamic" CssClass="text-danger small" ValidationGroup="Submit" />
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label">Branch</label>
-                                    <asp:DropDownList ID="ddlBranch" runat="server" AutoPostBack="true" CssClass="form-select form-select-sm" OnSelectedIndexChanged="ddlBranch_SelectedIndexChanged">
-                                        <asp:ListItem Text="--Select Branch-" Value="0"></asp:ListItem>
-                                    </asp:DropDownList>
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label">Building</label>
-                                    <asp:DropDownList ID="ddlBuilding" runat="server" AutoPostBack="true" CssClass="form-select form-select-sm" OnSelectedIndexChanged="ddlBuilding_SelectedIndexChanged">
-                                        <asp:ListItem Text="--Select Building-" Value="0"></asp:ListItem>
-                                    </asp:DropDownList>
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label">Floor</label>
-                                    <asp:DropDownList ID="ddlFloor" runat="server" CssClass="form-select form-select-sm">
-                                        <asp:ListItem Text="--Select Floor-" Value="0"></asp:ListItem>
-                                    </asp:DropDownList>
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label">Cost Center <span class="required-mark">*</span></label>
-                                    <asp:DropDownList ID="ddlCostCenter" runat="server" CssClass="form-select form-select-sm">
-                                        <asp:ListItem Text="--Select Cost Center--" Value="0"></asp:ListItem>
-                                    </asp:DropDownList>
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label">Issuing Store <span class="required-mark">*</span></label>
-                                    <asp:DropDownList ID="ddlIssuingStore" runat="server" AutoPostBack="true" CssClass="form-select form-select-sm" OnSelectedIndexChanged="ddlIssuingStore_SelectedIndexChanged">
-                                        <asp:ListItem Text="--Select Issuing Store--" Value="0"></asp:ListItem>
-                                    </asp:DropDownList>
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label">Receiving Store <span class="required-mark">*</span></label>
-                                    <asp:DropDownList ID="ddlReceivingStore" runat="server" AutoPostBack="true" CssClass="form-select form-select-sm" OnSelectedIndexChanged="ddlReceivingStore_SelectedIndexChanged">
-                                        <asp:ListItem Text="--Select Receiving Store--" Value="0"></asp:ListItem>
-                                    </asp:DropDownList>
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label">Internal Requisition No.</label>
-                                    <asp:TextBox ID="txtReqNo" runat="server" CssClass="form-control form-control-sm" ReadOnly="true" Text="REQ-2026-0806-0012"></asp:TextBox>
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label">Required Date <span class="required-mark">*</span></label>
-                                    <asp:TextBox ID="txtRequiredDate" runat="server" CssClass="form-control form-control-sm" TextMode="Date"></asp:TextBox>
-                                    <asp:RequiredFieldValidator ID="rfvRequiredDate" runat="server" ControlToValidate="txtRequiredDate" ErrorMessage="Required date is required." Display="Dynamic" CssClass="text-danger small" ValidationGroup="Submit" />
-                                </div>
+                            <div class="flex flex-col gap-0.5 w-full">
+                                <label class="text-sm font-medium">Category</label>
+                                <asp:DropDownList ID="ddlSearchCategory" runat="server" CssClass="searchable w-full">
+                                    <asp:ListItem Value="" Selected="True">--All Category--</asp:ListItem>
+                                    <asp:ListItem Value="GIR">General Internal Requisition</asp:ListItem>
+                                    <asp:ListItem Value="PMR">Production Material Requisition</asp:ListItem>
+                                </asp:DropDownList>
+                            </div>
+                            <div class="flex flex-col gap-0.5 w-full">
+                                <label class="text-sm font-medium">Status</label>
+                                <asp:DropDownList ID="ddlSearchStatus" runat="server" CssClass="searchable w-full">
+                                    <asp:ListItem Value="" Selected="True">--All Status--</asp:ListItem>
+                                    <asp:ListItem Value="Draft">Draft</asp:ListItem>
+                                    <asp:ListItem Value="Pending">Pending</asp:ListItem>
+                                    <asp:ListItem Value="Approved">Approved</asp:ListItem>
+                                    <asp:ListItem Value="Issued">Issued</asp:ListItem>
+                                    <asp:ListItem Value="Completed">Completed</asp:ListItem>
+                                    <asp:ListItem Value="Cancelled">Cancelled</asp:ListItem>
+                                </asp:DropDownList>
+                            </div>
+                            <div class="flex flex-col gap-0.5 w-full">
+                                <label class="text-sm font-medium">From</label>
+                                <asp:TextBox ID="txtFromDate" runat="server" TextMode="Date" CssClass="w-full h-[38px] text-sm border rounded-md outline-none border-gray-300 px-3 focus:border-[#255C8C] focus:ring-2 focus:ring-[#255C8C]/20 shadow-sm"></asp:TextBox>
+                            </div>
+                            <div class="flex flex-col gap-0.5 w-full">
+                                <label class="text-sm font-medium">To</label>
+                                <asp:TextBox ID="txtToDate" runat="server" TextMode="Date" CssClass="w-full h-[38px] text-sm border rounded-md outline-none border-gray-300 px-3 focus:border-[#255C8C] focus:ring-2 focus:ring-[#255C8C]/20 shadow-sm"></asp:TextBox>
+                            </div>
+                            <div class="flex items-end">
+                                <asp:LinkButton ID="btnSearch" runat="server" OnClick="btnSearch_Click" CausesValidation="false" CssClass="flex items-center gap-1.5 rounded-md bg-[#4F46E5] text-white px-4 py-2 shadow-sm hover:bg-[#4338CA] font-medium text-sm no-underline justify-center">
+                                    <i class="fa-solid fa-magnifying-glass text-xs"></i><span>Search</span>
+                                </asp:LinkButton>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Garments Production & Style Reference (Dynamic Section for PMR) -->
-                    <div id="productionSection" >class="card hidden-section border-success"
-                        <div class="card-header bg-success text-white fw-bold"><i class="fa-solid fa-shirt"></i> Garments Production & Style Reference</div>
-                        <div class="card-body">
-                            <div class="row g-2">
-                                <div class="col-md-4">
-                                    <label class="form-label">Customer <span class="required-mark">*</span></label>
-                                    <asp:DropDownList ID="ddlCustomer" runat="server" CssClass="form-select form-select-sm" AutoPostBack="true" OnSelectedIndexChanged="ddlCustomer_SelectedIndexChanged"></asp:DropDownList>
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label">WO Receive Ref No. <span class="required-mark">*</span></label>
-                                    <asp:DropDownList ID="ddlWOReceiveRef" runat="server" CssClass="form-select form-select-sm" AutoPostBack="true" OnSelectedIndexChanged="ddlWOReceiveRef_SelectedIndexChanged">
-                                        <asp:ListItem Text="--Select WO Receive Ref No--" Value="0"></asp:ListItem>
-                                    </asp:DropDownList>
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label">Work Order No. <span class="required-mark">*</span></label>
-                                    <asp:DropDownList ID="ddlWorkOrder" runat="server" AutoPostBack="true" CssClass="form-select form-select-sm" OnSelectedIndexChanged="ddlWorkOrder_SelectedIndexChanged">
-                                        <asp:ListItem Text="--Select Work Order No--" Value="0"></asp:ListItem>
-                                    </asp:DropDownList>
-                                </div>                                
-                                <div class="col-md-2">
-                                    <label class="form-label">Items <span class="required-mark">*</span></label>
-                                    <asp:DropDownList ID="ddlItems" runat="server" CssClass="form-select form-select-sm" OnSelectedIndexChanged="ddlItems_SelectedIndexChanged">
-                                        <asp:ListItem Text="--Select Items--" Value="0"></asp:ListItem>
-                                    </asp:DropDownList>
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label">Order Quantity</label>
-                                    <asp:TextBox ID="txtOrderQty" runat="server" CssClass="form-control form-control-sm" ReadOnly="true"></asp:TextBox>
-                                </div>
+                    <div class="border border-gray-200 rounded-lg p-3 mt-4">
+                        <div class="font-semibold text-sm text-[#255C8C] mb-3 pb-2 border-b border-gray-100">Requisition List</div>
+                        <div class="border border-gray-200 rounded-md w-full overflow-x-auto">
+                            <asp:ListView ID="lvList" runat="server" OnItemCommand="lvList_ItemCommand">
+                                <LayoutTemplate>
+                                    <table class="w-full text-sm bg-white whitespace-nowrap">
+                                        <thead class="bg-slate-100 text-gray-600 uppercase text-xs border-b border-gray-200">
+                                            <tr>
+                                                <th class="px-3 py-2 text-left">Req No</th>
+                                                <th class="px-3 py-2 text-left">Date</th>
+                                                <th class="px-3 py-2 text-left">Category</th>
+                                                <th class="px-3 py-2 text-left">Issuing Store</th>
+                                                <th class="px-3 py-2 text-left">Receiving Store</th>
+                                                <th class="px-3 py-2 text-left">Required Date</th>
+                                                <th class="px-3 py-2 text-center">Items</th>
+                                                <th class="px-3 py-2 text-right">Total Qty</th>
+                                                <th class="px-3 py-2 text-right">Total Value</th>
+                                                <th class="px-3 py-2 text-left">Created By</th>
+                                                <th class="px-3 py-2 text-left">Status</th>
+                                                <th class="px-3 py-2 text-center">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody><asp:PlaceHolder ID="itemPlaceholder" runat="server" /></tbody>
+                                    </table>
+                                </LayoutTemplate>
+                                <ItemTemplate>
+                                    <tr class="border-b border-gray-100 hover:bg-blue-50">
+                                        <td class="px-3 py-2 font-medium"><%#: Eval("ReqNo") %></td>
+                                        <td class="px-3 py-2"><%#: Eval("ReqDate", "{0:dd-MMM-yyyy}") %></td>
+                                        <td class="px-3 py-2"><%#: Eval("ReqCategory") %></td>
+                                        <td class="px-3 py-2"><%#: Eval("IssuingStoreName") %></td>
+                                        <td class="px-3 py-2"><%#: Eval("ReceivingStoreName") %></td>
+                                        <td class="px-3 py-2"><%#: Eval("RequiredDate", "{0:dd-MMM-yyyy}") %></td>
+                                        <td class="px-3 py-2 text-center"><%#: Eval("TotalItems") %></td>
+                                        <td class="px-3 py-2 text-right"><%#: Eval("TotalQty", "{0:N2}") %></td>
+                                        <td class="px-3 py-2 text-right"><%#: Eval("TotalValue", "{0:N2}") %></td>
+                                        <td class="px-3 py-2"><%#: Eval("CreatedBy") %></td>
+                                        <td class="px-3 py-2"><span class='px-2 py-0.5 rounded-full text-xs font-medium <%# GetStatusBadge(Eval("StatusText")) %>'><%#: Eval("StatusText") %></span></td>
+                                        <td class="px-3 py-2 text-center">
+                                            <asp:LinkButton ID="lnkView" runat="server" CommandName="ViewReq" CommandArgument='<%# Eval("ReqId") %>' CausesValidation="false" ToolTip="View" CssClass="inline-flex w-8 h-8 items-center justify-center rounded-md text-[#255C8C] hover:bg-blue-100 no-underline"><i class="fa-solid fa-eye"></i></asp:LinkButton>
+                                        </td>
+                                    </tr>
+                                </ItemTemplate>
+                                <EmptyDataTemplate><div class="bg-white text-center text-gray-500 py-4 text-sm">No requisition found.</div></EmptyDataTemplate>
+                            </asp:ListView>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </asp:Panel>
+
+        <%-- ========================= New Store Requisition ============================ --%>
+        <asp:Panel ID="pnlNew" runat="server" Visible="false">
+            <div class="max-w-[1320px] w-full m-auto rounded-lg shadow border border-gray-200">
+                <div class="bg-gradient-to-r from-[#255C8C] to-[#3479b5] flex flex-wrap gap-2 justify-between items-center rounded-t-lg px-5 py-3">
+                    <p class="text-xl font-semibold text-white">New Store Requisition</p>
+                    <asp:LinkButton ID="btnBackTop" runat="server" OnClick="btnBack_Click" CausesValidation="false" CssClass="flex gap-2 items-center bg-[#f0f0f0] hover:bg-[#cbd5e1] text-gray-700 px-3 py-2 rounded no-underline font-medium text-sm">
+                        <i class="fa-solid fa-arrow-left text-gray-500"></i><span>Back To List</span>
+                    </asp:LinkButton>
+                </div>
+                <div class="bg-white rounded-b-lg p-4">
+
+                    <%-- Master Information --%>
+                    <div class="border border-gray-200 rounded-lg p-3">
+                        <div class="font-semibold text-sm text-[#255C8C] mb-3 pb-2 border-b border-gray-100">Master Information</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 w-full">
+                            <div class="flex flex-col gap-0.5">
+                                <label class="text-sm font-medium">Requisition Category <span class="text-red-500">*</span></label>
+                                <asp:DropDownList ID="ddlCategory" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlCategory_SelectedIndexChanged" CssClass="searchable w-full">
+                                    <asp:ListItem Value="GIR" Selected="True">General Internal Requisition</asp:ListItem>
+                                    <asp:ListItem Value="PMR">Production Material Requisition</asp:ListItem>
+                                </asp:DropDownList>
+                            </div>
+                            <div class="flex flex-col gap-0.5">
+                                <label class="text-sm font-medium">Company <span class="text-red-500">*</span></label>
+                                <asp:DropDownList ID="ddlCompany" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlCompany_SelectedIndexChanged" CssClass="searchable w-full"></asp:DropDownList>
+                            </div>
+                            <div class="flex flex-col gap-0.5">
+                                <label class="text-sm font-medium">Branch</label>
+                                <asp:DropDownList ID="ddlBranch" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlBranch_SelectedIndexChanged" CssClass="searchable w-full"></asp:DropDownList>
+                            </div>
+                            <div class="flex flex-col gap-0.5">
+                                <label class="text-sm font-medium">Building</label>
+                                <asp:DropDownList ID="ddlBuilding" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlBuilding_SelectedIndexChanged" CssClass="searchable w-full"></asp:DropDownList>
+                            </div>
+                            <div class="flex flex-col gap-0.5">
+                                <label class="text-sm font-medium">Floor</label>
+                                <asp:DropDownList ID="ddlFloor" runat="server" CssClass="searchable w-full"></asp:DropDownList>
+                            </div>
+                            <div class="flex flex-col gap-0.5">
+                                <label class="text-sm font-medium">Cost Center <span class="text-red-500">*</span></label>
+                                <asp:DropDownList ID="ddlCostCenter" runat="server" CssClass="searchable w-full"></asp:DropDownList>
+                            </div>
+                            <div class="flex flex-col gap-0.5">
+                                <label class="text-sm font-medium">Issuing Store <span class="text-red-500">*</span></label>
+                                <asp:DropDownList ID="ddlIssuingStore" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlIssuingStore_SelectedIndexChanged" CssClass="searchable w-full"></asp:DropDownList>
+                            </div>
+                            <div class="flex flex-col gap-0.5">
+                                <label class="text-sm font-medium">Receiving Store <span class="text-red-500">*</span></label>
+                                <asp:DropDownList ID="ddlReceivingStore" runat="server" CssClass="searchable w-full"></asp:DropDownList>
+                            </div>
+                            <div class="flex flex-col gap-0.5">
+                                <label class="text-sm font-medium">Requisition No</label>
+                                <div class="info-box text-gray-500">Auto generated on save</div>
+                            </div>
+                            <div class="flex flex-col gap-0.5">
+                                <label class="text-sm font-medium">Requisition Date</label>
+                                <asp:TextBox ID="txtReqDate" runat="server" TextMode="Date" ReadOnly="true" CssClass="w-full h-[38px] text-sm border rounded-md outline-none border-gray-300 px-3 bg-slate-50 shadow-sm"></asp:TextBox>
+                            </div>
+                            <div class="flex flex-col gap-0.5">
+                                <label class="text-sm font-medium">Required Date <span class="text-red-500">*</span></label>
+                                <asp:TextBox ID="txtRequiredDate" runat="server" TextMode="Date" CssClass="w-full h-[38px] text-sm border rounded-md outline-none border-gray-300 px-3 focus:border-[#255C8C] focus:ring-2 focus:ring-[#255C8C]/20 shadow-sm"></asp:TextBox>
+                            </div>
+                            <div class="flex flex-col gap-0.5 sm:col-span-2 lg:col-span-4">
+                                <label class="text-sm font-medium">Remarks / Reason for Requisition</label>
+                                <asp:TextBox ID="txtRemarks" runat="server" MaxLength="500" placeholder="Why is this requisition being raised?" CssClass="w-full h-[38px] text-sm border rounded-md outline-none border-gray-300 px-3 focus:border-[#255C8C] focus:ring-2 focus:ring-[#255C8C]/20 shadow-sm"></asp:TextBox>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Smart Item Entry Grid Section (pure client-side, no server postback) -->
-                    <div class="card">
-                        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
-                            <span class="fw-bold"><i class="fa-solid fa-list-check"></i> Requisition Item Grid</span>
-                            <div class="no-print">
-                                <button type="button" class="btn btn-sm btn-light" onclick="addRow()"><i class="fa-solid fa-plus"></i> Add Row</button>
-                                <button type="button" class="btn btn-sm btn-light" onclick="alert('Bulk paste: copy rows from Excel and press this button after selecting the target cell (feature hook).')"><i class="fa-solid fa-file-excel"></i> Bulk Paste</button>
-                            </div>
-                        </div>
-                        <div class="card-body p-0">
-                            <div class="table-responsive" style="max-height: 380px;">
-                                <table class="table table-bordered table-striped table-hover mb-0 table-sticky" id="itemGrid">
-                                    <thead>
-                                        <tr>
-                                            <th style="width:36px;">#</th>
-                                            <th>Item Code</th>
-                                            <th>Item Name</th>
-                                            <th>Color / Size</th>
-                                            <th>UOM</th>
-                                            <th class="text-end">Required Qty</th>
-                                            <th class="text-end">Available Stk</th>
-                                            <th class="text-end">Req. Qty <span class="required-mark">*</span></th>
-                                            <th class="text-end">Prev. Req</th>
-                                            <th class="text-end">Balance</th>
-                                            <th class="text-end">Unit Rate</th>
-                                            <th class="text-end">Total Value</th>
-                                            <th class="no-print" style="width:48px;">Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="itemGridBody">
-                                        <tr data-rate="450.00" data-available="950.00" data-prev-req="300.00">
-                                            <td class="row-no">1</td>
-                                            <td><input type="text" class="form-control form-control-sm grid-input" value="FAB-001" placeholder="Item code" /></td>
-                                            <td><input type="text" class="form-control form-control-sm grid-input" value="Cotton Single Jersey" placeholder="Item name" /></td>
-                                            <td><input type="text" class="form-control form-control-sm grid-input" value="Navy / M" placeholder="Color / Size" /></td>
-                                            <td><input type="text" class="form-control form-control-sm grid-input" value="KG" style="max-width:70px;" /></td>
-                                            <td class="text-end">500.00</td>
-                                            <td class="text-end avail-qty">950.00</td>
-                                            <td>
-                                                <input type="number" min="0" step="0.01" class="form-control form-control-sm text-end req-qty" value="200" oninput="calculateRow(this)" />
-                                            </td>
-                                            <td class="text-end">300.00</td>
-                                            <td class="text-end bal-qty">200.00</td>
-                                            <td class="text-end">450.00</td>
-                                            <td class="text-end total-val">90,000.00</td>
-                                            <td class="no-print text-center"><button type="button" class="btn btn-sm btn-danger" onclick="removeRow(this)" title="Remove row"><i class="fa-solid fa-trash"></i></button></td>
-                                        </tr>
-                                    </tbody>
-                                    <tfoot>
-                                        <tr id="grandTotalRow">
-                                            <td colspan="11" class="text-end">Grand Total</td>
-                                            <td class="text-end" id="grandTotalCell">90,000.00</td>
-                                            <td class="no-print"></td>
-                                        </tr>
-                                    </tfoot>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Hidden field carrying serialized grid data to the server on submit -->
-                    <asp:HiddenField ID="hdnGridData" runat="server" />
-
-                    <!-- Remarks (Attachments feature removed - see comment above UpdatePanel) -->
-                    <div class="row g-2">
-                        <div class="col-md-8">
-                            <div class="card h-100">
-                                <div class="card-body">
-                                    <div class="mb-2">
-                                        <label class="form-label">General Remarks / Reason for Requisition</label>
-                                        <asp:TextBox ID="txtRemarks" runat="server" CssClass="form-control form-control-sm" TextMode="MultiLine" Rows="3" placeholder="Explain why this requisition is being raised..."></asp:TextBox>
-                                    </div>
+                    <%-- Production reference (শুধু PMR এ) --%>
+                    <asp:Panel ID="pnlProd" runat="server" Visible="false">
+                        <div class="border border-green-300 rounded-lg p-3 mt-4">
+                            <div class="font-semibold text-sm text-green-700 mb-3 pb-2 border-b border-green-100"><i class="fa-solid fa-shirt mr-1"></i>Garments Production &amp; Style Reference</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 w-full">
+                                <div class="flex flex-col gap-0.5">
+                                    <label class="text-sm font-medium">Customer <span class="text-red-500">*</span></label>
+                                    <asp:DropDownList ID="ddlCustomer" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlCustomer_SelectedIndexChanged" CssClass="searchable w-full"></asp:DropDownList>
+                                </div>
+                                <div class="flex flex-col gap-0.5">
+                                    <label class="text-sm font-medium">WO Receive Ref No <span class="text-red-500">*</span></label>
+                                    <asp:DropDownList ID="ddlWOReceiveRef" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlWOReceiveRef_SelectedIndexChanged" CssClass="searchable w-full"></asp:DropDownList>
+                                </div>
+                                <div class="flex flex-col gap-0.5">
+                                    <label class="text-sm font-medium">Work Order No <span class="text-red-500">*</span></label>
+                                    <asp:DropDownList ID="ddlWorkOrder" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlWorkOrder_SelectedIndexChanged" CssClass="searchable w-full"></asp:DropDownList>
+                                </div>
+                                <div class="flex flex-col gap-0.5">
+                                    <label class="text-sm font-medium">Style Item <span class="text-red-500">*</span></label>
+                                    <asp:DropDownList ID="ddlWoItem" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlWoItem_SelectedIndexChanged" CssClass="searchable w-full"></asp:DropDownList>
+                                </div>
+                                <div class="flex flex-col gap-0.5">
+                                    <label class="text-sm font-medium">Order Quantity</label>
+                                    <div class="info-box"><asp:Label ID="lblOrderQty" runat="server"></asp:Label></div>
                                 </div>
                             </div>
                         </div>
-                        <div class="col-md-4">
-                            <div class="card h-100">
-                                <div class="card-body">
-                                    <h6 class="fw-bold">Audit Information</h6>
-                                    <hr class="my-1" />
-                                    <small class="text-muted d-block">Created By: <asp:Literal ID="litCreatedBy" runat="server" Text="Md. Tanvir (EMP-1092)" /></small>
-                                    <small class="text-muted d-block">Created Date: <asp:Literal ID="litCreatedDate" runat="server" Text="08/06/2026 09:15 AM" /></small>
-                                    <small class="text-muted d-block">
-                                        Status:
-                                        <asp:Label ID="lblStatus" runat="server" CssClass="badge bg-warning text-dark" Text="Draft" />
-                                    </small>
-                                </div>
+                    </asp:Panel>
+
+                    <%-- Item select + Stock check --%>
+                    <div class="border border-gray-200 rounded-lg p-3 mt-4">
+                        <div class="font-semibold text-sm text-[#255C8C] mb-3 pb-2 border-b border-gray-100">Add Item (Stock is checked against the Issuing Store)</div>
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 w-full">
+                            <div class="flex flex-col gap-0.5 md:col-span-2">
+                                <label class="text-sm font-medium">Item</label>
+                                <asp:DropDownList ID="ddlItem" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlItem_SelectedIndexChanged" CssClass="searchable w-full">
+                                    <asp:ListItem Value="" Selected="True">--Select Issuing Store first--</asp:ListItem>
+                                </asp:DropDownList>
+                            </div>
+                            <div class="flex flex-col gap-0.5">
+                                <label class="text-sm font-medium">Stock Status</label>
+                                <div class="info-box"><asp:Label ID="lblStockInfo" runat="server" Text="Select an item to see stock."></asp:Label></div>
+                            </div>
+                            <div class="flex items-end">
+                                <asp:LinkButton ID="btnAddItem" runat="server" OnClick="btnAddItem_Click" CausesValidation="false" CssClass="flex items-center gap-1.5 rounded-md bg-[#4F46E5] text-white px-4 py-2 shadow-sm hover:bg-[#4338CA] font-medium text-sm no-underline justify-center">
+                                    <i class="fa-solid fa-plus text-xs"></i><span>Add Item</span>
+                                </asp:LinkButton>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Action Footer Buttons -->
-                    <div class="card mt-2 p-2 bg-light no-print">
-                        <div class="d-flex justify-content-end gap-2">
-                            <asp:Button ID="btnSaveDraft" runat="server" CssClass="btn btn-sm btn-secondary" Text="Save Draft" OnClientClick="return prepareSubmit();" OnClick="btnSaveDraft_Click" CausesValidation="false" />
-                            <asp:Button ID="btnConfirm" runat="server" CssClass="btn btn-sm btn-primary" Text="Confirm & Submit" ValidationGroup="Submit" OnClientClick="return prepareSubmit() && confirmSubmit();" OnClick="btnConfirm_Click" />
-                            <asp:Button ID="btnPrint" runat="server" CssClass="btn btn-sm btn-info text-white" Text="Print" OnClientClick="window.print(); return false;" CausesValidation="false" />
-                            <asp:Button ID="btnCancel" runat="server" CssClass="btn btn-sm btn-danger" Text="Cancel" OnClientClick="return confirmCancel();" OnClick="btnCancel_Click" CausesValidation="false" />
+                    <%-- Requisition Item Grid --%>
+                    <div class="border border-gray-200 rounded-lg p-3 mt-4">
+                        <div class="font-semibold text-sm text-[#255C8C] mb-3 pb-2 border-b border-gray-100">Requisition Items</div>
+                        <div class="border border-gray-200 rounded-md w-full overflow-x-auto">
+                            <asp:ListView ID="lvLines" runat="server" OnItemCommand="lvLines_ItemCommand">
+                                <LayoutTemplate>
+                                    <table class="w-full text-sm bg-white whitespace-nowrap">
+                                        <thead class="bg-slate-100 text-gray-600 uppercase text-xs border-b border-gray-200">
+                                            <tr>
+                                                <th class="px-3 py-2 text-left">#</th>
+                                                <th class="px-3 py-2 text-left">Item Name</th>
+                                                <th class="px-3 py-2 text-left">Unit</th>
+                                                <th class="px-3 py-2 text-right">Available Stock</th>
+                                                <th class="px-3 py-2 text-right">Req. Qty</th>
+                                                <th class="px-3 py-2 text-right">Balance After</th>
+                                                <th class="px-3 py-2 text-right">Unit Rate</th>
+                                                <th class="px-3 py-2 text-right">Total Value</th>
+                                                <th class="px-3 py-2 text-left">Remarks</th>
+                                                <th class="px-3 py-2 text-center">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody><asp:PlaceHolder ID="itemPlaceholder" runat="server" /></tbody>
+                                    </table>
+                                </LayoutTemplate>
+                                <ItemTemplate>
+                                    <tr class="sr-row border-b border-gray-100 hover:bg-gray-50" data-stock='<%# Eval("Stock", "{0:0.####}") %>' data-rate='<%# Eval("Rate", "{0:0.####}") %>'>
+                                        <td class="px-3 py-2"><%# Container.DataItemIndex + 1 %></td>
+                                        <td class="px-3 py-2"><%#: Eval("ItemName") %></td>
+                                        <td class="px-3 py-2"><%#: Eval("UnitName") %></td>
+                                        <td class="px-3 py-2 text-right"><%#: Eval("Stock", "{0:N2}") %></td>
+                                        <td class="px-3 py-2 text-right">
+                                            <asp:TextBox ID="txtReqQty" runat="server" Text='<%# Eval("Qty", "{0:0.####}") %>' CssClass="sr-qty w-24 text-right border rounded outline-none border-amber-400 bg-amber-50 px-2 py-0.5 focus:border-[#255C8C]"></asp:TextBox>
+                                        </td>
+                                        <td class="sr-bal px-3 py-2 text-right">0.00</td>
+                                        <td class="px-3 py-2 text-right"><%#: Eval("Rate", "{0:N2}") %></td>
+                                        <td class="sr-amt px-3 py-2 font-medium text-right">0.00</td>
+                                        <td class="px-3 py-2">
+                                            <asp:TextBox ID="txtLineRemarks" runat="server" Text='<%# Eval("Remarks") %>' MaxLength="200" CssClass="w-40 border rounded outline-none border-gray-300 px-2 py-0.5 focus:border-[#255C8C]"></asp:TextBox>
+                                        </td>
+                                        <td class="px-3 py-2 text-center">
+                                            <asp:LinkButton ID="lnkRemove" runat="server" CommandName="RemoveLine" CommandArgument='<%# Container.DataItemIndex %>' CausesValidation="false" ToolTip="Remove" CssClass="inline-flex w-8 h-8 items-center justify-center rounded-md text-red-600 hover:bg-red-100 no-underline"><i class="fa-solid fa-trash"></i></asp:LinkButton>
+                                        </td>
+                                    </tr>
+                                </ItemTemplate>
+                                <EmptyDataTemplate><div class="bg-white text-center text-gray-500 py-4 text-sm">Select an item and press Add Item. Items with no stock cannot be added.</div></EmptyDataTemplate>
+                            </asp:ListView>
+                        </div>
+                        <div class="text-right text-base font-semibold mt-3 pr-2 text-[#255C8C]">Grand Total: <span id="grandTotal">0.00</span></div>
+                    </div>
+
+                    <div class="flex justify-between items-center mt-6">
+                        <asp:LinkButton ID="btnBack" runat="server" OnClick="btnBack_Click" CausesValidation="false" CssClass="flex items-center gap-1.5 rounded-md bg-[#6B7280] text-white px-4 py-2 shadow-sm hover:bg-[#4B5563] font-medium text-sm no-underline">
+                            <i class="fa-solid fa-arrow-left"></i><span>Back</span>
+                        </asp:LinkButton>
+                        <div class="flex gap-2">
+                            <asp:LinkButton ID="btnSaveDraft" runat="server" OnClick="btnSaveDraft_Click" OnClientClick="return validateSr();" CausesValidation="false" CssClass="flex items-center gap-1.5 rounded-md bg-[#475569] text-white px-4 py-2 shadow-sm hover:bg-[#334155] font-medium text-sm no-underline">
+                                <i class="fa-regular fa-floppy-disk"></i><span>Save Draft</span>
+                            </asp:LinkButton>
+                            <asp:LinkButton ID="btnSubmit" runat="server" OnClick="btnSubmit_Click" OnClientClick="return validateSr() &amp;&amp; confirm('Confirm and submit this requisition for approval?');" CausesValidation="false" CssClass="flex items-center gap-1.5 rounded-md bg-[#2EB85C] text-white px-4 py-2 shadow-sm hover:bg-[#1E7E34] font-medium text-sm no-underline">
+                                <i class="fa-solid fa-paper-plane"></i><span>Confirm &amp; Submit</span>
+                            </asp:LinkButton>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </asp:Panel>
+
+        <%-- ========================= View / Cancel ============================ --%>
+        <asp:Panel ID="pnlView" runat="server" Visible="false">
+            <div class="max-w-[1320px] w-full m-auto rounded-lg shadow border border-gray-200">
+                <div class="bg-gradient-to-r from-[#255C8C] to-[#3479b5] flex flex-wrap gap-2 justify-between items-center rounded-t-lg px-5 py-3">
+                    <p class="text-xl font-semibold text-white"><asp:Label ID="lblViewTitle" runat="server" Text="Store Requisition"></asp:Label></p>
+                    <div class="flex gap-2 no-print">
+                        <button type="button" onclick="window.print();" class="flex gap-2 items-center bg-white/20 hover:bg-white/30 text-white px-3 py-2 rounded font-medium text-sm">
+                            <i class="fa-solid fa-print"></i><span>Print</span>
+                        </button>
+                        <asp:LinkButton ID="btnBackTop2" runat="server" OnClick="btnBack_Click" CausesValidation="false" CssClass="flex gap-2 items-center bg-[#f0f0f0] hover:bg-[#cbd5e1] text-gray-700 px-3 py-2 rounded no-underline font-medium text-sm">
+                            <i class="fa-solid fa-arrow-left text-gray-500"></i><span>Back To List</span>
+                        </asp:LinkButton>
+                    </div>
+                </div>
+                <div class="bg-white rounded-b-lg p-4">
+
+                    <div class="border border-gray-200 rounded-lg p-3">
+                        <div class="font-semibold text-sm text-[#255C8C] mb-3 pb-2 border-b border-gray-100">Master Information</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 w-full">
+                            <div class="flex flex-col gap-0.5"><label class="text-sm font-medium">Requisition No</label><div class="info-box"><asp:Label ID="lblVReqNo" runat="server"></asp:Label></div></div>
+                            <div class="flex flex-col gap-0.5"><label class="text-sm font-medium">Date</label><div class="info-box"><asp:Label ID="lblVDate" runat="server"></asp:Label></div></div>
+                            <div class="flex flex-col gap-0.5"><label class="text-sm font-medium">Category</label><div class="info-box"><asp:Label ID="lblVCategory" runat="server"></asp:Label></div></div>
+                            <div class="flex flex-col gap-0.5"><label class="text-sm font-medium">Status</label><div class="info-box"><asp:Label ID="lblVStatus" runat="server"></asp:Label></div></div>
+                            <div class="flex flex-col gap-0.5"><label class="text-sm font-medium">Company / Branch</label><div class="info-box"><asp:Label ID="lblVBranch" runat="server"></asp:Label></div></div>
+                            <div class="flex flex-col gap-0.5"><label class="text-sm font-medium">Cost Center</label><div class="info-box"><asp:Label ID="lblVCostCenter" runat="server"></asp:Label></div></div>
+                            <div class="flex flex-col gap-0.5"><label class="text-sm font-medium">Issuing Store</label><div class="info-box"><asp:Label ID="lblVIssuing" runat="server"></asp:Label></div></div>
+                            <div class="flex flex-col gap-0.5"><label class="text-sm font-medium">Receiving Store</label><div class="info-box"><asp:Label ID="lblVReceiving" runat="server"></asp:Label></div></div>
+                            <div class="flex flex-col gap-0.5"><label class="text-sm font-medium">Required Date</label><div class="info-box"><asp:Label ID="lblVRequired" runat="server"></asp:Label></div></div>
+                            <div class="flex flex-col gap-0.5"><label class="text-sm font-medium">Created By</label><div class="info-box"><asp:Label ID="lblVBy" runat="server"></asp:Label></div></div>
+                            <div class="flex flex-col gap-0.5 sm:col-span-2"><label class="text-sm font-medium">Remarks</label><div class="info-box"><asp:Label ID="lblVRemarks" runat="server"></asp:Label></div></div>
                         </div>
                     </div>
 
-                </ContentTemplate>
-            </asp:UpdatePanel>
+                    <div class="border border-gray-200 rounded-lg p-3 mt-4">
+                        <div class="font-semibold text-sm text-[#255C8C] mb-3 pb-2 border-b border-gray-100">Requisition Items</div>
+                        <div class="border border-gray-200 rounded-md w-full overflow-x-auto">
+                            <asp:ListView ID="lvView" runat="server">
+                                <LayoutTemplate>
+                                    <table class="w-full text-sm bg-white whitespace-nowrap">
+                                        <thead class="bg-slate-100 text-gray-600 uppercase text-xs border-b border-gray-200">
+                                            <tr>
+                                                <th class="px-3 py-2 text-left">#</th>
+                                                <th class="px-3 py-2 text-left">Item Name</th>
+                                                <th class="px-3 py-2 text-left">Unit</th>
+                                                <th class="px-3 py-2 text-right">Req. Qty</th>
+                                                <th class="px-3 py-2 text-right">Unit Rate</th>
+                                                <th class="px-3 py-2 text-right">Total Value</th>
+                                                <th class="px-3 py-2 text-left">Remarks</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody><asp:PlaceHolder ID="itemPlaceholder" runat="server" /></tbody>
+                                    </table>
+                                </LayoutTemplate>
+                                <ItemTemplate>
+                                    <tr class="border-b border-gray-200">
+                                        <td class="px-3 py-2"><%# Container.DataItemIndex + 1 %></td>
+                                        <td class="px-3 py-2"><%#: Eval("ItemName") %></td>
+                                        <td class="px-3 py-2"><%#: Eval("UnitName") %></td>
+                                        <td class="px-3 py-2 text-right"><%#: Eval("ReqQty", "{0:N2}") %></td>
+                                        <td class="px-3 py-2 text-right"><%#: Eval("Rate", "{0:N2}") %></td>
+                                        <td class="px-3 py-2 text-right"><%#: Eval("Amount", "{0:N2}") %></td>
+                                        <td class="px-3 py-2"><%#: Eval("Remarks") %></td>
+                                    </tr>
+                                </ItemTemplate>
+                                <EmptyDataTemplate><div class="bg-white text-center text-gray-500 py-4 text-sm">No item found.</div></EmptyDataTemplate>
+                            </asp:ListView>
+                        </div>
+                        <div class="text-right text-base font-semibold mt-3 pr-2 text-[#255C8C]">Grand Total: <asp:Label ID="lblVTotal" runat="server" Text="0.00"></asp:Label></div>
+                    </div>
 
-        </div>
+                    <asp:Panel ID="pnlCancelBox" runat="server" Visible="false" CssClass="no-print">
+                        <div class="border border-gray-200 rounded-lg p-3 mt-4">
+                            <div class="font-semibold text-sm text-[#255C8C] mb-3 pb-2 border-b border-gray-100">Cancel Requisition</div>
+                            <div class="flex flex-col gap-0.5 w-full">
+                                <label class="text-sm font-medium">Cancel Reason <span class="text-red-500">*</span></label>
+                                <asp:TextBox ID="txtCancelRemarks" runat="server" MaxLength="500" placeholder="e.g Reason" CssClass="w-full h-[38px] text-sm border rounded-md outline-none border-gray-300 px-3 focus:border-[#255C8C] focus:ring-2 focus:ring-[#255C8C]/20 shadow-sm"></asp:TextBox>
+                            </div>
+                        </div>
+                    </asp:Panel>
+
+                    <div class="flex justify-between items-center mt-6 no-print">
+                        <asp:LinkButton ID="btnBack2" runat="server" OnClick="btnBack_Click" CausesValidation="false" CssClass="flex items-center gap-1.5 rounded-md bg-[#6B7280] text-white px-4 py-2 shadow-sm hover:bg-[#4B5563] font-medium text-sm no-underline">
+                            <i class="fa-solid fa-arrow-left"></i><span>Back</span>
+                        </asp:LinkButton>
+                        <asp:LinkButton ID="btnCancelReq" runat="server" Visible="false" OnClick="btnCancelReq_Click" OnClientClick="return confirm('Cancel this requisition?');" CausesValidation="false" CssClass="flex items-center gap-1.5 rounded-md bg-[#DC2626] text-white px-4 py-2 shadow-sm hover:bg-[#B91C1C] font-medium text-sm no-underline">
+                            <i class="fa-solid fa-ban"></i><span>Cancel Requisition</span>
+                        </asp:LinkButton>
+                    </div>
+                </div>
+            </div>
+        </asp:Panel>
     </form>
 
-    <!-- Bootstrap JS Bundle -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
     <script>
-        function syncCategoryFromHidden() {
-            var select = document.getElementById('ddlReqCategory');
-            var hdn = document.getElementById('<%= hdnReqCategory.ClientID %>');
-            if (select && hdn && hdn.value) {
-                select.value = hdn.value;
-            }
-            handleCategoryChange();
-        }
+document.querySelectorAll('select.searchable').forEach(function (el) {
+    new TomSelect(el, { create: false, allowEmptyOption: true, maxOptions: null, sortField: null });
+});
 
-        function handleCategoryChange() {
-            var select = document.getElementById('ddlReqCategory');
-            var isPMR = select && select.value === 'PMR';
-            var productionSection = document.getElementById('productionSection');
-            var hdn = document.getElementById('<%= hdnReqCategory.ClientID %>');
-            if (isPMR) {
-                productionSection.classList.remove('hidden-section');
-            } else {
-                productionSection.classList.add('hidden-section');
-            }
-            if (hdn) hdn.value = isPMR ? 'PMR' : 'GIR';
-        }
+function num(v) { return parseFloat(String(v).replace(/,/g, '')) || 0; }
+function money(v) { return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
-        // ---------- Theme (persisted) ----------
-        function applyStoredTheme() {
-            var saved = localStorage.getItem('nexa_erp_theme');
-            var icon = document.getElementById('themeIcon');
-            if (saved === 'dark') {
-                document.body.classList.add('dark-mode');
-                if (icon) { icon.classList.remove('fa-moon'); icon.classList.add('fa-sun'); }
-            }
-        }
-        function toggleTheme() {
-            var isDark = document.body.classList.toggle('dark-mode');
-            var icon = document.getElementById('themeIcon');
-            if (icon) {
-                icon.classList.toggle('fa-moon', !isDark);
-                icon.classList.toggle('fa-sun', isDark);
-            }
-            localStorage.setItem('nexa_erp_theme', isDark ? 'dark' : 'light');
-        }
+// Balance, Value ও Grand Total লাইভ হিসাব (সার্ভারে Save এর সময় Stock আবার যাচাই হয়)
+function recalc() {
+    var total = 0;
+    document.querySelectorAll('tr.sr-row').forEach(function (tr) {
+        var qtyEl = tr.querySelector('.sr-qty');
+        var stock = num(tr.getAttribute('data-stock')), rate = num(tr.getAttribute('data-rate'));
+        var q = num(qtyEl.value), bal = stock - q;
+        qtyEl.classList.toggle('bad', q <= 0 || q > stock);
+        var balCell = tr.querySelector('.sr-bal');
+        balCell.textContent = money(bal);
+        balCell.classList.toggle('text-red-600', bal < 0);
+        var a = q * rate;
+        tr.querySelector('.sr-amt').textContent = money(a);
+        total += a;
+    });
+    var g = document.getElementById('grandTotal');
+    if (g) g.textContent = money(total);
+}
 
-        // ---------- Number formatting ----------
-        function fmt(n) {
-            return (Math.round(n * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        }
+function validateSr() {
+    var rows = Array.prototype.slice.call(document.querySelectorAll('tr.sr-row'));
+    if (!rows.length) { alert('Add at least one item to the requisition.'); return false; }
+    recalc();
+    if (document.querySelector('tr.sr-row .bad')) { alert('Fix the red Qty: it must be greater than 0 and not more than the Available Stock.'); return false; }
+    return true;
+}
 
-        // ---------- Grid row calculations ----------
-        function calculateRow(input) {
-            var row = input.closest('tr');
-            var reqQty = parseFloat(input.value) || 0;
-            var rate = parseFloat(row.getAttribute('data-rate')) || 0;
-            var available = parseFloat(row.getAttribute('data-available')) || 0;
-            var prevReq = parseFloat(row.getAttribute('data-prev-req')) || 0;
-
-            var balance = available - reqQty;
-            var balCell = row.querySelector('.bal-qty');
-            if (balCell) {
-                balCell.innerText = fmt(balance);
-                balCell.classList.toggle('qty-negative', balance < 0);
-            }
-
-            var totalVal = reqQty * rate;
-            var totalCell = row.querySelector('.total-val');
-            if (totalCell) totalCell.innerText = fmt(totalVal);
-
-            input.classList.toggle('row-invalid', reqQty <= 0);
-
-            updateGrandTotal();
-        }
-
-        function updateGrandTotal() {
-            var rows = document.querySelectorAll('#itemGridBody tr');
-            var grand = 0;
-            rows.forEach(function (row) {
-                var cell = row.querySelector('.total-val');
-                if (cell) grand += parseFloat(cell.innerText.replace(/,/g, '')) || 0;
-            });
-            var cell = document.getElementById('grandTotalCell');
-            if (cell) cell.innerText = fmt(grand);
-        }
-
-        function renumberRows() {
-            var rows = document.querySelectorAll('#itemGridBody tr');
-            rows.forEach(function (row, idx) {
-                var noCell = row.querySelector('.row-no');
-                if (noCell) noCell.innerText = idx + 1;
-            });
-        }
-
-        function addRow() {
-            var tbody = document.getElementById('itemGridBody');
-            var newRow = document.createElement('tr');
-            newRow.setAttribute('data-rate', '0');
-            newRow.setAttribute('data-available', '0');
-            newRow.setAttribute('data-prev-req', '0');
-            newRow.innerHTML =
-                '<td class="row-no"></td>' +
-                '<td><input type="text" class="form-control form-control-sm grid-input" placeholder="Item code" /></td>' +
-                '<td><input type="text" class="form-control form-control-sm grid-input" placeholder="Item name" /></td>' +
-                '<td><input type="text" class="form-control form-control-sm grid-input" placeholder="Color / Size" /></td>' +
-                '<td><input type="text" class="form-control form-control-sm grid-input" style="max-width:70px;" placeholder="UOM" /></td>' +
-                '<td class="text-end">0.00</td>' +
-                '<td class="text-end avail-qty">0.00</td>' +
-                '<td><input type="number" min="0" step="0.01" class="form-control form-control-sm text-end req-qty" value="0" oninput="calculateRow(this)" /></td>' +
-                '<td class="text-end">0.00</td>' +
-                '<td class="text-end bal-qty">0.00</td>' +
-                '<td class="text-end">0.00</td>' +
-                '<td class="text-end total-val">0.00</td>' +
-                '<td class="no-print text-center"><button type="button" class="btn btn-sm btn-danger" onclick="removeRow(this)" title="Remove row"><i class="fa-solid fa-trash"></i></button></td>';
-            tbody.appendChild(newRow);
-            renumberRows();
-            newRow.querySelector('.grid-input').focus();
-        }
-
-        function removeRow(btn) {
-            var tbody = document.getElementById('itemGridBody');
-            if (tbody.rows.length > 1) {
-                btn.closest('tr').remove();
-                renumberRows();
-                updateGrandTotal();
-            } else {
-                alert('At least one item row is required.');
-            }
-        }
-
-        // ---------- Submit helpers ----------
-        function prepareSubmit() {
-            // Serialize the grid so the code-behind can read it via the hidden field.
-            var rows = document.querySelectorAll('#itemGridBody tr');
-            var data = [];
-            var hasInvalid = false;
-            rows.forEach(function (row) {
-                var inputs = row.querySelectorAll('input[type="text"]');
-                var reqQtyInput = row.querySelector('.req-qty');
-                var reqQty = parseFloat(reqQtyInput ? reqQtyInput.value : 0) || 0;
-                if (reqQty <= 0) hasInvalid = true;
-                data.push({
-                    itemCode: inputs[0] ? inputs[0].value : '',
-                    itemName: inputs[1] ? inputs[1].value : '',
-                    colorSize: inputs[2] ? inputs[2].value : '',
-                    uom: inputs[3] ? inputs[3].value : '',
-                    reqQty: reqQty,
-                    rate: parseFloat(row.getAttribute('data-rate')) || 0
-                });
-            });
-            var hdn = document.getElementById('<%= hdnGridData.ClientID %>');
-            if (hdn) hdn.value = JSON.stringify(data);
-
-            if (hasInvalid) {
-                alert('Every item row must have a Requisition Quantity greater than zero.');
-                return false;
-            }
-            if (data.length === 0) {
-                alert('Please add at least one item to the requisition.');
-                return false;
-            }
-            return true;
-        }
-
-        function confirmSubmit() {
-            var ok = confirm('Are you sure you want to confirm and submit this requisition for approval?');
-            if (ok) showLoading();
-            return ok;
-        }
-
-        function confirmCancel() {
-            return confirm('This will discard unsaved changes. Continue?');
-        }
-
-        function showLoading() {
-            var overlay = document.getElementById('loadingOverlay');
-            if (overlay) overlay.classList.add('show');
-        }
-
-        // ---------- Init (runs on first full load, and again after every async postback) ----------
-        function initPage() {
-            applyStoredTheme();
-            syncCategoryFromHidden();
-            renumberRows();
-            updateGrandTotal();
-        }
-
-        document.addEventListener('DOMContentLoaded', function () {
-            initPage();
-        });
-
-
-        var __lastScrollY = 0;
-
-        function saveScrollNow() {
-            __lastScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
-            sessionStorage.setItem('nexa_scrollpos_' + window.location.pathname, String(__lastScrollY));
-        }
-
-        function restoreScrollNow(y) {
-            var target = (typeof y === 'number') ? y : __lastScrollY;
-            var attempts = 0;
-            function apply() {
-                window.scrollTo(0, target);
-                attempts++;
-                if (attempts < 6) {
-                    requestAnimationFrame(apply);
-                }
-            }
-            requestAnimationFrame(apply);
-        }
-
-        // ---- Case A: genuine full page reload ----
-        document.addEventListener('DOMContentLoaded', function () {
-            var saved = sessionStorage.getItem('nexa_scrollpos_' + window.location.pathname);
-            if (saved !== null) restoreScrollNow(parseInt(saved, 10) || 0);
-        });
-        window.addEventListener('load', function () {
-            var saved = sessionStorage.getItem('nexa_scrollpos_' + window.location.pathname);
-            if (saved !== null) restoreScrollNow(parseInt(saved, 10) || 0);
-        });
-        window.addEventListener('beforeunload', saveScrollNow);
-        window.addEventListener('pagehide', saveScrollNow);
-
-        var scrollSaveTimer = null;
-        window.addEventListener('scroll', function () {
-            clearTimeout(scrollSaveTimer);
-            scrollSaveTimer = setTimeout(saveScrollNow, 150);
-        });
-
-        // ---- Case B: async UpdatePanel postback (the actual dropdown case) ----
-        if (window.Sys && Sys.WebForms && Sys.WebForms.PageRequestManager) {
-            var prm = Sys.WebForms.PageRequestManager.getInstance();
-
-            prm.add_beginRequest(function () {
-                // Capture scroll position the instant the postback starts,
-                // BEFORE MS AJAX touches the DOM/focus at all.
-                saveScrollNow();
-
-                var panel = document.getElementById('<%= upMain.ClientID %>');
-                if (panel) panel.classList.add('update-fading');
-            });
-
-            prm.add_endRequest(function () {
-                var overlay = document.getElementById('loadingOverlay');
-                if (overlay) overlay.classList.remove('show');
-
-                var panel = document.getElementById('<%= upMain.ClientID %>');
-                if (panel) {
-                    panel.classList.add('update-fade');
-                    panel.classList.remove('update-fading');
-                }
-
-                initPage();
-
-                restoreScrollNow(__lastScrollY);
-            });
-        }
-    </script>
+document.addEventListener('input', function (e) {
+    if (e.target.classList && e.target.classList.contains('sr-qty')) recalc();
+});
+// Grid এ Enter চাপলে ভুল করে পেজ Submit হবে না
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.closest && e.target.closest('tr.sr-row')) e.preventDefault();
+});
+recalc();
+</script>
 </body>
 </html>

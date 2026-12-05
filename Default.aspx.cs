@@ -5,6 +5,8 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
@@ -13,61 +15,105 @@ namespace Nexa_ERP
 {
     public partial class Default : System.Web.UI.Page
     {
-        SqlConnection con;
         Database_Connection conn = new Database_Connection();
-        SqlCommand cmd;
-
-        String User_ID;
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            if (!IsPostBack)
+            {
+                LoadCompanyInfo();
+            }
+        }
 
+        private void LoadCompanyInfo()
+        {
+            // ডাটা না পেলে এই ডিফল্ট দেখাবে
+            lblCompanyName.Text = "Nexa ERP";
+            lblCompanyAddress.Text = "";
+
+            try
+            {
+                PayrollDB payrollDb = new PayrollDB();
+                using (SqlConnection c = payrollDb.openConnection())
+                using (SqlCommand cm = new SqlCommand(
+                    "SELECT TOP 1 Branch_Name, Address FROM TB_Branch ORDER BY Branch_Code", c))
+                using (SqlDataReader r = cm.ExecuteReader())
+                {
+                    if (r.Read())
+                    {
+                        string name = r["Branch_Name"] == DBNull.Value ? "" : r["Branch_Name"].ToString().Trim();
+                        string addr = r["Address"] == DBNull.Value ? "" : r["Address"].ToString().Trim();
+
+                        if (name != "") lblCompanyName.Text = Server.HtmlEncode(name);
+                        lblCompanyAddress.Text = Server.HtmlEncode(
+                            System.Text.RegularExpressions.Regex.Replace(addr, @"\s+", " ")); // নতুন লাইন/বাড়তি স্পেস বাদ → এক লাইন
+                    }
+                }
+            }
+            catch
+            {
+                // লগইন পেজ যেন কোনোভাবেই না ভাঙে
+            }
+        }
+
+        // Desktop version-এর মতোই: MD5 -> Base64
+        static string Encrypt(string value)
+        {
+            using (MD5 md5 = MD5.Create())
+            {
+                byte[] data = md5.ComputeHash(Encoding.UTF8.GetBytes(value));
+                return Convert.ToBase64String(data);
+            }
         }
 
         protected void btnLogin_Click(object sender, EventArgs e)
         {
+            string user = txtUser.Text.Trim();
+            string pass = txtPass.Text;
+
+            if (user == "" || pass == "")
+            {
+                lblMessage.Text = "Please enter user name and password.";
+                return;
+            }
+
+            string userHash = Encrypt(user);
+            string passHash = Encrypt(pass);
+            string userId = null;
+
             try
             {
-                string sql = "Select * from User_Information where username='" + txtUser.Text + "' and password_hash='" + txtPass.Text + "'";
-                con = conn.openConnection();
-                cmd = new SqlCommand(sql, con);
-                SqlDataReader reader = cmd.ExecuteReader();
-                if (reader.HasRows)
+                using (SqlConnection c = conn.openConnection())
+                using (SqlCommand cm = new SqlCommand(
+                    "SELECT TOP 1 * FROM User_Information WHERE username=@u AND password_hash=@p", c))
                 {
-                    while (reader.Read())
+                    cm.Parameters.Add("@u", SqlDbType.VarChar, 100).Value = userHash;
+                    cm.Parameters.Add("@p", SqlDbType.VarChar, 100).Value = passHash;
+
+                    using (SqlDataReader r = cm.ExecuteReader())
                     {
-                        User_ID = reader[0].ToString();
+                        if (r.Read())
+                            userId = r[0].ToString();
                     }
                 }
-                con.Close();
             }
-            catch (Exception ex)
+            catch
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                lblMessage.Text = "Login failed. Please try again.";
+                return;
             }
+
+            if (userId != null)
             {
-                con = conn.openConnection();
-                SqlDataAdapter dt = new SqlDataAdapter("Select * from User_Information where username='" + txtUser.Text + "' And password_hash='" + txtPass.Text + "'", con);
-                DataTable ds = new System.Data.DataTable();
-                dt.Fill(ds);
-                if (ds.Rows.Count == 1)
-                {
-                    Session["Username"] = txtUser.Text;
-                    Session["Password"] = txtPass.Text;
-                    Session["User_ID"] = User_ID;
-                    Response.Redirect("Deahboard.aspx");
-                    ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Employee Information Saved Successfully!');", true);
-                }
-                else
-                {
-                    lblMessage.Text = "Invalid username or password!";
-                }
-                con.Close();
+                Session["Username"] = user;   // আসল নাম, hash না
+                Session["User_ID"] = userId;
+                Response.Redirect("Deahboard.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
             }
-
-
-
-
+            else
+            {
+                lblMessage.Text = "Invalid username or password!";
+            }
         }
     }
 }

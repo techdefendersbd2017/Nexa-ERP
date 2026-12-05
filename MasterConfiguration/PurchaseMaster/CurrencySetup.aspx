@@ -23,9 +23,9 @@
         }
     </style>
     <script type="text/javascript">
-        // পেজ লোড হওয়ার পর স্ক্রোল পজিশন সেট করা
-        window.onload = function () {
-            var scrollPos = document.getElementById('<%= hfScrollPosition.ClientID %>').value;
+// পেজ লোড হওয়ার পর স্ক্রোল পজিশন সেট করা
+window.onload = function () {
+    var scrollPos = document.getElementById('<%= hfScrollPosition.ClientID %>').value;
             if (scrollPos) {
                 window.scrollTo(0, scrollPos);
             }
@@ -121,6 +121,7 @@
                             <div class="d-flex gap-2 mt-4">
                                 <asp:Button ID="btnSave" runat="server" CssClass="btn btn-success px-4" Text="Save"
                                     OnClick="btnSave_Click" ValidationGroup="CurrencyGroup" CausesValidation="true" />
+                                <asp:Button ID="btnDelete" runat="server" Text="Delete" CssClass="btn btn-danger px-4" OnClick="btnDelete_Click" CausesValidation="false" OnClientClick="return confirm('Are you sure you want to delete this record?');" />
                                 <asp:Button ID="btnCancel" runat="server" CssClass="btn btn-secondary px-4" Text="Cancel"
                                     OnClick="btnCancel_Click" CausesValidation="false" />
                             </div>
@@ -168,3 +169,5 @@
     </form>
 </body>
 </html>
+
+

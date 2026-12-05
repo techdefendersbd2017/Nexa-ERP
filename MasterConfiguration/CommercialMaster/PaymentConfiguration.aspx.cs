@@ -7,7 +7,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.MasterConfiguration.CommercialMaster
 {
-    public partial class PaymentConfiguration : System.Web.UI.Page
+    public partial class PaymentConfiguration : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
@@ -51,6 +51,8 @@ namespace Nexa_ERP.MasterConfiguration.CommercialMaster
 
         protected void btnAddNew_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             ClearForm();
             ClientScript.RegisterStartupScript(this.GetType(), "showForm", "showFormView();", true);
         }
@@ -98,6 +100,10 @@ namespace Nexa_ERP.MasterConfiguration.CommercialMaster
 
         protected void btnUpdate_Click(object sender, EventArgs e)
         {
+            string __pid = Convert.ToString(ViewState["TermId"]) ?? "";
+            __pid = __pid.Trim();
+            if (!EnsureSave(__pid == "" || __pid == "0")) return;
+
             if (string.IsNullOrWhiteSpace(txtTermName.Text) || string.IsNullOrWhiteSpace(txtDueDay.Text))
             {
                 ShowAlert("Term Name and Due Day are required.");
@@ -153,6 +159,8 @@ namespace Nexa_ERP.MasterConfiguration.CommercialMaster
 
         protected void btnDelete_Click(object sender, EventArgs e)
         {
+            if (!EnsureDelete()) return;
+
             if (ViewState["TermId"] == null)
             {
                 ShowAlert("Please select a Payment Term from the list, edit it, and then delete it.");
@@ -205,3 +213,5 @@ namespace Nexa_ERP.MasterConfiguration.CommercialMaster
         }
     }
 }
+
+

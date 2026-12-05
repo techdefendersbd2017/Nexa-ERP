@@ -1,11 +1,7 @@
 ﻿using Nexa_ERP.Connection;
 using System;
-using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
-using System.Drawing;
-using System.Linq;
-using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -15,172 +11,239 @@ namespace Nexa_ERP.Inventory.InventoryConfiguration
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
-        SqlCommand cmd;
 
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!IsPostBack)
             {
-                Load_BranchInfoarmation();
+                Load_BranchInformation();
+                LoadStoreInformation();
             }
         }
-        private void Load_BranchInfoarmation()
+
+        // ---------- BRANCH DROPDOWN ----------
+        private void Load_BranchInformation()
         {
             try
             {
                 con = conn.openConnection();
-                string query = "SELECT * FROM vw_Branch_Information ORDER BY Branch_Name";
-                using (SqlCommand cmd = new SqlCommand(query, con))
+                using (SqlCommand cmd = new SqlCommand(
+                    "SELECT BranchID, BranchName FROM BranchInformation ORDER BY BranchName", con))
                 {
-                    SqlDataAdapter da = new SqlDataAdapter(cmd);
                     DataTable dt = new DataTable();
-                    da.Fill(dt);
+                    new SqlDataAdapter(cmd).Fill(dt);
+
+                    // "-- Select Branch --" .aspx এ আছে (AppendDataBoundItems=true)
                     ddlBranchName.DataSource = dt;
-                    ddlBranchName.DataTextField = "Branch_Name";
-                    ddlBranchName.DataValueField = "Branch_ID";
+                    ddlBranchName.DataTextField = "BranchName";
+                    ddlBranchName.DataValueField = "BranchID";
                     ddlBranchName.DataBind();
-                    ddlBranchName.Items.Insert(0, new ListItem("--Select Branch--", "0"));
                 }
-                con.Close();
             }
-            catch (Exception ex)
-            {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
-            }
+            catch (Exception ex) { ShowAlert(ex.Message); }
+            finally { CloseConnection(); }
         }
 
+        // ---------- LOAD / SEARCH (sp_CrateStore_GetAll) ----------
         private void LoadStoreInformation()
         {
             try
             {
+                string branchId = ddlBranchName.SelectedValue;
+                if (string.IsNullOrWhiteSpace(branchId)) branchId = "0";
+
                 con = conn.openConnection();
+                using (SqlCommand cmd = new SqlCommand("dbo.sp_CrateStore_GetAll", con))
                 {
-                    SqlDataAdapter da = new SqlDataAdapter("SELECT * FROM CrateStore where BranchName='"+ ddlBranchName .SelectedValue+ "' ORDER BY StoreName ASC", con);
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@Search", txtSearch.Text.Trim());
+                    cmd.Parameters.AddWithValue("@BranchId", branchId);
+
                     DataTable dt = new DataTable();
-                    da.Fill(dt);
+                    new SqlDataAdapter(cmd).Fill(dt);
+
                     gvCrateStore.DataSource = dt;
                     gvCrateStore.DataBind();
                 }
-                con.Close();
             }
-            catch (Exception ex)
-            {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
-                    "alert('" + ex.Message.Replace("'", "\\'") + "');", true);
-            }
-            finally
-            {
-                if (con != null && con.State == ConnectionState.Open)
-                {
-                    con.Close();
-                }
-            }
+            catch (Exception ex) { ShowAlert(ex.Message); }
+            finally { CloseConnection(); }
         }
 
-        private void clearform()
+        protected void btnSearch_Click(object sender, EventArgs e)
         {
-            txtStoreId.Text = txtStoreName.Text = string.Empty;
-            ddlStatus.SelectedValue = "Active";
-            btnSaveStoreName.Text = "Save";
+            gvCrateStore.SelectedIndex = -1;
+            LoadStoreInformation();
         }
 
-        protected void gvCrateStore_SelectedIndexChanged(object sender, EventArgs e)
+        protected void txtSearch_TextChanged(object sender, EventArgs e)
         {
-            txtStoreId.Text = gvCrateStore.SelectedRow.Cells[0].Text;
-            try
-            {
-                string sql = "SELECT * FROM CrateStore WHERE StoreId = '" + txtStoreId.Text + "'";
-                con = conn.openConnection();
-                cmd = new SqlCommand(sql, con);
-                SqlDataReader reader = cmd.ExecuteReader();
-                if (reader.HasRows)
-                {
-                    while (reader.Read())
-                    {
-                        ddlBranchName.SelectedValue = reader["BranchName"].ToString();
-                        txtStoreName.Text = reader["StoreName"].ToString();
-                        ddlStatus.SelectedValue = reader["Status"].ToString();
-                    }
-                    btnSaveStoreName.Text = "Update";
-                }
-                else
-                {
-                    clearform();
-                }
-                con.Close();
-            }
-            catch (Exception ex)
-            {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
-            }
-            finally
-            {
-                if (con != null && con.State == ConnectionState.Open)
-                {
-                    con.Close();
-                }
-            }
-        }
-
-        protected void btnCancel_Click(object sender, EventArgs e)
-        {
-            clearform();
-        }
-
-        protected void btnSaveStoreName_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                con = conn.openConnection();
-                using (SqlCommand cmd = new SqlCommand("sp_CrateStore_SaveUpdate", con))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-
-                    int storeId = 0;
-                    if (!string.IsNullOrEmpty(txtStoreId.Text.Trim()))
-                    {
-                        int.TryParse(txtStoreId.Text.Trim(), out storeId);
-                    }
-
-                    cmd.Parameters.AddWithValue("@StoreId", storeId == 0 ? (object)DBNull.Value : storeId);
-                    cmd.Parameters.AddWithValue("@BranchName", string.IsNullOrEmpty(ddlBranchName.SelectedValue) ? (object)DBNull.Value : ddlBranchName.SelectedValue);
-                    cmd.Parameters.AddWithValue("@StoreName", string.IsNullOrEmpty(txtStoreName.Text.Trim()) ? (object)DBNull.Value : txtStoreName.Text.Trim());
-                    cmd.Parameters.AddWithValue("@Status", ddlStatus.SelectedValue);
-
-                    // যদি Stored Procedure থেকে ActionType রিটার্ন করাতে চান, তবে নিচে এক্সিকিউট রিডার ব্যবহার করতে পারেন।
-                    // অথবা সাধারণ ExecuteNonQuery দিয়েও করতে পারেন। নিচে স্ট্যান্ডার্ড ফরম্যাট দেওয়া হলো:
-                    cmd.ExecuteNonQuery();
-
-                    if (storeId == 0)
-                    {
-                        ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Crate Store Saved Successfully!');", true);
-                    }
-                    else
-                    {
-                        ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Crate Store Updated Successfully!');", true);
-                    }
-
-                    clearform();
-                    LoadStoreInformation();
-                }
-            }
-            catch (Exception ex)
-            {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Error: " + ex.Message.Replace("'", "\\'") + "');", true);
-            }
-            finally
-            {
-                if (con != null && con.State == ConnectionState.Open)
-                {
-                    con.Close();
-                }
-            }
+            gvCrateStore.SelectedIndex = -1;
+            LoadStoreInformation();
         }
 
         protected void ddlBranchName_SelectedIndexChanged(object sender, EventArgs e)
         {
-
+            gvCrateStore.SelectedIndex = -1;
             LoadStoreInformation();
+        }
+
+        // ---------- SAVE (sp_CrateStore_SaveUpdate) ----------
+        protected void btnSaveStoreName_Click(object sender, EventArgs e)
+        {
+            Page.Validate("vgStore");
+            if (!Page.IsValid) return;
+
+            string branchId = (ddlBranchName.SelectedValue ?? string.Empty).Trim();
+            if (branchId.Length == 0 || branchId == "0")
+            {
+                ShowAlert("[CS] Please select a branch. Selected value = [" + ddlBranchName.SelectedValue + "], items = " + ddlBranchName.Items.Count);
+                return;
+            }
+
+            string storeName = txtStoreName.Text.Trim();
+            if (string.IsNullOrEmpty(storeName))
+            {
+                ShowAlert("Please enter Store Name.");
+                return;
+            }
+
+            int storeId = 0;
+            int.TryParse(txtStoreId.Text.Trim(), out storeId);   // 0 => Insert
+
+            try
+            {
+                con = conn.openConnection();
+                using (SqlCommand cmd = new SqlCommand("dbo.sp_CrateStore_SaveUpdate", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@StoreId", storeId == 0 ? (object)DBNull.Value : storeId);
+                    cmd.Parameters.AddWithValue("@BranchId", branchId);
+                    cmd.Parameters.AddWithValue("@StoreName", storeName);
+                    cmd.Parameters.AddWithValue("@Status", ddlStatus.SelectedValue);
+                    cmd.ExecuteNonQuery();
+                }
+
+                ShowAlert(storeId == 0 ? "Crate Store Saved Successfully!" : "Crate Store Updated Successfully!");
+                ClearForm();            // Branch ঠিক থাকবে, পরপর একই branch-এ store যোগ করা যাবে
+                LoadStoreInformation();
+            }
+            catch (SqlException ex) { ShowAlert(ex.Message); }   // RAISERROR (duplicate etc.)
+            catch (Exception ex) { ShowAlert("Error: " + ex.Message); }
+            finally { CloseConnection(); }
+        }
+
+        // ---------- CANCEL ----------
+        protected void btnCancel_Click(object sender, EventArgs e)
+        {
+            ClearForm();
+            ddlBranchName.SelectedValue = "0";
+            txtSearch.Text = string.Empty;
+            LoadStoreInformation();
+        }
+
+        // ---------- EDIT (grid row থেকে form fill) ----------
+        protected void gvCrateStore_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            try
+            {
+                int storeId = Convert.ToInt32(gvCrateStore.SelectedDataKey.Value);
+
+                con = conn.openConnection();
+                using (SqlCommand cmd = new SqlCommand(
+                    "SELECT StoreId, BranchId, StoreName, Status FROM dbo.CrateStore WHERE StoreId = @StoreId", con))
+                {
+                    cmd.Parameters.AddWithValue("@StoreId", storeId);
+
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            txtStoreId.Text = reader["StoreId"].ToString();
+                            txtStoreName.Text = reader["StoreName"].ToString();
+
+                            ListItem br = ddlBranchName.Items.FindByValue(reader["BranchId"].ToString());
+                            if (br != null)
+                            {
+                                ddlBranchName.ClearSelection();
+                                br.Selected = true;
+                            }
+
+                            string status = reader["Status"].ToString().Trim();
+                            ddlStatus.SelectedValue =
+                                status.Equals("Inactive", StringComparison.OrdinalIgnoreCase) ? "Inactive" : "Active";
+
+                            btnSaveStoreName.Text = "Update";
+                        }
+                        else
+                        {
+                            ClearForm();
+                        }
+                    }
+                }
+            }
+            catch (Exception ex) { ShowAlert(ex.Message); }
+            finally { CloseConnection(); }
+        }
+
+        // ---------- DELETE (sp_CrateStore_Delete) ----------
+        protected void gvCrateStore_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName != "DeleteRow") return;
+
+            try
+            {
+                int id = Convert.ToInt32(e.CommandArgument);
+
+                con = conn.openConnection();
+                using (SqlCommand cmd = new SqlCommand("dbo.sp_CrateStore_Delete", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@StoreId", id);
+                    cmd.ExecuteNonQuery();
+                }
+
+                ShowAlert("Crate Store Deleted Successfully!");
+                ClearForm();
+                LoadStoreInformation();
+            }
+            catch (SqlException ex)
+            {
+                // 547 = Foreign key / constraint error
+                if (ex.Number == 547)
+                    ShowAlert("Cannot delete: this store is used in other records.");
+                else
+                    ShowAlert("Delete failed: " + ex.Message);
+            }
+            catch (Exception ex) { ShowAlert("Error: " + ex.Message); }
+            finally { CloseConnection(); }
+        }
+
+        // ---------- HELPERS ----------
+        private void ClearForm()
+        {
+            txtStoreId.Text = string.Empty;
+            txtStoreName.Text = string.Empty;
+            ddlStatus.SelectedValue = "Active";
+            btnSaveStoreName.Text = "Save";
+            gvCrateStore.SelectedIndex = -1;
+        }
+
+        private void CloseConnection()
+        {
+            if (con != null && con.State == ConnectionState.Open)
+                con.Close();
+        }
+
+        private void ShowAlert(string message)
+        {
+            string safe = (message ?? string.Empty)
+                                 .Replace("\\", "\\\\")
+                                 .Replace("'", "\\'")
+                                 .Replace("\r", " ")
+                                 .Replace("\n", " ");
+            ScriptManager.RegisterStartupScript(this, this.GetType(), Guid.NewGuid().ToString(),
+                "alert('" + safe + "');", true);
         }
     }
 }

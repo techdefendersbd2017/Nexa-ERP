@@ -440,6 +440,14 @@
         });
     }
 
+    // ===== [নতুন] মডিউলের নাম => সেই মডিউলের ড্যাশবোর্ড পেজ =====
+    // নতুন মডিউলের ড্যাশবোর্ড বানালে এখানে আরেকটি লাইন যোগ করলেই হবে।
+    // পথটি আপনার ফোল্ডার অনুযায়ী মিলিয়ে নিন।
+    var DASHBOARD_PAGES = {
+        "HRM & Payroll": "HRMPayroll/HRMDashboard.aspx",
+        "Procurement": "Procurement/ProcurementDashboard.aspx"
+    };
+
     function selectModule(moduleId) {
 
         document.querySelectorAll(".tree-root > li.module-item").forEach(function (li) {
@@ -461,6 +469,16 @@
         document.getElementById("pageTitleBar").innerHTML =
             '<i class="bi bi-info-circle text-primary"></i> Please select a form from the left menu.';
         document.getElementById("mainFrame").src = "about:blank";
+
+        // ===== [নতুন] এই মডিউলের ড্যাশবোর্ড পেজ থাকলে সেটি দেখানো =====
+        var modName = submenu ? (submenu.getAttribute("data-module-name") || "").trim() : "";
+        var dashUrl = DASHBOARD_PAGES[modName];
+        if (!dashUrl && /procurement/i.test(modName)) dashUrl = DASHBOARD_PAGES["Procurement"];
+        if (dashUrl) {
+            document.getElementById("pageTitleBar").innerHTML =
+                '<i class="bi bi-speedometer2 text-primary"></i> ' + modName + ' / Dashboard';
+            document.getElementById("mainFrame").src = dashUrl;
+        }
     }
 
     function backToModules() {
@@ -638,13 +656,13 @@ function searchMenu() {
 
     // সার্চ বক্স খালি হলে সব কিছু আগের অবস্থায় (collapsed) ফিরিয়ে দেওয়া
     if (term === '') {
-        moduleItems.forEach(function(modLi) {
+        moduleItems.forEach(function (modLi) {
             modLi.style.display = '';
             var subUl = modLi.querySelector(':scope > ul.submenu');
             if (subUl) {
                 subUl.style.display = 'none';
-                subUl.querySelectorAll('li').forEach(function(li) { li.style.display = ''; });
-                subUl.querySelectorAll('ul.pages').forEach(function(pagesUl) {
+                subUl.querySelectorAll('li').forEach(function (li) { li.style.display = ''; });
+                subUl.querySelectorAll('ul.pages').forEach(function (pagesUl) {
                     pagesUl.style.display = 'none';
                 });
                 var icon = modLi.querySelector(':scope > a .toggle-icon');
@@ -654,19 +672,19 @@ function searchMenu() {
         return;
     }
 
-    moduleItems.forEach(function(modLi) {
+    moduleItems.forEach(function (modLi) {
         var subUl = modLi.querySelector(':scope > ul.submenu');
         var moduleHasMatch = false;
 
         if (subUl) {
             var menuLis = subUl.querySelectorAll(':scope > li');
-            menuLis.forEach(function(menuLi) {
+            menuLis.forEach(function (menuLi) {
                 var pagesUl = menuLi.querySelector(':scope > ul.pages');
                 var menuHasMatch = false;
 
                 if (pagesUl) {
                     var formLis = pagesUl.querySelectorAll(':scope > li');
-                    formLis.forEach(function(formLi) {
+                    formLis.forEach(function (formLi) {
                         var a = formLi.querySelector('a[data-formurl]');
                         var formName = a ? a.textContent.trim().toLowerCase() : '';
                         var isMatch = formName.indexOf(term) > -1;
@@ -690,3 +708,5 @@ function searchMenu() {
 
 </body>
 </html>
+
+

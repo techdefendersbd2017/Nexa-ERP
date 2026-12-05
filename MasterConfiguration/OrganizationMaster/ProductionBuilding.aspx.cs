@@ -10,7 +10,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.ERPConfiguration.CompanyInformation
 {
-    public partial class ProductionBuilding : System.Web.UI.Page
+    public partial class ProductionBuilding : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         Database_Connection conn = new Database_Connection();
@@ -70,6 +70,8 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            if (!EnsureAction(ddlAction.Text)) return;
+
             try
             {
                 con = conn.openConnection();
@@ -143,3 +145,4 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
         }
     }
 }
+
