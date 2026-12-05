@@ -184,6 +184,7 @@
                                 <td class="px-3 py-2"><span class='px-2 py-0.5 rounded-full text-xs font-medium <%# Convert.ToBoolean(Eval("IsActive")) ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700" %>'><%#: Convert.ToBoolean(Eval("IsActive")) ? "Active" : "Inactive" %></span></td>
                                 <td class="px-3 py-2">
                                     <asp:LinkButton ID="lnkEdit" runat="server" CommandName="EditS" CommandArgument='<%# Eval("SupplierId") %>' CausesValidation="false" ToolTip="Edit" CssClass="inline-flex w-8 h-8 items-center justify-center rounded-md text-[#255C8C] hover:bg-blue-100 no-underline"><i class="fa-solid fa-pen-to-square"></i></asp:LinkButton>
+                                    <asp:LinkButton ID="lnkDelete" runat="server" CommandName="DelS" CommandArgument='<%# Eval("SupplierId") %>' CausesValidation="false" ToolTip="Delete" OnClientClick="return confirm('Delete this supplier?');" CssClass="ml-3 text-red-600 hover:text-red-800 no-underline"><i class="fa-solid fa-trash"></i></asp:LinkButton>
                                 </td>
                             </tr>
                         </ItemTemplate>
@@ -205,3 +206,5 @@ if (document.getElementById('<%= hfSupplierId.ClientID %>').value) {
 </script>
 </body>
 </html>
+
+

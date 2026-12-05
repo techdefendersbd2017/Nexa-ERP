@@ -9,7 +9,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.Procurement
 {
-    public partial class SupplierSetup : System.Web.UI.Page
+    public partial class SupplierSetup : Nexa_ERP.Security.SecurePage
     {
         // প্রতিবার নতুন object, কারণ using শেষে Dispose হলে পুরনো connection এর ConnectionString মুছে যায়
         private static SqlConnection OpenDb()
@@ -119,6 +119,9 @@ namespace Nexa_ERP.Procurement
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __sid = (hfSupplierId.Value ?? "").Trim();
+            if (!EnsureSave(__sid == "" || __sid == "0")) return;
+
             int id, creditDays = 0, currencyId;
             int.TryParse(hfSupplierId.Value, out id);
 
@@ -214,7 +217,9 @@ namespace Nexa_ERP.Procurement
         protected void ListView1_ItemCommand(object sender, ListViewCommandEventArgs e)
         {
             int id;
-            if (e.CommandName != "EditS" || !int.TryParse(Convert.ToString(e.CommandArgument), out id)) return;
+            if (!int.TryParse(Convert.ToString(e.CommandArgument), out id)) return;
+            if (e.CommandName == "DelS") { DeleteSupplier(id); return; }
+            if (e.CommandName != "EditS") return;
 
             try
             {
@@ -326,6 +331,35 @@ namespace Nexa_ERP.Procurement
         {
             string safe = HttpUtility.JavaScriptStringEncode(message ?? string.Empty);
             ScriptManager.RegisterStartupScript(this, this.GetType(), Guid.NewGuid().ToString(), "alert('" + safe + "');", true);
+        }
+
+        // Delete: কোনো PO/Requisition ইত্যাদিতে ব্যবহৃত Supplier মুছবে না
+        private void DeleteSupplier(int id)
+        {
+            if (!EnsureDelete()) return;
+
+            SqlConnection __c = null;
+            try
+            {
+                __c = OpenDb();
+                string __msg;
+                bool __ok = DeleteRecord(__c, "dbo.Supplier", "SupplierId", id.ToString(), out __msg);
+                if (__c.State != ConnectionState.Closed) __c.Close();
+                if (__ok)
+                {
+                    ClearForm();
+                    LoadList();
+                }
+                Alert(__msg);
+            }
+            catch (Exception ex)
+            {
+                Alert("Error: " + ex.Message);
+            }
+            finally
+            {
+                if (__c != null && __c.State != ConnectionState.Closed) __c.Close();
+            }
         }
     }
 }

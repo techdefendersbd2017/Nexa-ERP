@@ -8,7 +8,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.Procurement
 {
-    public partial class purchaseRequisition : System.Web.UI.Page
+    public partial class purchaseRequisition : Nexa_ERP.Security.SecurePage
     {
         // প্রতিবার নতুন object, কারণ using শেষে Dispose হলে পুরনো connection এর ConnectionString মুছে যায়
         private static SqlConnection OpenDb()
@@ -237,6 +237,10 @@ namespace Nexa_ERP.Procurement
         // =============================================================
         protected void btnAddItem_Click(object sender, EventArgs e)
         {
+            string __rid = (hfRequisitionId.Value ?? "").Trim();
+            bool __isNew = (__rid == "" || __rid == "0");
+            if (!EnsureSave(__isNew)) return;
+
             int itemId;
             if (!int.TryParse(ddlItemName.SelectedValue, out itemId))
             {
@@ -275,6 +279,8 @@ namespace Nexa_ERP.Procurement
                 return;
             }
 
+            WarnIfItemAlreadyRequested(itemId);
+
             DataRow row = dt.NewRow();
             row["ItemId"] = itemId;
             row["ItemName"] = ddlItemName.SelectedItem.Text;
@@ -307,6 +313,9 @@ namespace Nexa_ERP.Procurement
         protected void ListView2_ItemCommand(object sender, ListViewCommandEventArgs e)
         {
             if (e.CommandName != "RemoveItem") return;
+            string __rid = (hfRequisitionId.Value ?? "").Trim();
+            bool __isNew = (__rid == "" || __rid == "0");
+            if (!EnsureSave(__isNew)) return;
 
             int itemId = Convert.ToInt32(e.CommandArgument);
             foreach (DataRow row in RequisitionItems.Select("ItemId = " + itemId))
@@ -337,6 +346,10 @@ namespace Nexa_ERP.Procurement
 
         private void SaveRequisition(int statusId)
         {
+            string __rid = (hfRequisitionId.Value ?? "").Trim();
+            bool __isNew = (__rid == "" || __rid == "0");
+            if (!EnsureSave(__isNew)) return;
+
             if (string.IsNullOrEmpty(ddlBranch.SelectedValue))
             { ShowAlert("Please select a branch."); return; }
 
@@ -534,6 +547,8 @@ namespace Nexa_ERP.Procurement
         // =============================================================
         protected void btnCreateNew_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             ResetForm();
         }
 
@@ -584,7 +599,15 @@ namespace Nexa_ERP.Procurement
         // =============================================================
         protected void ListView1_ItemCommand(object sender, ListViewCommandEventArgs e)
         {
+            if (e.CommandName == "DeleteReq")
+            {
+                if (!EnsureDelete()) return;
+                DeleteRequisition(Convert.ToInt32(e.CommandArgument));
+                return;
+            }
+
             if (e.CommandName != "ReturnToDraft") return;
+            if (!EnsureEdit()) return;
 
             ReturnToDraft(Convert.ToInt32(e.CommandArgument));
         }
@@ -908,6 +931,82 @@ namespace Nexa_ERP.Procurement
                                  .Replace("\n", " ");
             ScriptManager.RegisterStartupScript(this, this.GetType(), Guid.NewGuid().ToString(),
                 "alert('" + safe + "');", true);
+        }
+
+        // =============================================================
+        //  Delete: শুধু Draft Requisition (sp_PurchaseRequisition_Delete যাচাই করে)
+        // =============================================================
+        private void DeleteRequisition(int reqId)
+        {
+            string msg;
+            try
+            {
+                using (SqlConnection con = OpenDb())
+                using (SqlCommand cmd = new SqlCommand("sp_PurchaseRequisition_Delete", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.Add("@RequisitionId", SqlDbType.Int).Value = reqId;
+                    cmd.Parameters.Add("@UserId", SqlDbType.NVarChar, 50).Value = MyUserId;
+                    cmd.Parameters.Add("@RoleId", SqlDbType.Int).Value = Session["RoleId"] == null ? 0 : Convert.ToInt32(Session["RoleId"]);
+                    SqlParameter pc = cmd.Parameters.Add("@ResultCode", SqlDbType.Int); pc.Direction = ParameterDirection.Output;
+                    SqlParameter pm = cmd.Parameters.Add("@ResultMessage", SqlDbType.NVarChar, 200); pm.Direction = ParameterDirection.Output;
+                    cmd.ExecuteNonQuery();
+                    msg = Convert.ToString(pm.Value);
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowAlert(ex.Message);
+                return;
+            }
+
+            LoadRequisitionList();
+            ShowAlert(msg);
+        }
+
+        // =============================================================
+        //  একই আইটেম অন্য ব্রাঞ্চ/বিভাগের খোলা Requisition-এ আছে কি না: শুধু সতর্কতা, আটকায় না।
+        //  (sp_PRItem_OpenRequests না থাকলে/ত্রুটি হলে নিঃশব্দে বাদ যায়, যাতে পেজ কাজ করতে থাকে)
+        // =============================================================
+        private void WarnIfItemAlreadyRequested(int itemId)
+        {
+            try
+            {
+                using (SqlConnection con = OpenDb())
+                using (SqlCommand cmd = new SqlCommand("sp_PRItem_OpenRequests", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.Add("@ItemId", SqlDbType.Int).Value = itemId;
+
+                    int branchId;
+                    cmd.Parameters.Add("@BranchId", SqlDbType.Int).Value =
+                        int.TryParse(ddlBranch.SelectedValue, out branchId) ? (object)branchId : DBNull.Value;
+
+                    int reqId;
+                    cmd.Parameters.Add("@ExcludeRequisitionId", SqlDbType.Int).Value =
+                        int.TryParse(hfRequisitionId.Value, out reqId) && reqId > 0 ? (object)reqId : DBNull.Value;
+
+                    DataTable dt = new DataTable();
+                    new SqlDataAdapter(cmd).Fill(dt);
+                    if (dt.Rows.Count == 0) return;
+
+                    DataRow r = dt.Rows[0];
+                    int count = Convert.ToInt32(r["ReqCount"]);
+                    if (count == 0) return;
+
+                    string text = "Note: this item is already requested in " + count + " other open requisition(s)"
+                        + " (same branch: " + Convert.ToInt32(r["SameBranchCount"])
+                        + ", other branches: " + Convert.ToInt32(r["OtherBranchCount"])
+                        + "), total open qty " + Convert.ToDecimal(r["TotalQty"]).ToString("N2")
+                        + (Convert.ToString(r["BranchList"]).Length > 0 ? " - " + Convert.ToString(r["BranchList"]) : "")
+                        + ". You can still add it. See the Requisition Demand page for details.";
+                    ShowAlert(text);
+                }
+            }
+            catch (Exception)
+            {
+                // সতর্কতা ঐচ্ছিক; ব্যর্থ হলে Requisition এন্ট্রি আটকাবে না
+            }
         }
     }
 }

@@ -573,10 +573,12 @@ function showNotification%28message%29 {
     <Content Include="MerchandisingMarketing\OrderInformation\StyleRegistrationSystem.aspx" />
     <Content Include="Planning\ProductionPlanning.aspx" />
     <Content Include="Procurement\ProcurementConsolidation.aspx" />
+    <Content Include="Procurement\ProcurementSetting.aspx" />
     <Content Include="Procurement\PurchaseManager.aspx" />
     <Content Include="Procurement\purchaseOrder.aspx" />
     <Content Include="Procurement\purchaseRequisition.aspx" />
     <Content Include="Procurement\Reports\purchaseRequisitionReport.aspx" />
+    <Content Include="Procurement\RequisitionDemand.aspx" />
     <Content Include="Procurement\supplierRateEntry.aspx" />
     <Content Include="Procurement\SupplierSetup.aspx" />
     <Content Include="Production\Cutting\BodyPartsNameEntry.aspx" />
@@ -1781,6 +1783,13 @@ function showNotification%28message%29 {
     <Compile Include="Procurement\ProcurementConsolidation.aspx.designer.cs">
       <DependentUpon>ProcurementConsolidation.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Procurement\ProcurementSetting.aspx.cs">
+      <DependentUpon>ProcurementSetting.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Procurement\ProcurementSetting.aspx.designer.cs">
+      <DependentUpon>ProcurementSetting.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Procurement\PurchaseManager.aspx.cs">
       <DependentUpon>PurchaseManager.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -1808,6 +1817,13 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="Procurement\Reports\purchaseRequisitionReport.aspx.designer.cs">
       <DependentUpon>purchaseRequisitionReport.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Procurement\RequisitionDemand.aspx.cs">
+      <DependentUpon>RequisitionDemand.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Procurement\RequisitionDemand.aspx.designer.cs">
+      <DependentUpon>RequisitionDemand.aspx</DependentUpon>
     </Compile>
     <Compile Include="Procurement\supplierRateEntry.aspx.cs">
       <DependentUpon>supplierRateEntry.aspx</DependentUpon>

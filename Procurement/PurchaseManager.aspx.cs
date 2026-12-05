@@ -8,7 +8,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.Procurement
 {
-    public partial class purchaseManager : System.Web.UI.Page
+    public partial class purchaseManager : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
@@ -178,6 +178,9 @@ namespace Nexa_ERP.Procurement
         // Edit মোডে ঐ সারি Update; নতুন হলে User/Role আগে থাকলে Update, না থাকলে Insert
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            string __mid = (hfManagerId.Value ?? "").Trim();
+            if (!EnsureSave(__mid == "" || __mid == "0")) return;
+
             bool byUser = rblType.SelectedValue == "U";
             string user = ddlUser.SelectedValue;
             int roleId = 0;
@@ -256,6 +259,7 @@ namespace Nexa_ERP.Procurement
 
             if (e.CommandName == "DelM")
             {
+                if (!EnsureDelete()) return;
                 try
                 {
                     con = conn.openConnection();
@@ -320,3 +324,5 @@ namespace Nexa_ERP.Procurement
         }
     }
 }
+
+

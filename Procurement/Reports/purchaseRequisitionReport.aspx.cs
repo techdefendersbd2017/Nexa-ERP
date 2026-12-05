@@ -5,7 +5,7 @@ using System.Data.SqlClient;
 
 namespace Nexa_ERP.Procurement
 {
-    public partial class purchaseRequisitionReport : System.Web.UI.Page
+    public partial class purchaseRequisitionReport : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
@@ -167,3 +167,4 @@ namespace Nexa_ERP.Procurement
         }
     }
 }
+

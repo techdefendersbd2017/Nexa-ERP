@@ -191,6 +191,17 @@
                                                 CssClass="ml-3 text-amber-600 hover:text-amber-800 no-underline">
                                                 <i class="fa-solid fa-rotate-left"></i>
                                             </asp:LinkButton>
+                                            <%-- শুধু Draft (StatusId = 1) মোছা যাবে; পারমিশন না থাকলে বাটন নিজে থেকে লুকায় --%>
+                                            <asp:LinkButton ID="lnkDelete" runat="server"
+                                                CommandName="DeleteReq"
+                                                CommandArgument='<%# Eval("RequisitionId") %>'
+                                                CausesValidation="false"
+                                                Visible='<%# Convert.ToInt32(Eval("StatusId")) == 1 %>'
+                                                OnClientClick="return confirm('Delete this draft requisition? This cannot be undone.');"
+                                                ToolTip="Delete Draft"
+                                                CssClass="ml-3 text-red-600 hover:text-red-800 no-underline">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </asp:LinkButton>
                                         </td>
                                     </tr>
                                 </ItemTemplate>
@@ -605,3 +616,5 @@ if (sessionStorage.getItem('PI_Page') === 'Requisition') {
 </script>
 </body>
 </html>
+
+
