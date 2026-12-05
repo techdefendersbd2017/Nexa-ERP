@@ -583,6 +583,7 @@ function showNotification%28message%29 {
     <Content Include="Procurement\supplierRateEntry.aspx" />
     <Content Include="Procurement\SupplierSetup.aspx" />
     <Content Include="Production\Cutting\BodyPartsNameEntry.aspx" />
+    <Content Include="Production\Cutting\CuttingBundlePrint.aspx" />
     <Content Include="Production\Cutting\cuttingContrastFabricsEntry.aspx" />
     <Content Include="Production\Cutting\cuttingNumberWiseRecutEntry.aspx" />
     <Content Include="Production\Cutting\cuttingReject.aspx" />
@@ -1853,6 +1854,13 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="Production\Cutting\BodyPartsNameEntry.aspx.designer.cs">
       <DependentUpon>BodyPartsNameEntry.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Production\Cutting\CuttingBundlePrint.aspx.cs">
+      <DependentUpon>CuttingBundlePrint.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Production\Cutting\CuttingBundlePrint.aspx.designer.cs">
+      <DependentUpon>CuttingBundlePrint.aspx</DependentUpon>
     </Compile>
     <Compile Include="Production\Cutting\cuttingContrastFabricsEntry.aspx.cs">
       <DependentUpon>cuttingContrastFabricsEntry.aspx</DependentUpon>
