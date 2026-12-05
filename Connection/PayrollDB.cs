@@ -22,8 +22,8 @@ namespace Nexa_ERP.Connection
     }
     public class Database_Connection
     {
-        //private readonly string connString = @"Server=103.125.255.21,9438; Database=NexaMaster; User Id=techdefenders_bd; Password=KamrujamaN@12110;";
-        private readonly string connString = @"Server=.; Database=NexaMaster; User Id=sa; Password=bip1#;";
+        private readonly string connString = @"Server=103.125.255.21,9438; Database=NexaMaster; User Id=techdefenders_bd; Password=KamrujamaN@12110;";
+        //private readonly string connString = @"Server=.; Database=NexaMaster; User Id=sa; Password=bip1#;";
 
 
         public SqlConnection openConnection()

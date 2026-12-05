@@ -269,27 +269,62 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
                             " WHERE Work_date >= @f AND Work_date < @t AND ID_No IN (" + string.Join(",", ps) + ")" +
                             punchFilter;
 
-                        if (!single && types.Count > 0)
-                        {
-                            var tp = new List<string>();
-                            for (int k = 0; k < types.Count; k++)
-                            {
-                                string p = "@s" + k;
-                                tp.Add(p);
-                                cmd.Parameters.Add(p, SqlDbType.NVarChar, 50).Value = types[k];
-                            }
-                            sql += " AND att_status IN (" + string.Join(",", tp) + ")";
-                        }
                         cmd.CommandText = sql;
 
                         using (var da = new SqlDataAdapter(cmd)) da.Fill(result);
                     }
                 }
 
-                if (result.Rows.Count > 0)
-                    result.DefaultView.Sort = "Work_date ASC, ID_No ASC";
-                return result.DefaultView.ToTable();
+                // একই ID + একই তারিখে একটি মাত্র রো রাখা
+                DataTable unique = RemoveDuplicates(result, org ? "org_in_time" : "in_time", "out_time");
+
+                // Attendance Type ফিল্টার ডুপ্লিকেট বাদ দেওয়ার পরে (নইলে Present দিনের বাড়তি Absent রো চলে আসত)
+                if (!single && types.Count > 0)
+                {
+                    var wanted = new HashSet<string>(types.Select(x => x.Trim()), StringComparer.OrdinalIgnoreCase);
+                    for (int i = unique.Rows.Count - 1; i >= 0; i--)
+                        if (!wanted.Contains(Convert.ToString(unique.Rows[i]["att_status"]).Trim()))
+                            unique.Rows.RemoveAt(i);
+                }
+
+                if (unique.Rows.Count > 0)
+                    unique.DefaultView.Sort = "Work_date ASC, ID_No ASC";
+                return unique.DefaultView.ToTable();
             }
+        }
+
+        // ================= Duplicate Remove =================
+        // View থেকে একই ID + তারিখে একাধিক রো এলে একটি রাখা হয়:
+        // ১) যে রো তে In/Out পাঞ্চ বেশি  ২) যেটি Absent নয়  ৩) যার In Time আগে
+        // বাছাই করা রো তে In বা Out ফাঁকা থাকলে অন্য রো থেকে পূরণ হয়
+        static DataTable RemoveDuplicates(DataTable dt, string inCol, string outCol)
+        {
+            DataTable clean = dt.Clone();
+            if (dt.Rows.Count == 0) return clean;
+
+            var groups = dt.Rows.Cast<DataRow>()
+                .GroupBy(r => Convert.ToString(r["ID_No"]) + "|" +
+                              Convert.ToDateTime(r["Work_date"]).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+            foreach (var g in groups)
+            {
+                List<DataRow> list = g
+                    .OrderByDescending(r => (r[inCol] != DBNull.Value ? 1 : 0) + (r[outCol] != DBNull.Value ? 1 : 0))
+                    .ThenBy(r => Convert.ToString(r["att_status"]).Trim().Equals("Absent", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
+                    .ThenBy(r => r[inCol] != DBNull.Value ? Convert.ToString(r[inCol]) : "~")
+                    .ToList();
+
+                clean.ImportRow(list[0]);
+                DataRow best = clean.Rows[clean.Rows.Count - 1];
+
+                foreach (string col in new[] { inCol, outCol })
+                {
+                    if (best[col] != DBNull.Value) continue;
+                    DataRow other = list.FirstOrDefault(r => r[col] != DBNull.Value);
+                    if (other != null) best[col] = other[col];
+                }
+            }
+            return clean;
         }
 
         // ================= In Missing / Out Missing (Desktop: button6 / button7) =================
@@ -354,19 +389,27 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
                         cmd.Parameters.Add("@f", SqlDbType.DateTime).Value = from;
                         cmd.Parameters.Add("@t", SqlDbType.DateTime).Value = till.AddDays(1);
 
-                        // inp -> in_time ফাঁকা (In পাঞ্চ নেই), outp -> out_time ফাঁকা (Out পাঞ্চ নেই)
-                        string timeCol = col == "inp" ? "in_time" : "out_time";
+                        // সব রো আনা হচ্ছে; পাঞ্চ ফাঁকা কি না তা ডুপ্লিকেট বাদ দেওয়ার পরে দেখা হবে
                         cmd.CommandText =
-                            "SELECT ID_No, Name, Designation, Work_date FROM View_Manual_Attendance_New " +
-                            " WHERE " + timeCol + " IS NULL AND Work_date >= @f AND Work_date < @t AND ID_No IN (" + string.Join(",", ps) + ")";
+                            "SELECT ID_No, Name, Designation, Work_date, " +
+                            " CAST(in_time AS time) AS in_time, CAST(out_time AS time) AS out_time, att_status" +
+                            " FROM View_Manual_Attendance_New " +
+                            " WHERE Work_date >= @f AND Work_date < @t AND ID_No IN (" + string.Join(",", ps) + ")";
 
                         using (var da = new SqlDataAdapter(cmd)) da.Fill(result);
                     }
                 }
 
-                if (result.Rows.Count > 0)
-                    result.DefaultView.Sort = "Work_date ASC, ID_No ASC";
-                return result.DefaultView.ToTable();
+                DataTable unique = RemoveDuplicates(result, "in_time", "out_time");
+
+                // inp -> in_time ফাঁকা (In পাঞ্চ নেই), outp -> out_time ফাঁকা (Out পাঞ্চ নেই)
+                string timeCol = col == "inp" ? "in_time" : "out_time";
+                for (int i = unique.Rows.Count - 1; i >= 0; i--)
+                    if (unique.Rows[i][timeCol] != DBNull.Value) unique.Rows.RemoveAt(i);
+
+                if (unique.Rows.Count > 0)
+                    unique.DefaultView.Sort = "Work_date ASC, ID_No ASC";
+                return unique.DefaultView.ToTable();
             }
         }
 
