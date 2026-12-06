@@ -589,7 +589,7 @@ function showNotification%28message%29 {
     <Content Include="Production\Cutting\cuttingReject.aspx" />
     <Content Include="Production\Cutting\CuttingTable.aspx" />
     <Content Include="Production\Cutting\DailyCuttingEntry.aspx" />
-    <Content Include="Production\Cutting\DailyCuttingTargetAndManpowerSet.aspx" />
+    <Content Include="Industrial_Engineering\DailyProductionTarget\DailyCuttingTargetAndManpowerSet.aspx" />
     <Content Include="Production\Cutting\DailyPieceCuttingEntry.aspx" />
     <Content Include="Production\Cutting\SizeGradingOrPOtoPOTransfer.aspx" />
     <Content Include="Production\Cutting\StyleWiseBundlePartsMapping.aspx" />
@@ -1897,11 +1897,11 @@ function showNotification%28message%29 {
     <Compile Include="Production\Cutting\DailyCuttingEntry.aspx.designer.cs">
       <DependentUpon>DailyCuttingEntry.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Production\Cutting\DailyCuttingTargetAndManpowerSet.aspx.cs">
+    <Compile Include="Industrial_Engineering\DailyProductionTarget\DailyCuttingTargetAndManpowerSet.aspx.cs">
       <DependentUpon>DailyCuttingTargetAndManpowerSet.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Production\Cutting\DailyCuttingTargetAndManpowerSet.aspx.designer.cs">
+    <Compile Include="Industrial_Engineering\DailyProductionTarget\DailyCuttingTargetAndManpowerSet.aspx.designer.cs">
       <DependentUpon>DailyCuttingTargetAndManpowerSet.aspx</DependentUpon>
     </Compile>
     <Compile Include="Production\Cutting\DailyPieceCuttingEntry.aspx.cs">
@@ -2266,7 +2266,6 @@ function showNotification%28message%29 {
   <ItemGroup>
     <Folder Include="APIControlar\" />
     <Folder Include="HRMPayroll\HRConfiguration\LockAndOthers\" />
-    <Folder Include="IndustrialEngineering\" />
     <Folder Include="Production\Embellishments\PrintandOthers\" />
     <Folder Include="Production\Embellishments\Wash\" />
     <Folder Include="Production\SewingProduction\" />

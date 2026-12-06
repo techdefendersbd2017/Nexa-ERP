@@ -14,6 +14,9 @@ namespace Nexa_ERP.Production.Cutting
     {
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
 
+        private const string BtnAddHtml = "<i class=\"fa-solid fa-plus text-xs\"></i> <span>Add</span>";
+        private const string BtnUpdateHtml = "<i class=\"fa-solid fa-check text-xs\"></i> <span>Update Row</span>";
+
         private sealed class ConScope : IDisposable
         {
             public SqlConnection Con { get; private set; }
@@ -65,6 +68,20 @@ namespace Nexa_ERP.Production.Cutting
             set { ViewState["EditingIndex"] = value; }
         }
 
+        /// <summary>
+        /// বর্তমানে ফর্মে লোড থাকা Master এর Id (hfTargetId এ থাকে, খালি মানে নতুন)।
+        /// JS এর "Add New" চাপলে এই hidden field দেখেই ফর্ম ক্লিয়ার করা হয়।
+        /// </summary>
+        private int? CurrentMasterId
+        {
+            get
+            {
+                int id;
+                return int.TryParse(hfTargetId.Value, out id) && id > 0 ? (int?)id : null;
+            }
+            set { hfTargetId.Value = value.HasValue ? value.Value.ToString() : ""; }
+        }
+
         #region Page Load
 
         protected void Page_Load(object sender, EventArgs e)
@@ -72,6 +89,13 @@ namespace Nexa_ERP.Production.Cutting
             if (!IsPostBack)
             {
                 hfUserId.Value = Session["UserId"] != null ? Session["UserId"].ToString() : "0";
+
+                // Search (List page) default
+                txtFromDate.Text = DateTime.Today.AddDays(-30).ToString("yyyy-MM-dd");
+                txtToDate.Text = DateTime.Today.ToString("yyyy-MM-dd");
+                LoadSearchFloors();
+
+                // Entry form
                 txtDate.Text = DateTime.Today.ToString("yyyy-MM-dd");
                 LoadFloors();
                 LoadTables(null);
@@ -79,6 +103,8 @@ namespace Nexa_ERP.Production.Cutting
                 LoadStyles(null);
                 LoadPOs(null, null);
                 ResetForm(false);
+
+                LoadList();
                 HideMessage();
             }
         }
@@ -96,6 +122,12 @@ namespace Nexa_ERP.Production.Cutting
         {
             int v;
             return int.TryParse(s, out v) ? (object)v : null;
+        }
+
+        private static object DateOrNull(string s)
+        {
+            DateTime d;
+            return DateTime.TryParse(s, out d) ? (object)d : null;
         }
 
         private DataTable Query(string sql, params SqlParameter[] ps)
@@ -139,6 +171,114 @@ namespace Nexa_ERP.Production.Cutting
         {
             int uid;
             return int.TryParse(hfUserId.Value, out uid) && uid > 0 ? (object)uid : DBNull.Value;
+        }
+
+        private void SetAddButton(bool updateMode)
+        {
+            btnAdd.Text = updateMode ? BtnUpdateHtml : BtnAddHtml;
+        }
+
+        /// <summary>লিস্ট পেজে ফিরে যাওয়ার জন্য (client এর sessionStorage সেট করে)</summary>
+        private void GoToList()
+        {
+            Page.ClientScript.RegisterStartupScript(GetType(), "goList",
+                "sessionStorage.setItem('CT_Page','List');", true);
+        }
+
+        /// <summary>ফর্ম পেজে থাকার জন্য</summary>
+        private void StayOnForm()
+        {
+            Page.ClientScript.RegisterStartupScript(GetType(), "goForm",
+                "sessionStorage.setItem('CT_Page','Form');", true);
+        }
+
+        #endregion
+
+        #region List page (Search / Saved Entries)
+
+        private void LoadSearchFloors()
+        {
+            try
+            {
+                Fill(ddlSearchFloor,
+                    Query(@"SELECT DISTINCT FloorId, CAST(FloorId AS NVARCHAR(20)) AS FloorName
+                            FROM dbo.CuttingTable ORDER BY FloorId"),
+                    "FloorName", "FloorId", "--Select Floor--");
+            }
+            catch (Exception ex) { ShowMessage("Could not load floors. " + ex.Message, false); }
+        }
+
+        private void LoadList()
+        {
+            try
+            {
+                DataTable dt = Query(@"
+                    SELECT m.MasterId AS TargetId,
+                           m.TargetDate,
+                           CAST(m.FloorId AS NVARCHAR(20)) AS FloorName,
+                           t.Name AS TableName,
+                           m.TargetHour,
+                           m.TargetEfficiency,
+                           m.CuttingMan,
+                           m.CuttingAssistant,
+                           ISNULL(d.TotalDayTarget, 0) AS TotalDayTarget,
+                           ISNULL(m.IsActive, 0) AS IsActive
+                    FROM dbo.Cutting_DailyTargetMaster m
+                    LEFT JOIN dbo.CuttingTable t ON t.CuttingTableId = m.CuttingTableId
+                    LEFT JOIN (SELECT MasterId, SUM(DayTarget) AS TotalDayTarget
+                               FROM dbo.Cutting_DailyTargetDetail GROUP BY MasterId) d
+                           ON d.MasterId = m.MasterId
+                    WHERE (@From IS NULL OR m.TargetDate >= @From)
+                      AND (@To   IS NULL OR m.TargetDate <= @To)
+                      AND (@F    IS NULL OR m.FloorId = @F)
+                    ORDER BY m.TargetDate DESC, m.MasterId DESC",
+                    P("@From", DateOrNull(txtFromDate.Text)),
+                    P("@To", DateOrNull(txtToDate.Text)),
+                    P("@F", IntOrNull(ddlSearchFloor.SelectedValue)));
+
+                ListView1.DataSource = dt;
+                ListView1.DataBind();
+            }
+            catch (Exception ex) { ShowMessage("Could not load saved entries. " + ex.Message, false); }
+        }
+
+        protected void btnSearch_Click(object sender, EventArgs e)
+        {
+            LoadList();
+            GoToList();
+        }
+
+        /// <summary>লিস্টের রো তে ডবল ক্লিক করলে (hfEditId এ MasterId থাকে)</summary>
+        protected void btnLoadEdit_Click(object sender, EventArgs e)
+        {
+            int masterId;
+            if (!int.TryParse(hfEditId.Value, out masterId)) return;
+
+            try
+            {
+                DataTable master = Query("SELECT * FROM dbo.Cutting_DailyTargetMaster WHERE MasterId = @M",
+                                         P("@M", masterId));
+                if (master.Rows.Count == 0)
+                {
+                    ShowMessage("Record not found.", false);
+                    GoToList();
+                    return;
+                }
+
+                // ফর্ম পরিষ্কার করে তারপর লোড
+                ResetForm(false);
+                ApplyMaster(master.Rows[0]);
+                LoadDetailsIntoGrid(masterId, copyMode: false);
+                StayOnForm();
+            }
+            catch (Exception ex)
+            {
+                ShowMessage("Could not load entry. " + ex.Message, false);
+            }
+            finally
+            {
+                hfEditId.Value = "";
+            }
         }
 
         #endregion
@@ -234,13 +374,13 @@ namespace Nexa_ERP.Production.Cutting
         protected void ddlFloor_SelectedIndexChanged(object sender, EventArgs e)
         {
             LoadTables(IntOrNull(ddlFloor.SelectedValue));
+            StayOnForm();
             HideMessage();
         }
 
         protected void ddlTable_SelectedIndexChanged(object sender, EventArgs e)
         {
-            // Table নির্বাচন হলে Master/Detail রিলোড করার প্রয়োজন নেই।
-            // শুধু previous error clear করা হচ্ছে।
+            StayOnForm();
             HideMessage();
         }
 
@@ -252,6 +392,7 @@ namespace Nexa_ERP.Production.Cutting
             ddlColor.Items.Clear();
             ddlColor.Items.Insert(0, new ListItem("-- Select Color --", ""));
             ClearBalanceFields();
+            StayOnForm();
             HideMessage();
         }
 
@@ -261,6 +402,7 @@ namespace Nexa_ERP.Production.Cutting
             ddlColor.Items.Clear();
             ddlColor.Items.Insert(0, new ListItem("-- Select Color --", ""));
             ClearBalanceFields();
+            StayOnForm();
             HideMessage();
         }
 
@@ -269,12 +411,14 @@ namespace Nexa_ERP.Production.Cutting
             object poId = IntOrNull(ddlPoNo.SelectedValue);
             LoadColors(poId);
             LoadOrderInfo(poId, null);
+            StayOnForm();
             HideMessage();
         }
 
         protected void ddlColor_SelectedIndexChanged(object sender, EventArgs e)
         {
             LoadOrderInfo(IntOrNull(ddlPoNo.SelectedValue), ddlColor.SelectedValue);
+            StayOnForm();
             HideMessage();
         }
 
@@ -335,6 +479,7 @@ namespace Nexa_ERP.Production.Cutting
         protected void txtTargetHour_TextChanged(object sender, EventArgs e)
         {
             RecalcTotals();
+            StayOnForm();
         }
 
         #endregion
@@ -343,6 +488,8 @@ namespace Nexa_ERP.Production.Cutting
 
         protected void btnAdd_Click(object sender, EventArgs e)
         {
+            StayOnForm();
+
             if (string.IsNullOrEmpty(ddlBuyer.SelectedValue) ||
                 string.IsNullOrEmpty(ddlStyleNo.SelectedValue) ||
                 string.IsNullOrEmpty(ddlPoNo.SelectedValue) ||
@@ -401,7 +548,7 @@ namespace Nexa_ERP.Production.Cutting
             {
                 Items[EditingIndex.Value] = item;
                 EditingIndex = null;
-                btnAdd.Text = "<i class=\"bi bi-plus-circle\"></i> Add";
+                SetAddButton(false);
             }
             else
             {
@@ -425,12 +572,15 @@ namespace Nexa_ERP.Production.Cutting
         {
             ClearEntryRow();
             EditingIndex = null;
-            btnAdd.Text = "<i class=\"bi bi-plus-circle\"></i> Add";
+            SetAddButton(false);
+            StayOnForm();
             HideMessage();
         }
 
         protected void GridView2_RowCommand(object sender, GridViewCommandEventArgs e)
         {
+            StayOnForm();
+
             int index;
             if (!int.TryParse(e.CommandArgument.ToString(), out index)) return;
             if (index < 0 || index >= Items.Count) return;
@@ -438,6 +588,8 @@ namespace Nexa_ERP.Production.Cutting
             if (e.CommandName == "DeleteRow")
             {
                 Items.RemoveAt(index);
+                EditingIndex = null;
+                SetAddButton(false);
                 BindGrid();
                 RecalcTotals();
             }
@@ -468,7 +620,7 @@ namespace Nexa_ERP.Production.Cutting
                 txtCutBalance.Text = it.CutBalance.ToString();
                 txtCutSMV.Text = it.SMV.ToString("0.00");
 
-                btnAdd.Text = "<i class=\"bi bi-check2\"></i> Update Row";
+                SetAddButton(true);
             }
         }
 
@@ -537,11 +689,14 @@ namespace Nexa_ERP.Production.Cutting
 
         protected void btnShow_Click(object sender, EventArgs e)
         {
+            StayOnForm();
             LoadMasterAndDetails();
         }
 
         protected void btnCopy_Click(object sender, EventArgs e)
         {
+            StayOnForm();
+
             if (string.IsNullOrEmpty(txtDate.Text) ||
                 string.IsNullOrEmpty(ddlFloor.SelectedValue) ||
                 string.IsNullOrEmpty(ddlTable.SelectedValue))
@@ -580,7 +735,7 @@ namespace Nexa_ERP.Production.Cutting
 
                 // Detail rows copy
                 LoadDetailsIntoGrid(prevMasterId, copyMode: true);
-                ViewState["CurrentMasterId"] = null;   // copy মানে নতুন record হিসেবে save হবে
+                CurrentMasterId = null;   // copy মানে নতুন record হিসেবে save হবে
 
                 ShowMessage("Copied from " + Convert.ToDateTime(m["TargetDate"]).ToString("dd-MMM-yyyy"), true);
             }
@@ -588,6 +743,25 @@ namespace Nexa_ERP.Production.Cutting
             {
                 ShowMessage("Copy failed. " + ex.Message, false);
             }
+        }
+
+        /// <summary>Master row টি ফর্মে বসায় (Show ও List থেকে Edit — দুই জায়গাতেই ব্যবহৃত)</summary>
+        private void ApplyMaster(DataRow m)
+        {
+            CurrentMasterId = Convert.ToInt32(m["MasterId"]);
+
+            txtDate.Text = Convert.ToDateTime(m["TargetDate"]).ToString("yyyy-MM-dd");
+            SafeSelect(ddlFloor, m["FloorId"].ToString());
+            LoadTables(IntOrNull(ddlFloor.SelectedValue));
+            SafeSelect(ddlTable, m["CuttingTableId"].ToString());
+
+            txtTargetHour.Text = m["TargetHour"] == DBNull.Value ? "" : Convert.ToDecimal(m["TargetHour"]).ToString("0.##");
+            txtCalculativeHour.Text = m["CalculativeHour"] == DBNull.Value ? "" : Convert.ToDecimal(m["CalculativeHour"]).ToString("0.##");
+            txtTargetEfficiency.Text = m["TargetEfficiency"] == DBNull.Value ? "" : Convert.ToDecimal(m["TargetEfficiency"]).ToString("0.####");
+            txtCuttingMan.Text = m["CuttingMan"].ToString();
+            txtCuttingAssistant.Text = m["CuttingAssistant"].ToString();
+            txtRemarks.Text = m["Remarks"] == DBNull.Value ? "" : m["Remarks"].ToString();
+            chkIsActive.Checked = m["IsActive"] == DBNull.Value || Convert.ToBoolean(m["IsActive"]);
         }
 
         private void LoadMasterAndDetails()
@@ -615,21 +789,12 @@ namespace Nexa_ERP.Production.Cutting
                 {
                     ShowMessage("No data found for this Date + Floor + Table.", false);
                     Items.Clear(); BindGrid(); RecalcTotals();
-                    ViewState["CurrentMasterId"] = null;
+                    CurrentMasterId = null;
                     return;
                 }
 
                 DataRow m = master.Rows[0];
-                ViewState["CurrentMasterId"] = Convert.ToInt32(m["MasterId"]);
-
-                txtTargetHour.Text = Convert.ToDecimal(m["TargetHour"]).ToString("0.##");
-                txtCalculativeHour.Text = m["CalculativeHour"] == DBNull.Value ? "" : Convert.ToDecimal(m["CalculativeHour"]).ToString("0.##");
-                txtTargetEfficiency.Text = m["TargetEfficiency"] == DBNull.Value ? "" : Convert.ToDecimal(m["TargetEfficiency"]).ToString("0.####");
-                txtCuttingMan.Text = m["CuttingMan"].ToString();
-                txtCuttingAssistant.Text = m["CuttingAssistant"].ToString();
-                txtRemarks.Text = m["Remarks"] == DBNull.Value ? "" : m["Remarks"].ToString();
-                chkIsActive.Checked = Convert.ToBoolean(m["IsActive"]);
-
+                ApplyMaster(m);
                 LoadDetailsIntoGrid(Convert.ToInt32(m["MasterId"]), copyMode: false);
                 ShowMessage("Data loaded successfully.", true);
             }
@@ -691,6 +856,8 @@ namespace Nexa_ERP.Production.Cutting
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
+            StayOnForm();
+
             if (string.IsNullOrEmpty(txtDate.Text) ||
                 string.IsNullOrEmpty(ddlFloor.SelectedValue) ||
                 string.IsNullOrEmpty(ddlTable.SelectedValue))
@@ -719,6 +886,7 @@ namespace Nexa_ERP.Production.Cutting
                 decimal.TryParse(txtCalculativeHour.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out calcHour);
                 decimal.TryParse(txtTargetEfficiency.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out tgtEff);
 
+                int masterId;
                 using (ConScope cs = new ConScope(conn.openConnection()))
                 {
                     SqlTransaction tx = cs.Con.BeginTransaction();
@@ -753,8 +921,7 @@ namespace Nexa_ERP.Production.Cutting
                             P("@R", string.IsNullOrWhiteSpace(txtRemarks.Text) ? null : txtRemarks.Text),
                             P("@A", chkIsActive.Checked), P("@U", userId));
 
-                        int masterId = Convert.ToInt32(masterIdObj);
-                        ViewState["CurrentMasterId"] = masterId;
+                        masterId = Convert.ToInt32(masterIdObj);
 
                         ExecScalar(cs.Con, tx,
                             "DELETE FROM dbo.Cutting_DailyTargetDetail WHERE MasterId = @M",
@@ -779,10 +946,13 @@ namespace Nexa_ERP.Production.Cutting
                         }
 
                         tx.Commit();
-                        ShowMessage("Saved successfully. Master ID: " + masterId, true);
                     }
                     catch { tx.Rollback(); throw; }
                 }
+
+                CurrentMasterId = masterId;
+                LoadList();   // Saved Entries লিস্ট আপডেট
+                ShowMessage("Saved successfully. Master ID: " + masterId, true);
             }
             catch (SqlException ex) { ShowMessage("Database error (" + ex.Number + "): " + ex.Message, false); }
             catch (Exception ex) { ShowMessage("Unexpected error: " + ex.Message, false); }
@@ -790,9 +960,13 @@ namespace Nexa_ERP.Production.Cutting
 
         protected void btnDelete_Click(object sender, EventArgs e)
         {
-            object mid = ViewState["CurrentMasterId"];
-            if (mid == null)
-            { ShowMessage("No record loaded to delete. Please click Show first.", false); return; }
+            int? mid = CurrentMasterId;
+            if (!mid.HasValue)
+            {
+                StayOnForm();
+                ShowMessage("No record loaded to delete. Please click Show first.", false);
+                return;
+            }
 
             try
             {
@@ -803,25 +977,30 @@ namespace Nexa_ERP.Production.Cutting
                     {
                         ExecScalar(cs.Con, tx,
                             "DELETE FROM dbo.Cutting_DailyTargetMaster WHERE MasterId = @M",
-                            P("@M", mid));
+                            P("@M", mid.Value));
                         tx.Commit();
                     }
                     catch { tx.Rollback(); throw; }
                 }
 
-                ViewState["CurrentMasterId"] = null;
-                Items.Clear(); BindGrid(); RecalcTotals();
                 ResetForm(false);
+                LoadList();
+                GoToList();   // Delete এর পর লিস্টে ফিরে যাবে
                 ShowMessage("Deleted successfully.", true);
             }
             catch (SqlException ex)
             {
+                StayOnForm();
                 if (ex.Number == 547)
                     ShowMessage("This record is in use and cannot be deleted.", false);
                 else
                     ShowMessage("Database error while deleting. " + ex.Message, false);
             }
-            catch (Exception ex) { ShowMessage("Unexpected error: " + ex.Message, false); }
+            catch (Exception ex)
+            {
+                StayOnForm();
+                ShowMessage("Unexpected error: " + ex.Message, false);
+            }
         }
 
         #endregion
@@ -834,17 +1013,22 @@ namespace Nexa_ERP.Production.Cutting
             LoadTables(null);
             LoadBuyers();
             ResetForm(true);
+            LoadList();
+            StayOnForm();
             HideMessage();
         }
 
+        /// <summary>"Create New" বাটন + লিস্টের "Add New" (edit mode থেকে) — দুই জায়গা থেকেই ফর্ম খালি করে</summary>
         protected void btnClear_Click(object sender, EventArgs e)
         {
             ResetForm(true);
+            StayOnForm();
             HideMessage();
         }
 
         protected void btnCutingTargetSheet_Click(object sender, EventArgs e)
         {
+            StayOnForm();
             // TODO: Report / Export
             ShowMessage("Cutting Target Sheet feature will be implemented later.", true);
         }
@@ -869,9 +1053,10 @@ namespace Nexa_ERP.Production.Cutting
             RecalcTotals();
 
             chkIsActive.Checked = true;
-            ViewState["CurrentMasterId"] = null;
+            CurrentMasterId = null;
+            hfEditId.Value = "";
             EditingIndex = null;
-            btnAdd.Text = "<i class=\"bi bi-plus-circle\"></i> Add";
+            SetAddButton(false);
         }
 
         #endregion
@@ -881,7 +1066,7 @@ namespace Nexa_ERP.Production.Cutting
         private void ShowMessage(string message, bool isSuccess)
         {
             // পেজে ScriptManager নেই, তাই ClientScript ব্যবহার করা হয়েছে
-            string safe = message.Replace("'", "\\'").Replace("\r", " ").Replace("\n", " ");
+            string safe = message.Replace("\\", "\\\\").Replace("'", "\\'").Replace("\r", " ").Replace("\n", " ");
             string prefix = isSuccess ? "Success: " : "Error: ";
             string script = "alert('" + prefix + safe + "');";
             Page.ClientScript.RegisterStartupScript(GetType(), "msg_" + Guid.NewGuid().ToString("N"), script, true);
