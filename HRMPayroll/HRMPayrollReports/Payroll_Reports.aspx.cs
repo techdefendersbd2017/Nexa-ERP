@@ -110,7 +110,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
                 Toast("Option load error: " + string.Join(" | ", AllErrors()));
         }
 
-        // Text = Report_Name, Value = Report_Code
+        // Text = Report_Name, Value = Report_Code (Trim করা)
         void LoadReportTypes()
         {
             ddRType.Items.Clear();
@@ -133,7 +133,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
                         {
                             string name = Convert.ToString(r["Report_Name"]);
                             if (string.IsNullOrWhiteSpace(name)) continue;
-                            ddRType.Items.Add(new ListItem(name.Trim(), Convert.ToString(r["Report_Code"])));
+                            ddRType.Items.Add(new ListItem(name.Trim(), Convert.ToString(r["Report_Code"]).Trim()));
                         }
                     }
                 }
@@ -182,7 +182,8 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
                         {
                             string link = Convert.ToString(r["Link"]).Trim();
                             if (link.Length == 0) continue;
-                            result[Convert.ToString(r["Report_Code"])] = link;
+                            // key Trim করা: char/nchar কলামের শেষের স্পেসে যেন না আটকায়
+                            result[Convert.ToString(r["Report_Code"]).Trim()] = link;
                         }
                     }
                 }
@@ -198,6 +199,12 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
         string RTypeText()
         {
             return ddRType.SelectedItem != null ? ddRType.SelectedItem.Text.Trim() : "";
+        }
+
+        // নির্বাচিত Report Type এর কোড (Trim করা)
+        string RTypeCode()
+        {
+            return (ddRType.SelectedValue ?? "").Trim();
         }
 
         static void FillStatic(DropDownList dd, string blank, params string[] items)
@@ -223,7 +230,10 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             var links = ReportLinks();
             var map = new Dictionary<string, bool>();
             foreach (ListItem it in ddRType.Items)
-                if (links.ContainsKey(it.Value)) map[it.Value] = true;   // true = কর্মচারী নির্বাচন লাগবে
+            {
+                string k = it.Value.Trim();
+                if (links.ContainsKey(k)) map[k] = true;   // true = কর্মচারী নির্বাচন লাগবে
+            }
 
             ClientScript.RegisterStartupScript(GetType(), "rpts",
                 "window.RESOLVED_REPORTS=" + ser.Serialize(map) + ";", true);
@@ -231,19 +241,40 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             var org = OrgLinks();
             var omap = new Dictionary<string, bool>();
             foreach (ListItem it in ddRType.Items)
-                if (org.ContainsKey(it.Value)) omap[it.Value] = true;    // true = কর্মচারী নির্বাচন লাগবে
+            {
+                string k = it.Value.Trim();
+                if (org.ContainsKey(k)) omap[k] = true;    // true = কর্মচারী নির্বাচন লাগবে
+            }
 
             ClientScript.RegisterStartupScript(GetType(), "orgrpts",
                 "window.RESOLVED_ORG_REPORTS=" + ser.Serialize(omap) + ";", true);
+
+            // Report Type বাছার পর লেবেলে দেখানোর জন্য: Report_Code -> আসল লিংক লেখা
+            var rl = new Dictionary<string, string>();
+            var ol = new Dictionary<string, string>();
+            foreach (ListItem it in ddRType.Items)
+            {
+                string k = it.Value.Trim();
+                string v;
+                if (links.TryGetValue(k, out v)) rl[k] = v;
+                if (org.TryGetValue(k, out v)) ol[k] = v;
+            }
+            ClientScript.RegisterStartupScript(GetType(), "lnktext",
+                "window.REPORT_LINKS=" + ser.Serialize(rl) + ";window.ORG_LINKS=" + ser.Serialize(ol) + ";", true);
+
+            // লিংক লোডের সময় error হলে (যেমন কলাম নেই) সেটি আর চাপা পড়বে না
+            if (loadErrors.Count > 0)
+                Toast("Link load error: " + string.Join(" | ", loadErrors));
         }
 
         protected void btnReport_Click(object sender, EventArgs e)
         {
-            string code = ddRType.SelectedValue;
+            string code = RTypeCode();
             string rt = RTypeText();
+            var links = ReportLinks();
 
             string link;
-            if (ReportLinks().TryGetValue(code, out link))
+            if (links.TryGetValue(code, out link))
                 OpenReport(link, true);
             else if (ShowData())
                 Toast("Report generated successfully! (Type: " + rt + ")");
@@ -252,11 +283,46 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
         // Org Report: ReportPageLink এর লিংকের পেজ খোলে
         protected void btnOrgReport_Click(object sender, EventArgs e)
         {
+            string code = RTypeCode();
+            var links = OrgLinks();
+
             string link;
-            if (OrgLinks().TryGetValue(ddRType.SelectedValue, out link))
+            if (links.TryGetValue(code, out link))
+            {
                 OpenReport(link, true);
-            else
-                Toast("এই Report Type এর জন্য Org Report পেজের লিংক দেওয়া নেই।");
+                return;
+            }
+
+            // ---- সাময়িক ডিবাগ: অ্যাপ কোন ডাটাবেসে যাচ্ছে এবং সেখানে লিংকের মান কী ----
+            // সমস্যা মিটে গেলে এই ব্লক সরিয়ে শুধু Toast রাখুন।
+            string info = "";
+            try
+            {
+                using (SqlConnection con = conn.openConnection())
+                {
+                    if (con.State != ConnectionState.Open) con.Open();
+                    using (var cmd = new SqlCommand(
+                        "SELECT DB_NAME() AS Db, @@SERVERNAME AS Srv, " +
+                        "(SELECT COUNT(*) FROM Soft_Reports WHERE Menu=4) AS Cnt, " +
+                        "(SELECT TOP 1 ISNULL(CAST(ReportPageLink AS nvarchar(300)),'<NULL>') FROM Soft_Reports WHERE LTRIM(RTRIM(Report_Code))=@c) AS Lnk", con))
+                    {
+                        cmd.Parameters.Add("@c", SqlDbType.NVarChar, 50).Value = code;
+                        using (var rd = cmd.ExecuteReader())
+                        {
+                            if (rd.Read())
+                                info = "DB=" + rd["Db"] + ", Server=" + rd["Srv"] +
+                                       ", Menu4 rows=" + rd["Cnt"] + ", Link=[" + rd["Lnk"] + "]";
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                info = "debug error: " + ex.Message;
+            }
+
+            Toast("Org link পাওয়া যায়নি। code=[" + code + "], loaded=" + links.Count +
+                  (loadErrors.Count > 0 ? ", errors: " + string.Join(" | ", loadErrors) : "") + " | " + info);
         }
 
         // টিক দেওয়া ID গুলো: প্রথমে চেকবক্সের name="selId", না পেলে hfSelIds

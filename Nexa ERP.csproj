@@ -608,6 +608,8 @@ function showNotification%28message%29 {
     <Content Include="Production\Finishing\ShipmentChallanAndGatePass.aspx" />
     <Content Include="Production\Finishing\shortShipmentReason.aspx" />
     <Content Include="Production\Finishing\shortShipmentReasonStatusReport.aspx" />
+    <Content Include="Production\ProductionReports\CuttingReports.aspx" />
+    <Content Include="Production\ProductionReports\DailyCutting_Reports.aspx" />
     <Content Include="Shipment\DeemedExportLC.aspx" />
     <Content Include="Shipment\DeliveryBill.aspx" />
     <Content Include="Shipment\DeliveryChallanAndBill.aspx" />
@@ -2029,6 +2031,20 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="Production\Finishing\shortShipmentReasonStatusReport.aspx.designer.cs">
       <DependentUpon>shortShipmentReasonStatusReport.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Production\ProductionReports\CuttingReports.aspx.cs">
+      <DependentUpon>CuttingReports.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Production\ProductionReports\CuttingReports.aspx.designer.cs">
+      <DependentUpon>CuttingReports.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Production\ProductionReports\DailyCutting_Reports.aspx.cs">
+      <DependentUpon>DailyCutting_Reports.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Production\ProductionReports\DailyCutting_Reports.aspx.designer.cs">
+      <DependentUpon>DailyCutting_Reports.aspx</DependentUpon>
     </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Security\PermissionHelper.cs" />

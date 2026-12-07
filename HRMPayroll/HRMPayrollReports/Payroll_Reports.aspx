@@ -61,6 +61,11 @@
         .cb.on{background:#2563eb;border-color:#2563eb}
         .lbl{display:block;font-size:13px;color:#334155;margin-bottom:6px}
         .lbl.sm{font-size:11.5px;color:#64748b}
+
+        /* Report Type বাছার পর লিংক দেখানোর লেবেল */
+        .rptlink{margin-top:4px;font-size:11px;line-height:1.35;color:#475569;word-break:break-all}
+        .rptlink b{color:#0f172a;font-weight:600}
+        .rptlink .none{color:#dc2626;font-weight:600}
         </style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased h-screen flex flex-col overflow-hidden">
@@ -86,7 +91,9 @@
                     <div class="dt-wrap"><asp:TextBox ID="txtFromDate" runat="server" ClientIDMode="Static" CssClass="fld date" placeholder="Pick a date" autocomplete="off" onfocus="this.type='date'; try{this.showPicker()}catch(e){}" onblur="if(!this.value)this.type='text'" /><i class="fa-regular fa-calendar"></i></div></div>
                 <div><label class="lbl sm">Till Date</label>
                     <div class="dt-wrap"><asp:TextBox ID="txtTillDate" runat="server" ClientIDMode="Static" CssClass="fld date" placeholder="Pick a date" autocomplete="off" onfocus="this.type='date'; try{this.showPicker()}catch(e){}" onblur="if(!this.value)this.type='text'" /><i class="fa-regular fa-calendar"></i></div></div>
-                <div><label class="lbl">Report Type</label><asp:DropDownList ID="ddRType" runat="server" ClientIDMode="Static" CssClass="fld" /></div>
+                <div><label class="lbl">Report Type</label><asp:DropDownList ID="ddRType" runat="server" ClientIDMode="Static" CssClass="fld" />
+                    <%-- Report Type বাছলে এখানে সেই রিপোর্টের লিংক দেখায় (JS দিয়ে, পোস্টব্যাক ছাড়াই) --%>
+                    <div id="lblRptLink" class="rptlink"></div></div>
                 <div><label class="lbl">Multi ID No</label>
                     <asp:TextBox ID="txtMultiId" runat="server" ClientIDMode="Static" CssClass="fld" placeholder="e.g. EMP-1001, EMP-1002…" autocomplete="off" style="cursor:text" /></div>
             </div>
@@ -224,7 +231,7 @@ function openReportCheck(map) {
     collectIds();
     const f = document.forms[0];
     const dd = document.getElementById('ddRType');
-    const code = dd.value;                       // Report_Code দিয়ে মেলানো হয়
+    const code = (dd.value || '').trim();        // Report_Code দিয়ে মেলানো হয়
 
     // লিংক নেই: নতুন ট্যাব নয়, এই পেজেই চলবে (নইলে HRMReports নিজেই নতুন ট্যাবে খুলে যায়)
     if (!Object.prototype.hasOwnProperty.call(map, code)) return true;
@@ -244,6 +251,23 @@ function onReportClick() { return openReportCheck(window.RESOLVED_REPORTS || {})
 
 // Org Report: Soft_Reports এর ReportPageLink কলামের লিংক নতুন ট্যাবে খোলে
 function onOrgReportClick() { return openReportCheck(window.RESOLVED_ORG_REPORTS || {}); }
+
+// ---------- Report Type বাছার পর লিংক দেখানো ----------
+// window.REPORT_LINKS / window.ORG_LINKS সার্ভার (Page_PreRender) থেকে আসে: { "Report_Code": "লিংক" }
+function showRptLink() {
+    var dd = document.getElementById('ddRType');
+    var box = document.getElementById('lblRptLink');
+    if (!dd || !box) return;
+    var code = (dd.value || '').trim();
+    var rl = (window.REPORT_LINKS || {})[code];
+    var ol = (window.ORG_LINKS || {})[code];
+    function line(label, v) {
+        return label + ': ' + (v ? '<b>' + esc(v) + '</b>' : '<span class="none">লিংক নেই</span>');
+    }
+    box.innerHTML = 'Code: <b>' + esc(code || '-') + '</b><br>' +
+        line('Report View', rl) + '<br>' +
+        line('Org Report', ol);
+}
 
 // ---------- Org Report বাটন: Alt+O দিয়ে দেখানো/লুকানো, আর অবস্থা মনে রাখা ----------
 // প্রতিটি বাটন ক্লিকে পেজ পোস্টব্যাক হয়ে নতুন করে লোড হয়, তাই বাটনের অবস্থা (দেখা/লুকানো)
@@ -361,6 +385,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // তারিখ ঘরে মান থাকলে date হিসেবে দেখাও
     document.querySelectorAll('input.date').forEach(i => { if (i.value) i.type = 'date'; });
+
+    // Report Type বদলালে (এবং পেজ লোডের সময়) লিংক লেবেল হালনাগাদ
+    var rt = document.getElementById('ddRType');
+    if (rt) rt.addEventListener('change', showRptLink);
+    showRptLink();
 
     // যেভাবেই ফর্ম সাবমিট হোক, আগে ID জমা হবে
     const f = document.forms[0], old = f.onsubmit;
