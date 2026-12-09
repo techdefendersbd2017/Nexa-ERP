@@ -1089,6 +1089,7 @@ function showNotification%28message%29 {
     <Compile Include="MasterConfiguration\BuyerManagement\Season.aspx.designer.cs">
       <DependentUpon>Season.aspx</DependentUpon>
     </Compile>
+    <Compile Include="MasterConfiguration\BuyerManagement\StripeItem.cs" />
     <Compile Include="MasterConfiguration\OrganizationMaster\CompanyInformation.aspx.cs">
       <DependentUpon>CompanyInformation.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
