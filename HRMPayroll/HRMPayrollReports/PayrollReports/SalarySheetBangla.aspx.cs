@@ -8,6 +8,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Web;
+using System.Web.Script.Serialization;
 
 namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
 {
@@ -47,8 +48,6 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
                      TB_Catagory ON Salary_Sheet_Information.Catagory_Code = TB_Catagory.Catagory_Code";
 
         // ছবির টেবিল: Emp_Photo (Emp_no, Photo, N_photo)। Report With Photo টিক থাকলেই শুধু যুক্ত হয়।
-        // TOP 1 দিয়ে একজনের একাধিক ছবির সারি থাকলেও বেতন শীটের সারি দ্বিগুণ হয় না।
-        // টেবিল অন্য ডাটাবেসে হলে নাম দিন: [ananpayroll].dbo.Emp_Photo
         const string PhotoTable = "dbo.Emp_Photo";
         const string PhotoApply =
             " OUTER APPLY (SELECT TOP 1 ep.Photo AS Emp_Photo, ep.N_photo AS Emp_NPhoto FROM " + PhotoTable +
@@ -60,29 +59,60 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
         // PDF এর মতো প্রতি পৃষ্ঠায় ১০টি সারি (শেষ পৃষ্ঠায় "মোট" সারিও একটি সারি ধরা হয়)
         const int RowsPerPage = 10;
 
+        // ---------- সেটিং (NexaMaster ডাটাবেসে সেভ হয়) ----------
+        // একই ReportKey + UserCode এর জন্য: কলামের সেটিং Report_Column_Settings এ, স্বাক্ষরের সেটিং Report_Signature_Settings এ।
+        const string ReportKey = "SalarySheetBangla";
+        const int MaxSigns = 10;       // সর্বোচ্চ স্বাক্ষর সংখ্যা
+        const int MaxSignLen = 60;     // প্রতিটি স্বাক্ষরের সর্বোচ্চ অক্ষর
+
         bool compliance;          // Report Type এর নামে "Compliance" থাকলে Compliance হিসাব
         bool photo;               // Report With Photo টিক দেওয়া থাকলে true (query string: photo=1)
         string reportName = "";   // Report Type এর নাম (rn)
+        List<SigItem> signs;      // এই ইউজারের স্বাক্ষরের তালিকা (সেভ করা বা ডিফল্ট)
+
+        // ডাটাবেসে জমা থাকা একটি কলামের অবস্থা: k = কলামের key, v = দেখাবে কিনা
+        public class ColSet
+        {
+            public string k { get; set; }
+            public bool v { get; set; }
+        }
+
+        // ডাটাবেসে জমা থাকা একটি স্বাক্ষর: t = লেখা, v = দেখাবে কিনা (তালিকার ক্রমই ফুটারের ক্রম)
+        public class SigItem
+        {
+            public string t { get; set; }
+            public bool v { get; set; }
+        }
 
         // ---------- কলামের বর্ণনা ----------
         class Cn
         {
-            public double W;                 // প্রস্থের অনুপাত
-            public string Head;              // হেডার লেখা
-            public string[] StackHead;       // ৪ ভাগের হেডার (উপরে শিরোনাম + নিচে ৩টি)
-            public string Group;             // গ্রুপ হেডার (যেমন: ছুটির হিসাব, কর্তন)
-            public bool VHead;               // হেডার খাড়া (নিচ থেকে উপরে)
+            public string Key;
+            public string Label;
+            public bool Ident;
+            public bool Visible = true;
+
+            public double W;
+            public string Head;
+            public string[] StackHead;
+            public string Group;
+            public bool VHead;
             public int Rot;                  // 0 = কখনো না, 1 = সবসময়, 2 = লেখা বড় হলে খাড়া
             public bool Left;
             public bool Bold;
-            public bool Raw;                 // true হলে মান HTML হিসেবে বসে (ছবির <img> এর জন্য)
-            public Func<DataRow, int, string[]> Val;      // ১টি বা ৩টি (stack) মান
-            public Func<List<DataRow>, string[]> Tot;     // মোট সারির মান (null হলে ফাঁকা)
-            public string FS;   // নতুন: ফন্ট সাইজ (যেমন "13px")
+            public bool Raw;
+            public Func<DataRow, int, string[]> Val;
+            public Func<List<DataRow>, string[]> Tot;
+            public string FS;   // ফন্ট সাইজ (যেমন "13px")
         }
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            // সেটিং সেভ/রিসেটের অনুরোধ (JS থেকে POST আসে) — রিপোর্ট আঁকার আগেই শেষ
+            string act = Request.QueryString["action"];
+            if (act == "savecols") { SaveColumns(); return; }
+            if (act == "savesign") { SaveSigns(); return; }
+
             string rcStr = Request.QueryString["rc"];
             reportName = Request.QueryString["rn"] ?? "";
             compliance = reportName.IndexOf("compliance", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -125,7 +155,6 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             {
                 if (con.State != ConnectionState.Open) con.Open();
 
-                // ছবি লাগলেই শুধু Emp_Photo যুক্ত হয়; নইলে আগের মতোই চলে
                 string sel = SalarySelect;
                 if (photo)
                 {
@@ -153,40 +182,34 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             }
         }
 
-        // ================= কলামের তালিকা (PDF এর ক্রমে) =================
+        // ================= কলামের তালিকা (ডিফল্ট ক্রম, PDF এর ক্রমে) =================
         List<Cn> BuildCols()
         {
             var c = new List<Cn>();
 
-            c.Add(new Cn { W = 21, Head = "ক্রমিক নং", VHead = true, Val = (r, i) => new[] { Bn((i + 1).ToString()) } });
-            c.Add(new Cn { W = 92, Head = "নাম", Left = true, FS="20PX", Val = (r, i) => new[] { Pick(r, "Bangla_name", "Name") } });
+            c.Add(new Cn { Key = "sl", Ident = true, W = 21, Head = "ক্রমিক নং", VHead = true, Val = (r, i) => new[] { Bn((i + 1).ToString()) } });
+            c.Add(new Cn { Key = "name", Ident = true, W = 92, Head = "নাম", Left = true, FS = "20PX", Val = (r, i) => new[] { Pick(r, "Bangla_name", "Name") } });
 
-            // Report With Photo টিক থাকলে নামের পরে ছবির কলাম
             if (photo)
-                c.Add(new Cn { W = 36, Head = "ছবি", Raw = true, Val = (r, i) => new[] { PhotoHtml(r) } });
+                c.Add(new Cn { Key = "photo", Ident = true, W = 36, Head = "ছবি", Raw = true, Val = (r, i) => new[] { PhotoHtml(r) } });
 
-            c.Add(new Cn { W = 18, Head = "কার্ড", VHead = true, Rot = 1, Val = (r, i) => new[] { Bn(S(r, "ID_no")) } });
-            c.Add(new Cn { W = 21, Head = "লাইন", VHead = true, Rot = 2, Val = (r, i) => new[] { Bn(Pick(r, "Line_bangla_Name", "Line_Name")) } });
-            c.Add(new Cn { W = 18, Head = "যোগদানের তারিখ", VHead = true, Rot = 1, Val = (r, i) => new[] { Bn(Dt(r, "Joining_Date")) } });
-            c.Add(new Cn { W = 20, Head = "গ্রেড", VHead = true, Val = (r, i) => new[] { Bn(S(r, "Grade")) } });
-            c.Add(new Cn { W = 71, Head = "পদবী", Bold = true, Val = (r, i) => new[] { Pick(r, "Designation_Bangla", "Desigation_name") } });
+            c.Add(new Cn { Key = "card", Ident = true, W = 18, Head = "কার্ড", VHead = true, Rot = 1, Val = (r, i) => new[] { Bn(S(r, "ID_no")) } });
+            c.Add(new Cn { Key = "line", Ident = true, W = 21, Head = "লাইন", VHead = true, Rot = 2, Val = (r, i) => new[] { Bn(Pick(r, "Line_bangla_Name", "Line_Name")) } });
+            c.Add(new Cn { Key = "join", Ident = true, W = 18, Head = "যোগদানের তারিখ", VHead = true, Rot = 1, Val = (r, i) => new[] { Bn(Dt(r, "Joining_Date")) } });
+            c.Add(new Cn { Key = "grade", Ident = true, W = 20, Head = "গ্রেড", VHead = true, Val = (r, i) => new[] { Bn(S(r, "Grade")) } });
+            c.Add(new Cn { Key = "desig", Ident = true, W = 71, Head = "পদবী", Bold = true, Val = (r, i) => new[] { Pick(r, "Designation_Bangla", "Desigation_name") } });
 
-            // বিস্তারিত: মূল বেতন / বাড়ি ভাড়া / অন্যান্য (চিকিৎসা + যাতায়াত + খাদ্য)
-            c.Add(new Cn
-            {
-                W = 43,
-                StackHead = new[] { "বিস্তারিত", "মূল বেতন", "বাড়ি ভাড়া", "অন্যান্য" },
-                Val = (r, i) => new[] {
-                    M(D(r, "Basic_Salary")),
-                    M(D(r, "House_Rant")),
-                    M(D(r, "Medical_Allowance") + D(r, "Convance_Allowance") + D(r, "Food_Allowance")) }
-            });
+            string dtl = "বিস্তারিত";
+            c.Add(Money("মূল বেতন", 18, "Basic_Salary", false, dtl));
+            c.Add(Money("বাড়ি ভাড়া", 18, "House_Rant", false, dtl));
+            var oth = new Cn { Key = "detail_other", Label = "বিস্তারিত › অন্যান্য (চিকিৎসা + যাতায়াত + খাদ্য)", W = 18, Head = "অন্যান্য", VHead = true, Group = dtl, Rot = 2 };
+            oth.Val = (r, i) => new[] { M(D(r, "Medical_Allowance") + D(r, "Convance_Allowance") + D(r, "Food_Allowance")) };
+            c.Add(oth);
 
             c.Add(Money("পূর্বের মোট বেতন", 19, "Old_Gross_Salary", false));
             c.Add(Money("মজুরী বৃদ্ধি", 18, "Increment_Amount", false));
             c.Add(Money("বর্তমান মোট বেতন", 18, "New_Gross_Salary", true));
 
-            // ছুটির হিসাব
             string lg = "ছুটির হিসাব";
             c.Add(Cnt("উৎসব", 14, "Festival_Holiday", lg));
             c.Add(Cnt("নৈমিত্তিক", 14, "Casual_Leave", lg));
@@ -205,22 +228,10 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             c.Add(Cnt("লাঞ্চআউট মিনিট", 16, "Lanch_out_Minite", null));
             c.Add(Money("প্রদেয় টাকা", 19, "Gross_Payable_Amount", true));
 
-            // ওভার টাইম: কমপ্লায়েন্স ও অতিরিক্ত (প্রতি ঘন্টা / মোট ঘন্টা / মোট টাকা)
-            //c.Add(new Cn
-            //{
-            //    W = 50,
-            //    StackHead = new[] { "ওভার", "প্রতি ঘন্টা", "মোট ঘন্টা", "মোট টাকা" },
-            //    Val = (r, i) => new[] {
-            //        H2(D(r, "OT_Rate")),
-            //        H2(OtHrs(r, "Compliance_OT_Hours", "Compliance_OT_Min")),
-            //        M(D(r, "Compliance_OT_Amount")) },
-            //    Tot = l => new[] {
-            //        "",
-            //        H2(l.Sum(x => OtHrs(x, "Compliance_OT_Hours", "Compliance_OT_Min"))),
-            //        P(l.Sum(x => D(x, "Compliance_OT_Amount"))) }
-            //});
             c.Add(new Cn
             {
+                Key = "ot",
+                Label = "ওভার টাইম (প্রতি ঘন্টা / মোট ঘন্টা / মোট টাকা)",
                 W = 50,
                 StackHead = new[] { "ওভার", "প্রতি ঘন্টা", "মোট ঘন্টা", "মোট টাকা" },
                 Val = (r, i) => new[] {
@@ -236,9 +247,10 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             c.Add(Money("হাজিরা বোনাস", 17, "Attendance_Bonus", true));
             c.Add(Money("নাইট বিল", 17, "Night_Bill_Amount", true));
             c.Add(Money("হলিডে বিল", 17, "Holiday_Bill_Amount", true));
-            c.Add(Money("অন্যান্য", 17, "Others_Bill_Amount", true));
+            var ob = Money("অন্যান্য", 17, "Others_Bill_Amount", true); ob.Label = "অন্যান্য বিল"; c.Add(ob);
             c.Add(new Cn
             {
+                Key = "grand",
                 W = 24,
                 Head = "মোট টাকা",
                 VHead = true,
@@ -247,7 +259,6 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
                 Tot = l => new[] { P(l.Sum(x => GrandOf(x))) }
             });
 
-            // কর্তন
             string dg = "কর্তন";
             c.Add(Money("অনুপস্থিত", 17, "Absent_Deduction", true, dg));
             c.Add(Money("লাঞ্চ আউট", 17, "Lanch_out_Deduction", true, dg));
@@ -256,49 +267,31 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             c.Add(Money("অন্যান্য", 17, "Others_Deduction", true, dg));
             c.Add(Money("স্ট্যাম্প", 17, "Stamp_Deduction", true, dg));
 
-            // মোট প্রদেয় / ক্যাশ / ব্যাংক
             c.Add(new Cn
             {
+                Key = "net",
                 W = 38,
                 Head = "মোট প্রদেয় টাকা",
                 Bold = true,
                 Val = (r, i) => new[] { M(NetOf(r)) },
                 Tot = l => new[] { P(l.Sum(x => NetOf(x))) }
             });
-            //c.Add(new Cn
-            //{
-            //    W = 38,
-            //    Head = "ক্যাশ প্রদেয় টাকা",
-            //    Bold = true,
-            //    Val = (r, i) => new[] { M(IsBank(r) ? 0m : NetOf(r)) },
-            //    Tot = l => new[] { P(l.Where(x => !IsBank(x)).Sum(x => NetOf(x))) }
-            //});
-            //c.Add(new Cn
-            //{
-            //    W = 38,
-            //    Head = "ব্যাংক প্রদেয় টাকা",
-            //    Bold = true,
-            //    Val = (r, i) => new[] { M(IsBank(r) ? NetOf(r) : 0m) },
-            //    Tot = l => new[] { P(l.Where(x => IsBank(x)).Sum(x => NetOf(x))) }
-            //});
-            c.Add(new Cn { W = 90, Head = "স্বাক্ষর", Val = (r, i) => new[] { "" } });
+            c.Add(new Cn { Key = "sign", W = 90, Head = "স্বাক্ষর", Val = (r, i) => new[] { "" } });
 
             return c;
         }
 
-        // টাকার কলাম (কমা সহ), চাইলে মোট সারিতেও যোগফল
         static Cn Money(string head, double w, string field, bool total, string group = null)
         {
-            var c = new Cn { W = w, Head = head, VHead = true, Group = group, Rot = 2 };
+            var c = new Cn { Key = field, W = w, Head = head, VHead = true, Group = group, Rot = 2 };
             c.Val = (r, i) => new[] { M(D(r, field)) };
             if (total) c.Tot = l => new[] { P(l.Sum(x => D(x, field))) };
             return c;
         }
 
-        // দিন/ছুটির সংখ্যার কলাম
         static Cn Cnt(string head, double w, string field, string group)
         {
-            var c = new Cn { W = w, Head = head, VHead = true, Group = group };
+            var c = new Cn { Key = field, W = w, Head = head, VHead = true, Group = group };
             c.Val = (r, i) => new[] { Dy(D(r, field)) };
             return c;
         }
@@ -306,6 +299,278 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
         decimal GrandOf(DataRow r) { return compliance ? D(r, "Complicance_Grand_total") : D(r, "Grand_total"); }
         decimal NetOf(DataRow r) { return compliance ? D(r, "Compliance_Net_Payment") : D(r, "Net_Pay_Amount"); }
         static decimal OtHrs(DataRow r, string h, string m) { return D(r, h) + D(r, m) / 60m; }
+
+        // ================= কলাম সেটিং: লোড / প্রয়োগ / সেভ =================
+        static string LabelOf(Cn c)
+        {
+            if (!string.IsNullOrEmpty(c.Label)) return c.Label;
+            string h = c.Head ?? (c.StackHead != null ? c.StackHead[0] : "");
+            return c.Group != null ? c.Group + " › " + h : h;
+        }
+
+        List<ColSet> LoadSettings()
+        {
+            try
+            {
+                using (SqlConnection con = new Database_Connection().openConnection())
+                using (var cmd = new SqlCommand(
+                    "IF OBJECT_ID('dbo.Report_Column_Settings','U') IS NULL SELECT NULL " +
+                    "ELSE SELECT ColumnsJson FROM dbo.Report_Column_Settings WHERE ReportKey=@r AND UserCode=@u", con))
+                {
+                    cmd.Parameters.Add("@r", SqlDbType.NVarChar, 100).Value = ReportKey;
+                    cmd.Parameters.Add("@u", SqlDbType.BigInt).Value = HRFilters.UserCode;
+                    object o = cmd.ExecuteScalar();
+                    if (o == null || o == DBNull.Value) return null;
+                    return new JavaScriptSerializer().Deserialize<List<ColSet>>(Convert.ToString(o));
+                }
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        List<Cn> ApplySettings(List<Cn> defs)
+        {
+            var saved = LoadSettings();
+            if (saved == null || saved.Count == 0) return defs;
+
+            var res = new List<Cn>();
+            foreach (var s in saved)
+            {
+                var c = defs.FirstOrDefault(x => x.Key == s.k);
+                if (c != null && !res.Contains(c)) { c.Visible = s.v; res.Add(c); }
+            }
+
+            for (int i = 0; i < defs.Count; i++)
+            {
+                if (res.Contains(defs[i])) continue;
+                int pos = 0;
+                for (int j = i - 1; j >= 0; j--)
+                {
+                    int idx = res.IndexOf(defs[j]);
+                    if (idx >= 0) { pos = idx + 1; break; }
+                }
+                defs[i].Visible = true;
+                res.Insert(pos, defs[i]);
+            }
+
+            if (!res.Any(x => x.Visible)) foreach (var x in res) x.Visible = true;
+            return res;
+        }
+
+        string ColsScript(List<Cn> all)
+        {
+            string json = new JavaScriptSerializer().Serialize(
+                all.Select(c => new { k = c.Key, t = LabelOf(c), v = c.Visible }).ToList());
+            json = json.Replace("</", "<\\/");
+            return "<script>window.RPT_COLS=" + json + ";</script>";
+        }
+
+        void SaveColumns()
+        {
+            var ser = new JavaScriptSerializer();
+            bool ok = false;
+            string msg = "";
+
+            try
+            {
+                bool reset = Request.Form["reset"] == "1";
+                string json = Request.Form["json"] ?? "";
+
+                using (SqlConnection con = new Database_Connection().openConnection())
+                {
+                    EnsureTable(con);
+
+                    if (reset)
+                    {
+                        using (var cmd = new SqlCommand("DELETE FROM dbo.Report_Column_Settings WHERE ReportKey=@r AND UserCode=@u", con))
+                        {
+                            cmd.Parameters.Add("@r", SqlDbType.NVarChar, 100).Value = ReportKey;
+                            cmd.Parameters.Add("@u", SqlDbType.BigInt).Value = HRFilters.UserCode;
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+                    else
+                    {
+                        var list = ser.Deserialize<List<ColSet>>(json);
+                        if (list == null || list.Count == 0 || !list.Any(x => x.v))
+                            throw new Exception("কমপক্ষে একটি কলাম দেখাতে হবে।");
+
+                        string clean = ser.Serialize(list.Select(x => new ColSet { k = x.k, v = x.v }).ToList());
+
+                        using (var cmd = new SqlCommand(
+                            "UPDATE dbo.Report_Column_Settings SET ColumnsJson=@j, UpdatedAt=GETDATE() WHERE ReportKey=@r AND UserCode=@u; " +
+                            "IF @@ROWCOUNT=0 INSERT INTO dbo.Report_Column_Settings (ReportKey, UserCode, ColumnsJson) VALUES (@r, @u, @j);", con))
+                        {
+                            cmd.Parameters.Add("@r", SqlDbType.NVarChar, 100).Value = ReportKey;
+                            cmd.Parameters.Add("@u", SqlDbType.BigInt).Value = HRFilters.UserCode;
+                            cmd.Parameters.Add("@j", SqlDbType.NVarChar, -1).Value = clean;
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+                }
+                ok = true;
+            }
+            catch (Exception ex)
+            {
+                msg = ex.Message;
+            }
+
+            Response.Clear();
+            Response.ContentType = "application/json";
+            Response.Write(ser.Serialize(new { ok = ok, msg = msg }));
+            Response.End();
+        }
+
+        static void EnsureTable(SqlConnection con)
+        {
+            using (var cmd = new SqlCommand(
+                "IF OBJECT_ID('dbo.Report_Column_Settings','U') IS NULL " +
+                "CREATE TABLE dbo.Report_Column_Settings (" +
+                " ID int IDENTITY(1,1) PRIMARY KEY," +
+                " ReportKey nvarchar(100) NOT NULL," +
+                " UserCode bigint NOT NULL," +
+                " ColumnsJson nvarchar(max) NOT NULL," +
+                " UpdatedAt datetime NOT NULL DEFAULT GETDATE()," +
+                " CONSTRAINT UQ_Report_Column_Settings UNIQUE (ReportKey, UserCode))", con))
+            {
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        // ================= স্বাক্ষর সেটিং: ডিফল্ট / লোড / সেভ =================
+
+        // ডাটাবেসে কিছু সেভ না থাকলে এই ছয়টি স্বাক্ষর আসে (আগের মতোই)
+        static List<SigItem> DefaultSigns()
+        {
+            return new List<SigItem>
+            {
+                new SigItem { t = "Prepared By", v = true },
+                new SigItem { t = "HR Depart.", v = true },
+                new SigItem { t = "Manager (HR & Comp.)", v = true },
+                new SigItem { t = "Accounts Department", v = true },
+                new SigItem { t = "GM (Marketing & Operation)", v = true },
+                new SigItem { t = "Managing Director", v = true }
+            };
+        }
+
+        // এই ইউজারের সেভ করা স্বাক্ষর। সেভ না থাকলে বা ডাটাবেসে সমস্যা হলে null (= ডিফল্ট)।
+        // ফাঁকা তালিকা "[]" সেভ থাকলে ফাঁকা তালিকাই ফেরে (মানে ইউজার সব স্বাক্ষর মুছে দিয়েছে)।
+        List<SigItem> LoadSigns()
+        {
+            try
+            {
+                using (SqlConnection con = new Database_Connection().openConnection())
+                using (var cmd = new SqlCommand(
+                    "IF OBJECT_ID('dbo.Report_Signature_Settings','U') IS NULL SELECT NULL " +
+                    "ELSE SELECT SignJson FROM dbo.Report_Signature_Settings WHERE ReportKey=@r AND UserCode=@u", con))
+                {
+                    cmd.Parameters.Add("@r", SqlDbType.NVarChar, 100).Value = ReportKey;
+                    cmd.Parameters.Add("@u", SqlDbType.BigInt).Value = HRFilters.UserCode;
+                    object o = cmd.ExecuteScalar();
+                    if (o == null || o == DBNull.Value) return null;
+                    var list = new JavaScriptSerializer().Deserialize<List<SigItem>>(Convert.ToString(o));
+                    return list;
+                }
+            }
+            catch
+            {
+                return null;   // সেটিং না পেলেও রিপোর্ট ডিফল্ট স্বাক্ষরে ঠিকই খুলবে
+            }
+        }
+
+        // JS এর "Signature Setup" ডায়ালগের জন্য তালিকা
+        string SignsScript(List<SigItem> list)
+        {
+            string json = new JavaScriptSerializer().Serialize(
+                list.Select(s => new { t = s.t, v = s.v }).ToList());
+            json = json.Replace("</", "<\\/");
+            return "<script>window.RPT_SIGNS=" + json + ";</script>";
+        }
+
+        // JS থেকে আসা POST: json=[{t,v},...] সেভ করে, অথবা reset=1 হলে সেটিং মুছে ডিফল্টে ফেরে
+        void SaveSigns()
+        {
+            var ser = new JavaScriptSerializer();
+            bool ok = false;
+            string msg = "";
+
+            try
+            {
+                bool reset = Request.Form["reset"] == "1";
+                string json = Request.Form["json"] ?? "";
+
+                using (SqlConnection con = new Database_Connection().openConnection())
+                {
+                    EnsureSignTable(con);
+
+                    if (reset)
+                    {
+                        using (var cmd = new SqlCommand("DELETE FROM dbo.Report_Signature_Settings WHERE ReportKey=@r AND UserCode=@u", con))
+                        {
+                            cmd.Parameters.Add("@r", SqlDbType.NVarChar, 100).Value = ReportKey;
+                            cmd.Parameters.Add("@u", SqlDbType.BigInt).Value = HRFilters.UserCode;
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+                    else
+                    {
+                        var list = ser.Deserialize<List<SigItem>>(json) ?? new List<SigItem>();
+
+                        // পরিষ্কার: ফাঁকা লেখা বাদ, দৈর্ঘ্য সীমা, সর্বোচ্চ সংখ্যা
+                        var clean = list
+                            .Where(x => x != null && !string.IsNullOrWhiteSpace(x.t))
+                            .Select(x => new SigItem
+                            {
+                                t = x.t.Trim().Length > MaxSignLen ? x.t.Trim().Substring(0, MaxSignLen) : x.t.Trim(),
+                                v = x.v
+                            })
+                            .Take(MaxSigns)
+                            .ToList();
+
+                        string cj = ser.Serialize(clean);
+
+                        using (var cmd = new SqlCommand(
+                            "UPDATE dbo.Report_Signature_Settings SET SignJson=@j, UpdatedAt=GETDATE() WHERE ReportKey=@r AND UserCode=@u; " +
+                            "IF @@ROWCOUNT=0 INSERT INTO dbo.Report_Signature_Settings (ReportKey, UserCode, SignJson) VALUES (@r, @u, @j);", con))
+                        {
+                            cmd.Parameters.Add("@r", SqlDbType.NVarChar, 100).Value = ReportKey;
+                            cmd.Parameters.Add("@u", SqlDbType.BigInt).Value = HRFilters.UserCode;
+                            cmd.Parameters.Add("@j", SqlDbType.NVarChar, -1).Value = cj;
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+                }
+                ok = true;
+            }
+            catch (Exception ex)
+            {
+                msg = ex.Message;
+            }
+
+            Response.Clear();
+            Response.ContentType = "application/json";
+            Response.Write(ser.Serialize(new { ok = ok, msg = msg }));
+            Response.End();
+        }
+
+        // টেবিল না থাকলে নিজেই তৈরি করে (NexaMaster ডাটাবেসে)
+        static void EnsureSignTable(SqlConnection con)
+        {
+            using (var cmd = new SqlCommand(
+                "IF OBJECT_ID('dbo.Report_Signature_Settings','U') IS NULL " +
+                "CREATE TABLE dbo.Report_Signature_Settings (" +
+                " ID int IDENTITY(1,1) PRIMARY KEY," +
+                " ReportKey nvarchar(100) NOT NULL," +
+                " UserCode bigint NOT NULL," +
+                " SignJson nvarchar(max) NOT NULL," +
+                " UpdatedAt datetime NOT NULL DEFAULT GETDATE()," +
+                " CONSTRAINT UQ_Report_Signature_Settings UNIQUE (ReportKey, UserCode))", con))
+            {
+                cmd.ExecuteNonQuery();
+            }
+        }
 
         // ================= রিপোর্ট তৈরি =================
         string BuildReport(DataTable dt, DateTime from)
@@ -317,10 +582,16 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             string address = Pick(first, "Bangla_Address", "Address");
             string title = "মাসিক বেতন পত্র- " + BnMonths[from.Month - 1] + "-" + Bn(from.Year.ToString());
 
-            var cols = BuildCols();
+            var allCols = ApplySettings(BuildCols());
+            var cols = allCols.Where(x => x.Visible).ToList();
+
+            // স্বাক্ষর: সেভ করা থাকলে সেটি, নইলে ডিফল্ট
+            signs = LoadSigns();
+            var signsForDialog = signs ?? DefaultSigns();
+            if (signs == null) signs = signsForDialog;
+
             var pages = new List<string>();
 
-            // প্রতিটি সেকশনের জন্য: ১ম পৃষ্ঠা সারসংক্ষেপ, তারপর বিস্তারিত পৃষ্ঠা
             var groups = rows.GroupBy(r => Pick(r, "Section_bangla_Name", "Section_Name")).OrderBy(g => g.Key);
             foreach (var g in groups)
             {
@@ -336,13 +607,11 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             for (int i = 0; i < pages.Count; i++)
                 sb.Append(pages[i].Replace("@@PG@@", (i + 1).ToString()).Replace("@@TOT@@", pages.Count.ToString()));
 
-            // ছবি সহ হলে কাগজ Legal landscape (355.6 x 215.9 মিমি, ৫ মিমি মার্জিন বাদে 345 x 205 মিমি)।
-            // এই <style> পরে আসে বলে .aspx এর A4 নিয়ম ওভাররাইড হয়। ছবি ছাড়া হলে A4 ই থাকে।
             string pageCss = photo
                 ? "<style>@page{size:legal landscape;margin:5mm;} .pg{width:345mm;height:205mm;} " +
                   ".emp{width:40px;height:50px;object-fit:cover;display:block;margin:0 auto;}</style>"
                 : "";
-            return pageCss + sb.ToString();
+            return pageCss + sb.ToString() + ColsScript(allCols) + SignsScript(signsForDialog);
         }
 
         // ---------- সারসংক্ষেপ পৃষ্ঠা ----------
@@ -373,8 +642,6 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             right.Add(new[] { "স্ট্যাম্প কর্তন", M(rows.Sum(r => D(r, "Stamp_Deduction"))), "" });
             right.Add(new[] { "মোট কর্তন", M(rows.Sum(r => D(r, "Total_Deduction"))), "" });
             right.Add(new[] { "মোট প্রদেয় টাকা", M(rows.Sum(r => NetOf(r))), "b" });
-            //right.Add(new[] { "মোট প্রদেয় টাকা ক্যাশ", M(rows.Where(r => !IsBank(r)).Sum(r => NetOf(r))), "b" });
-            //right.Add(new[] { "মোট প্রদেয় টাকা ব্যাংক", M(rows.Where(r => IsBank(r)).Sum(r => NetOf(r))), "b" });
 
             var sb = new StringBuilder();
             sb.Append("<div class='pg'><div class='pnr'>Page @@PG@@ of @@TOT@@</div>");
@@ -478,9 +745,14 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
 
         string TotalRowHtml(List<Cn> cols, List<DataRow> list)
         {
-            int lead = photo ? 8 : 7;   // ক্রমিক .. পদবী পর্যন্ত একত্রে (ছবির কলাম থাকলে ৮টি)
+            int lead = 0;
+            while (lead < cols.Count && cols[lead].Ident) lead++;
+            if (lead == 0 && cols.Count > 0 && cols[0].Tot == null) lead = 1;
+
             var sb = new StringBuilder("<tr class='tr'>");
-            sb.Append("<td colspan='").Append(lead).Append("' class='tl'>মোট = ").Append(Bn(list.Count.ToString())).Append(" জন</td>");
+            if (lead > 0)
+                sb.Append("<td colspan='").Append(lead).Append("' class='tl'>মোট = ").Append(Bn(list.Count.ToString())).Append(" জন</td>");
+
             for (int k = lead; k < cols.Count; k++)
             {
                 var c = cols[k];
@@ -490,18 +762,6 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             return sb.Append("</tr>").ToString();
         }
 
-        //static string CellHtml(Cn c, string[] v)
-        //{
-        //    if (v.Length == 3)
-        //        return "<td class='stk'><div class='s'>" + H(v[0]) + "</div><div class='s'>" + H(v[1]) + "</div><div class='s'>" + H(v[2]) + "</div></td>";
-
-        //    string cls = (c.Left ? "l" : "c") + (c.Bold ? " b" : "");
-        //    if (c.Raw) return "<td class='" + cls + "'>" + v[0] + "</td>";   // ছবির <img> (আগেই এনকোড করা)
-
-        //    string t = H(v[0]);
-        //    bool rot = c.Rot == 1 || (c.Rot == 2 && v[0].Length >= 4);
-        //    return "<td class='" + cls + "'>" + (rot ? "<div class='rv'>" + t + "</div>" : t) + "</td>";
-        //}
         static string CellHtml(Cn c, string[] v)
         {
             if (v.Length == 3)
@@ -517,14 +777,18 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             return "<td class='" + cls + "'" + st + ">" + (rot ? "<div class='rv'>" + t + "</div>" : t) + "</td>";
         }
 
-        static string SignHtml()
+        // ইউজারের সেট করা স্বাক্ষর (শুধু যেগুলো "দেখাবে" টিক দেওয়া); একটিও না থাকলে ফুটার ফাঁকা
+        string SignHtml()
         {
-            return "<div class='sign'><div>Prepared By</div><div>HR Depart.</div><div>Manager (HR &amp; Comp.)</div>" +
-                   "<div>Accounts Department</div><div>GM (Marketing &amp; Operation)</div><div>Managing Director</div></div>";
+            var vis = (signs ?? DefaultSigns()).Where(s => s.v && !string.IsNullOrWhiteSpace(s.t)).ToList();
+            if (vis.Count == 0) return "";
+
+            var sb = new StringBuilder("<div class='sign'>");
+            foreach (var s in vis) sb.Append("<div>").Append(H(s.t)).Append("</div>");
+            return sb.Append("</div>").ToString();
         }
 
         // ================= ছবি =================
-        // N_photo তে ছবি থাকলে সেটি, না থাকলে Photo। binary হলে base64, টেক্সট (পাথ) হলে ফাইলের লিংক।
         string PhotoHtml(DataRow r)
         {
             string src = PhotoSrc(r, "Emp_NPhoto") ?? PhotoSrc(r, "Emp_Photo");
@@ -548,7 +812,6 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             return ResolveUrl(p.StartsWith("~") ? p : "~/" + p.TrimStart('/', '\\').Replace('\\', '/'));
         }
 
-        // ফাইলের শুরুর বাইট দেখে ছবির ধরন
         static string Mime(byte[] b)
         {
             if (b[0] == 0x89 && b[1] == 0x50) return "image/png";
@@ -558,7 +821,6 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
         }
 
         // ================= সাহায্যকারী =================
-        // শিরোনাম: Report Type এর নামে bank/cash থাকলে সেটি, নইলে ডাটা দেখে
         string PayLabel(List<DataRow> rows)
         {
             string l = (reportName ?? "").ToLowerInvariant();
@@ -603,7 +865,6 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
                 ? d.ToString("dd-MM-yy", CI) : S(r, c);
         }
 
-        // ব্যাংক হোল্ডার কিনা: Bank_Holder হ্যাঁ/true/1 হলে, নইলে Bank_Holder ফাঁকা থাকলে অ্যাকাউন্ট নম্বর দেখে
         static bool IsBank(DataRow r)
         {
             string h = S(r, "Bank_Holder").ToLowerInvariant();
@@ -612,15 +873,13 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             return false;
         }
 
-        // সংখ্যার ফরম্যাট (সবই বাংলা অঙ্কে)
-        static string M(decimal v) { return Bn(v.ToString("N0", CI)); }                                                    // ১৮,০০০
-        static string P(decimal v) { return Bn(Math.Round(v, 0, MidpointRounding.AwayFromZero).ToString("0", CI)); }       // ৪৩৮২০০ (মোট সারি)
-        static string H2(decimal v) { return Bn(v.ToString("0.00", CI)); }                                                 // ০.০০
-        static string Dy(decimal v) { return Bn(v.ToString("0.##", CI)); }                                                 // দিন/ছুটি
+        static string M(decimal v) { return Bn(v.ToString("N0", CI)); }
+        static string P(decimal v) { return Bn(Math.Round(v, 0, MidpointRounding.AwayFromZero).ToString("0", CI)); }
+        static string H2(decimal v) { return Bn(v.ToString("0.00", CI)); }
+        static string Dy(decimal v) { return Bn(v.ToString("0.##", CI)); }
 
         static string H(string s) { return HttpUtility.HtmlEncode(s ?? ""); }
 
-        // ইংরেজি অঙ্ক → বাংলা অঙ্ক
         static string Bn(string s)
         {
             const string bn = "০১২৩৪৫৬৭৮৯";
