@@ -133,7 +133,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.HRReports
         // অফিস তথ্য + বর্তমান ঠিকানা + স্থায়ী ঠিকানার টেবিল
         static void InfoTable(StringBuilder sb, DataRow r)
         {
-            sb.Append("<table class=\"info\"><tr><th>-অফিস তথ্য-</th><th>বর্তমান ঠিকানা</th><th>স্থায়ী ঠিকানা</th></tr><tr>");
+            sb.Append("<table class=\"info\"><tr><th>-অফিস তথ্য-</th><th>স্থায়ী ঠিকানা </th><th>বর্তমান ঠিকানা</th></tr><tr>");
 
             sb.Append("<td class=\"c1\">");
             sb.Append(Kv("নাম", Pick(r, "Bangla_name", "Name"), "w"));

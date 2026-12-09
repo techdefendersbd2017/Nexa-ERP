@@ -46,6 +46,14 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
                      z_Test_ID ON Employee_information_new.ID_no = z_Test_ID.ID_No INNER JOIN
                      TB_Catagory ON Salary_Sheet_Information.Catagory_Code = TB_Catagory.Catagory_Code";
 
+        // ছবির টেবিল: Emp_Photo (Emp_no, Photo, N_photo)। Report With Photo টিক থাকলেই শুধু যুক্ত হয়।
+        // TOP 1 দিয়ে একজনের একাধিক ছবির সারি থাকলেও বেতন শীটের সারি দ্বিগুণ হয় না।
+        // টেবিল অন্য ডাটাবেসে হলে নাম দিন: [ananpayroll].dbo.Emp_Photo
+        const string PhotoTable = "dbo.Emp_Photo";
+        const string PhotoApply =
+            " OUTER APPLY (SELECT TOP 1 ep.Photo AS Emp_Photo, ep.N_photo AS Emp_NPhoto FROM " + PhotoTable +
+            " ep WHERE ep.Emp_no = Employee_information_new.ID_no) ph";
+
         static readonly string[] BnMonths = { "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর" };
         static readonly CultureInfo CI = CultureInfo.InvariantCulture;
 
@@ -53,6 +61,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
         const int RowsPerPage = 10;
 
         bool compliance;          // Report Type এর নামে "Compliance" থাকলে Compliance হিসাব
+        bool photo;               // Report With Photo টিক দেওয়া থাকলে true (query string: photo=1)
         string reportName = "";   // Report Type এর নাম (rn)
 
         // ---------- কলামের বর্ণনা ----------
@@ -66,8 +75,10 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             public int Rot;                  // 0 = কখনো না, 1 = সবসময়, 2 = লেখা বড় হলে খাড়া
             public bool Left;
             public bool Bold;
+            public bool Raw;                 // true হলে মান HTML হিসেবে বসে (ছবির <img> এর জন্য)
             public Func<DataRow, int, string[]> Val;      // ১টি বা ৩টি (stack) মান
             public Func<List<DataRow>, string[]> Tot;     // মোট সারির মান (null হলে ফাঁকা)
+            public string FS;   // নতুন: ফন্ট সাইজ (যেমন "13px")
         }
 
         protected void Page_Load(object sender, EventArgs e)
@@ -75,6 +86,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             string rcStr = Request.QueryString["rc"];
             reportName = Request.QueryString["rn"] ?? "";
             compliance = reportName.IndexOf("compliance", StringComparison.OrdinalIgnoreCase) >= 0;
+            photo = Request.QueryString["photo"] == "1";
 
             long rc;
             if (!long.TryParse(rcStr, out rc))
@@ -113,7 +125,16 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             {
                 if (con.State != ConnectionState.Open) con.Open();
 
-                string sql = "SELECT v.* FROM (" + SalarySelect + ") v" +
+                // ছবি লাগলেই শুধু Emp_Photo যুক্ত হয়; নইলে আগের মতোই চলে
+                string sel = SalarySelect;
+                if (photo)
+                {
+                    sel = sel.Replace("SELECT Employee_information_new.ID_no,",
+                                      "SELECT Employee_information_new.ID_no, ph.Emp_Photo, ph.Emp_NPhoto,");
+                    sel += PhotoApply;
+                }
+
+                string sql = "SELECT v.* FROM (" + sel + ") v" +
                              " WHERE User_ID=@u AND From_Code=@rc" +
                              " AND TRY_CAST(Years AS int)=@y AND TRY_CAST(Months AS int)=@m";
 
@@ -138,7 +159,12 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             var c = new List<Cn>();
 
             c.Add(new Cn { W = 21, Head = "ক্রমিক নং", VHead = true, Val = (r, i) => new[] { Bn((i + 1).ToString()) } });
-            c.Add(new Cn { W = 92, Head = "নাম", Left = true, Val = (r, i) => new[] { Pick(r, "Bangla_name", "Name") } });
+            c.Add(new Cn { W = 92, Head = "নাম", Left = true, FS="20PX", Val = (r, i) => new[] { Pick(r, "Bangla_name", "Name") } });
+
+            // Report With Photo টিক থাকলে নামের পরে ছবির কলাম
+            if (photo)
+                c.Add(new Cn { W = 36, Head = "ছবি", Raw = true, Val = (r, i) => new[] { PhotoHtml(r) } });
+
             c.Add(new Cn { W = 18, Head = "কার্ড", VHead = true, Rot = 1, Val = (r, i) => new[] { Bn(S(r, "ID_no")) } });
             c.Add(new Cn { W = 21, Head = "লাইন", VHead = true, Rot = 2, Val = (r, i) => new[] { Bn(Pick(r, "Line_bangla_Name", "Line_Name")) } });
             c.Add(new Cn { W = 18, Head = "যোগদানের তারিখ", VHead = true, Rot = 1, Val = (r, i) => new[] { Bn(Dt(r, "Joining_Date")) } });
@@ -309,7 +335,14 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             var sb = new StringBuilder();
             for (int i = 0; i < pages.Count; i++)
                 sb.Append(pages[i].Replace("@@PG@@", (i + 1).ToString()).Replace("@@TOT@@", pages.Count.ToString()));
-            return sb.ToString();
+
+            // ছবি সহ হলে কাগজ Legal landscape (355.6 x 215.9 মিমি, ৫ মিমি মার্জিন বাদে 345 x 205 মিমি)।
+            // এই <style> পরে আসে বলে .aspx এর A4 নিয়ম ওভাররাইড হয়। ছবি ছাড়া হলে A4 ই থাকে।
+            string pageCss = photo
+                ? "<style>@page{size:legal landscape;margin:5mm;} .pg{width:345mm;height:205mm;} " +
+                  ".emp{width:40px;height:50px;object-fit:cover;display:block;margin:0 auto;}</style>"
+                : "";
+            return pageCss + sb.ToString();
         }
 
         // ---------- সারসংক্ষেপ পৃষ্ঠা ----------
@@ -445,7 +478,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
 
         string TotalRowHtml(List<Cn> cols, List<DataRow> list)
         {
-            const int lead = 7;   // ক্রমিক .. পদবী পর্যন্ত একত্রে
+            int lead = photo ? 8 : 7;   // ক্রমিক .. পদবী পর্যন্ত একত্রে (ছবির কলাম থাকলে ৮টি)
             var sb = new StringBuilder("<tr class='tr'>");
             sb.Append("<td colspan='").Append(lead).Append("' class='tl'>মোট = ").Append(Bn(list.Count.ToString())).Append(" জন</td>");
             for (int k = lead; k < cols.Count; k++)
@@ -457,21 +490,71 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             return sb.Append("</tr>").ToString();
         }
 
+        //static string CellHtml(Cn c, string[] v)
+        //{
+        //    if (v.Length == 3)
+        //        return "<td class='stk'><div class='s'>" + H(v[0]) + "</div><div class='s'>" + H(v[1]) + "</div><div class='s'>" + H(v[2]) + "</div></td>";
+
+        //    string cls = (c.Left ? "l" : "c") + (c.Bold ? " b" : "");
+        //    if (c.Raw) return "<td class='" + cls + "'>" + v[0] + "</td>";   // ছবির <img> (আগেই এনকোড করা)
+
+        //    string t = H(v[0]);
+        //    bool rot = c.Rot == 1 || (c.Rot == 2 && v[0].Length >= 4);
+        //    return "<td class='" + cls + "'>" + (rot ? "<div class='rv'>" + t + "</div>" : t) + "</td>";
+        //}
         static string CellHtml(Cn c, string[] v)
         {
             if (v.Length == 3)
                 return "<td class='stk'><div class='s'>" + H(v[0]) + "</div><div class='s'>" + H(v[1]) + "</div><div class='s'>" + H(v[2]) + "</div></td>";
 
             string cls = (c.Left ? "l" : "c") + (c.Bold ? " b" : "");
+            string st = string.IsNullOrEmpty(c.FS) ? "" : " style='font-size:" + c.FS + "'";
+
+            if (c.Raw) return "<td class='" + cls + "'" + st + ">" + v[0] + "</td>";
+
             string t = H(v[0]);
             bool rot = c.Rot == 1 || (c.Rot == 2 && v[0].Length >= 4);
-            return "<td class='" + cls + "'>" + (rot ? "<div class='rv'>" + t + "</div>" : t) + "</td>";
+            return "<td class='" + cls + "'" + st + ">" + (rot ? "<div class='rv'>" + t + "</div>" : t) + "</td>";
         }
 
         static string SignHtml()
         {
             return "<div class='sign'><div>Prepared By</div><div>HR Depart.</div><div>Manager (HR &amp; Comp.)</div>" +
                    "<div>Accounts Department</div><div>GM (Marketing &amp; Operation)</div><div>Managing Director</div></div>";
+        }
+
+        // ================= ছবি =================
+        // N_photo তে ছবি থাকলে সেটি, না থাকলে Photo। binary হলে base64, টেক্সট (পাথ) হলে ফাইলের লিংক।
+        string PhotoHtml(DataRow r)
+        {
+            string src = PhotoSrc(r, "Emp_NPhoto") ?? PhotoSrc(r, "Emp_Photo");
+            return src == null ? "" : "<img class='emp' src='" + HttpUtility.HtmlAttributeEncode(src) + "' />";
+        }
+
+        string PhotoSrc(DataRow r, string col)
+        {
+            if (!r.Table.Columns.Contains(col) || r[col] == DBNull.Value) return null;
+
+            var b = r[col] as byte[];
+            if (b != null)
+            {
+                if (b.Length < 4) return null;
+                return "data:" + Mime(b) + ";base64," + Convert.ToBase64String(b);
+            }
+
+            string p = Convert.ToString(r[col]).Trim();
+            if (p.Length == 0) return null;
+            if (p.StartsWith("http", StringComparison.OrdinalIgnoreCase) || p.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) return p;
+            return ResolveUrl(p.StartsWith("~") ? p : "~/" + p.TrimStart('/', '\\').Replace('\\', '/'));
+        }
+
+        // ফাইলের শুরুর বাইট দেখে ছবির ধরন
+        static string Mime(byte[] b)
+        {
+            if (b[0] == 0x89 && b[1] == 0x50) return "image/png";
+            if (b[0] == 0x47 && b[1] == 0x49) return "image/gif";
+            if (b[0] == 0x42 && b[1] == 0x4D) return "image/bmp";
+            return "image/jpeg";
         }
 
         // ================= সাহায্যকারী =================

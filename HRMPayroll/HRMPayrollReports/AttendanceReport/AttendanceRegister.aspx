@@ -32,7 +32,7 @@
         .ttl { text-align:center; font-size:14px; font-weight:700; margin:6px 0 4px; text-decoration:underline; text-underline-offset:3px; }
         .grpl { font-weight:700; font-size:11.5px; margin:4px 0; }
 
-        table.rg { width:100%; border-collapse:collapse; table-layout:fixed; font-size:9px; }
+        table.rg { width:100%; margin:0 auto; border-collapse:collapse; table-layout:fixed; font-size:9px; }
         table.rg th, table.rg td { border:1px solid var(--line); padding:2px 1px; vertical-align:middle; overflow:hidden; }
         table.rg th { background:#f1f1f1; font-weight:700; text-align:center; }
         table.rg thead { display:table-header-group; }
@@ -40,13 +40,19 @@
         table.rg td.c { text-align:center; }
         table.rg td.l { text-align:left; padding-left:3px; }
         table.rg th.sl { width:7mm; }
-        table.rg th.id { width:16mm; }
+        table.rg th.id { width:15mm; }
         table.rg th.ph { width:9mm; }
-        table.rg th.nm { width:30mm; }
-        table.rg th.ds { width:24mm; }
-        table.rg th.dy { width:5mm; }
-        table.rg th.tt { width:8mm; }
+        table.rg th.nm { width:24mm; }
+        table.rg th.ds { width:18mm; }
+        /* th.dy এর width C# থেকে inline আসে (দিন অনুযায়ী হিসাব করা) */
+        table.rg th.tt { width:7mm; }
+        table.rg th.ot { width:10mm; }
+        table.rg th.rm { width:14mm; }
         table.rg th small { display:block; font-weight:400; font-size:7px; color:#444; }
+
+        /* প্রতি কর্মচারীর ২য় সারি: দিনের নিচে OT (hh:mm) */
+        table.rg tr.otr td.otc { text-align:center; font-size:6.5px; line-height:1.1; color:#0f5132; font-weight:700; white-space:nowrap; letter-spacing:-.3px; padding:1px 0; border-top:1px dotted #999; }
+        table.rg tr.stt, table.rg tr.otr { page-break-inside:avoid; }
 
         /* স্ট্যাটাস রং */
         td.sA { color:#b91c1c; font-weight:700; }

@@ -13,7 +13,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.AttendanceReport
 {
-    // Attendance Register: প্রতিটি কর্মচারীর এক সারিতে নির্বাচিত তারিখের প্রতিদিনের স্ট্যাটাস + শেষে যোগফল।
+    // Attendance Register: প্রতিটি কর্মচারীর এক সারিতে নির্বাচিত তারিখের প্রতিদিনের স্ট্যাটাস + ওই দিনের OT (H:MM) + শেষে যোগফল, Total OT ও Remarks।
     // লিংক: AttendanceRegister.aspx?rc=<ব্যাচ>&from=yyyy-MM-dd&till=yyyy-MM-dd[&photo=1]
     // কর্মচারী আসে z_Test_ID থেকে (AttendanceReportView এর মতোই)।
     public partial class AttendanceRegister : System.Web.UI.Page
@@ -33,8 +33,8 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.AttendanceReport
         static readonly string[] HolidayCodes = { "WO", "FH", "GH" };
         static readonly string[] LeaveCodes = { "CL", "SL", "EL" };
 
-        // AttendanceReportView এর BaseSql এর মতোই (শুধু ORDER BY আলাদা)
-        const string BaseSql = @"SELECT e.ID_no,e.Name, c.Company_Name, c.Address, a.Work_date, a.att_status, a.Late_min,
+        // AttendanceReportView এর BaseSql এর মতোই (শুধু ORDER BY আলাদা + OT_Hours, OT_Minits যোগ)
+        const string BaseSql = @"SELECT e.ID_no,e.Name, c.Company_Name, c.Address, a.Work_date, a.att_status, a.Late_min, a.OT_Hours, a.OT_Minits,
 d.Department_Name AS Department, s.Section_Name AS Section, g.Desigation_name AS Designation
 FROM dbo.emp_Attendance AS a
 INNER JOIN dbo.Employee_information_new AS e ON a.EMP_NO = e.Emp_no INNER JOIN dbo.Employee_information_With_Code AS ec ON e.ID_no = ec.ID_no
@@ -50,6 +50,7 @@ ORDER BY d.Department_Name, s.Section_Name, e.ID_no, a.Work_date";
             public string Id, Name, Designation, Department, Section;
             public Dictionary<DateTime, string> St = new Dictionary<DateTime, string>();
             public Dictionary<DateTime, decimal> Late = new Dictionary<DateTime, decimal>();
+            public Dictionary<DateTime, int> Ot = new Dictionary<DateTime, int>();   // দিনের OT মোট মিনিট
         }
 
         protected void Page_Load(object sender, EventArgs e)
@@ -135,6 +136,10 @@ ORDER BY d.Department_Name, s.Section_Name, e.ID_no, a.Work_date";
                 em.St[wd] = Pick(r, "att_status");
                 decimal late;
                 if (decimal.TryParse(Pick(r, "Late_min"), NumberStyles.Any, CultureInfo.InvariantCulture, out late)) em.Late[wd] = late;
+
+                // ওই দিনের OT (ঘণ্টা + মিনিট -> মোট মিনিট)
+                int otMin = ToInt(Pick(r, "OT_Hours")) * 60 + ToInt(Pick(r, "OT_Minits"));
+                if (otMin > 0) em.Ot[wd] = otMin;
             }
 
             string company = Pick(dt.Rows[0], "Company_Name");
@@ -237,13 +242,15 @@ ORDER BY d.Department_Name, s.Section_Name, e.ID_no, a.Work_date";
             bool withPhoto = photos != null;
             string stamp = DateTime.Now.ToString("dd-MM-yy hh:mm:sstt", CultureInfo.InvariantCulture);
 
-            // Download এর কাঠামো: Sl, ID, Name, Designation, [দিনগুলো], Present, Absent, Holiday, Leave, Late
+            // Download এর কাঠামো: Sl, ID, Name, Designation, [দিনগুলো], Present, Absent, Holiday, Leave, Late, Total OT, Remarks
             var head = new List<string> { "Sl No", "ID No", "Name", "Designation" };
             var align = new List<int> { 1, 1, 0, 0 };
             var weights = new List<double> { 3, 7, 14, 12 };
             foreach (var d in days) { head.Add(d.Day.ToString()); align.Add(1); weights.Add(2.6); }
-            head.AddRange(new[] { "Present", "Absent", "Holiday", "Leave", "Late" });
+            head.AddRange(new[] { "Present", "Absent", "Holiday", "Leave", "Late", "Total OT", "Remarks" });
             for (int i = 0; i < 5; i++) { align.Add(1); weights.Add(5); }
+            align.Add(1); weights.Add(6);    // Total OT
+            align.Add(0); weights.Add(9);    // Remarks
 
             var sec = new RptSection
             {
@@ -256,7 +263,7 @@ ORDER BY d.Department_Name, s.Section_Name, e.ID_no, a.Work_date";
                 Weights = weights.ToArray()
             };
 
-            int cols = 4 + days.Count + 5 + (withPhoto ? 1 : 0);
+            int cols = 4 + days.Count + 5 + 2 + (withPhoto ? 1 : 0);
 
             sb.Append("<section class=\"page\">");
             sb.Append("<div class=\"co\">" + Enc(company) + "</div>");
@@ -265,19 +272,26 @@ ORDER BY d.Department_Name, s.Section_Name, e.ID_no, a.Work_date";
             sb.Append("<div class=\"grpl\">" + Enc(grp) + "</div>");
             sec.Rows.Add(new RptRow { IsGroup = true, Text = grp });
 
-            sb.Append("<table class=\"rg\"><thead><tr>");
+            // কলামের মাপ (mm): স্থির কলামের যোগফল বাদে বাকি জায়গা দিনগুলোর মধ্যে সমান ভাগ (সর্বোচ্চ 8mm)
+            double fixedW = 7 + 15 + (withPhoto ? 9 : 0) + 24 + 18 + 5 * 7 + 10 + 14;
+            double dayW = Math.Min(8.0, Math.Floor((277.0 - fixedW) / days.Count * 100) / 100);
+            string dayWs = dayW.ToString("0.##", CultureInfo.InvariantCulture) + "mm";
+            string tblWs = (fixedW + dayW * days.Count).ToString("0.##", CultureInfo.InvariantCulture) + "mm";
+
+            sb.Append("<table class=\"rg\" style=\"width:" + tblWs + "\"><thead><tr>");
             sb.Append("<th class=\"sl\">Sl</th><th class=\"id\">ID No</th>" + (withPhoto ? "<th class=\"ph\">Photo</th>" : "") +
                       "<th class=\"nm\">Name</th><th class=\"ds\">Designation</th>");
             foreach (var d in days)
-                sb.Append("<th class=\"dy\">" + d.Day + "<small>" + d.ToString("ddd", CultureInfo.InvariantCulture).Substring(0, 2) + "</small></th>");
-            sb.Append("<th class=\"tt\">P</th><th class=\"tt\">A</th><th class=\"tt\">H</th><th class=\"tt\">L</th><th class=\"tt\">Late</th>");
+                sb.Append("<th class=\"dy\" style=\"width:" + dayWs + "\">" + d.Day + "<small>" + d.ToString("ddd", CultureInfo.InvariantCulture).Substring(0, 2) + "</small></th>");
+            sb.Append("<th class=\"tt\">P</th><th class=\"tt\">A</th><th class=\"tt\">H</th><th class=\"tt\">L</th><th class=\"tt\">Late</th>" +
+                      "<th class=\"ot\">Total OT</th><th class=\"rm\">Remarks</th>");
             sb.Append("</tr></thead><tbody>");
 
             int sl = 0;
             foreach (var em in emps)
             {
                 sl++;
-                int p = 0, a = 0, h = 0, l = 0, late = 0;
+                int p = 0, a = 0, h = 0, l = 0, late = 0, totOt = 0;
                 var cells = new List<string> { sl.ToString(), em.Id, em.Name, em.Designation };
 
                 string phTd = "";
@@ -285,13 +299,16 @@ ORDER BY d.Department_Name, s.Section_Name, e.ID_no, a.Work_date";
                 {
                     string src;
                     phTd = photos.TryGetValue(em.Id, out src)
-                        ? "<td class=\"c\"><img class=\"ph\" src=\"" + src + "\" alt=\"\"/></td>"
-                        : "<td class=\"c\"></td>";
+                        ? "<td class=\"c\" rowspan=\"2\"><img class=\"ph\" src=\"" + src + "\" alt=\"\"/></td>"
+                        : "<td class=\"c\" rowspan=\"2\"></td>";
                 }
 
+                // প্রতি কর্মচারীর ২টি সারি: ওপরে Att status, নিচে OT (H:MM)
+                var otCells = new List<string> { "", "", "", "OT" };
                 var row = new StringBuilder();
-                row.Append("<tr><td class=\"c\">" + sl + "</td><td class=\"c\">" + Enc(em.Id) + "</td>" + phTd +
-                           "<td class=\"l\">" + Enc(em.Name) + "</td><td class=\"l\">" + Enc(em.Designation) + "</td>");
+                var otRow = new StringBuilder();
+                row.Append("<tr class=\"stt\"><td class=\"c\" rowspan=\"2\">" + sl + "</td><td class=\"c\" rowspan=\"2\">" + Enc(em.Id) + "</td>" + phTd +
+                           "<td class=\"l\" rowspan=\"2\">" + Enc(em.Name) + "</td><td class=\"l\" rowspan=\"2\">" + Enc(em.Designation) + "</td>");
 
                 foreach (var d in days)
                 {
@@ -311,23 +328,36 @@ ORDER BY d.Department_Name, s.Section_Name, e.ID_no, a.Work_date";
                     else if (LeaveCodes.Contains(st, StringComparer.OrdinalIgnoreCase)) { code = st.ToUpperInvariant(); l++; css = "c sL"; }
                     else code = st;   // অন্য কোনো স্ট্যাটাস থাকলে সরাসরি দেখাবে
 
+                    // ওই দিনের OT (H:MM)
+                    int otm; string ot = "";
+                    if (em.Ot.TryGetValue(d, out otm) && otm > 0) { ot = FmtOt(otm); totOt += otm; }
+
                     row.Append("<td class=\"" + css + "\">" + Enc(code) + "</td>");
+                    otRow.Append("<td class=\"c otc\">" + ot + "</td>");
                     cells.Add(code);
+                    otCells.Add(ot);
                 }
 
-                row.Append("<td class=\"c\"><b>" + p + "</b></td><td class=\"c\"><b>" + a + "</b></td><td class=\"c\"><b>" + h +
-                           "</b></td><td class=\"c\"><b>" + l + "</b></td><td class=\"c\">" + late + "</td></tr>");
-                sb.Append(row.ToString());
+                string totOtText = totOt > 0 ? FmtOt(totOt) : "";
 
-                cells.AddRange(new[] { p.ToString(), a.ToString(), h.ToString(), l.ToString(), late.ToString() });
+                row.Append("<td class=\"c\" rowspan=\"2\"><b>" + p + "</b></td><td class=\"c\" rowspan=\"2\"><b>" + a + "</b></td><td class=\"c\" rowspan=\"2\"><b>" + h +
+                           "</b></td><td class=\"c\" rowspan=\"2\"><b>" + l + "</b></td><td class=\"c\" rowspan=\"2\">" + late + "</td>" +
+                           "<td class=\"c\" rowspan=\"2\"><b>" + totOtText + "</b></td><td class=\"l\" rowspan=\"2\"></td></tr>");
+                sb.Append(row.ToString());
+                sb.Append("<tr class=\"otr\">" + otRow.ToString() + "</tr>");
+
+                // Download: প্রথম সারিতে status ও যোগফল, দ্বিতীয় সারিতে OT
+                cells.AddRange(new[] { p.ToString(), a.ToString(), h.ToString(), l.ToString(), late.ToString(), totOtText, "" });
                 sec.Rows.Add(new RptRow { Cells = cells.ToArray() });
+                otCells.AddRange(new[] { "", "", "", "", "", "", "" });
+                sec.Rows.Add(new RptRow { Cells = otCells.ToArray() });
             }
 
             sb.Append("<tr class=\"tot\"><td colspan=\"" + cols + "\">Total Employee - " + sl + "</td></tr>");
             sec.Rows.Add(new RptRow { IsTotal = true, Text = "Total Employee - " + sl });
             sb.Append("</tbody></table>");
 
-            string legend = "P = Present, A = Absent, WO = Weekly Off, FH = Festival Holiday, GH = Govt Holiday, CL/SL/EL = Leave, H = Holiday মোট, L = Leave মোট, Late = দেরিতে উপস্থিত দিন";
+            string legend = "P = Present, A = Absent, WO = Weekly Off, FH = Festival Holiday, GH = Govt Holiday, CL/SL/EL = Leave, H = Holiday মোট, L = Leave মোট, Late = দেরিতে উপস্থিত দিন, প্রতিটি কর্মচারীর নিচের সারি (OT) = ওই দিনের ওভার টাইম (H:MM), Total OT = মোট OT (H:MM)";
             sb.Append("<div class=\"legend\">" + Enc(legend) + "</div>");
             sec.Summary = legend;
 
@@ -358,6 +388,19 @@ ORDER BY d.Department_Name, s.Section_Name, e.ID_no, a.Work_date";
         static string Enc(string s)
         {
             return System.Web.HttpUtility.HtmlEncode(s ?? "");
+        }
+
+        // string -> int (int/decimal/খালি সব সামলায়)
+        static int ToInt(string s)
+        {
+            decimal v;
+            return decimal.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out v) ? (int)Math.Round(v) : 0;
+        }
+
+        // মোট মিনিট -> H:MM (যেমন 2:30, 10:05)
+        static string FmtOt(int min)
+        {
+            return (min / 60) + ":" + (min % 60).ToString("00");
         }
     }
 }
