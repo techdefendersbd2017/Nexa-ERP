@@ -11,7 +11,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
 {
-    public partial class HRMReports : Page
+    public partial class HRMReports : Nexa_ERP.Security.SecurePage
     {
         // কর্মচারীর ডেটা (Tech_Pay)
         PayrollDB conn = new PayrollDB();
@@ -49,6 +49,17 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
         // TODO: আপনার Login/Session এর key অনুযায়ী বদলান
         long UserCode { get { return HRFilters.UserCode; } }
         long FromCode { get { return HRFilters.SessionLong("From_Code", "FromCode"); } }
+
+        // ---------- Report View পারমিশন (Role_Report_Permission) ----------
+        // Role Wise Form Permission পেজের "Report" গ্রিডে যে রিপোর্টে View টিক দেওয়া, শুধু সেগুলোই এই Role দেখতে/খুলতে পারবে।
+        int RoleId
+        {
+            get
+            {
+                int r;
+                return Session["RoleId"] != null && int.TryParse(Session["RoleId"].ToString(), out r) ? r : 0;
+            }
+        }
 
         List<string> AllErrors()
         {
@@ -104,6 +115,9 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
 
             LoadReportTypes();
 
+            if (ddRType.Items.Count == 1 && AllErrors().Count == 0)
+                Toast("No report permission is assigned to your role. Please contact the administrator.");
+
             if (AllErrors().Count > 0)
                 Toast("Option load error: " + string.Join(" | ", AllErrors()));
         }
@@ -117,10 +131,12 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             {
                 using (SqlConnection con = masterConn.openConnection())
                 using (var cmd = new SqlCommand(
-                    "SELECT Report_ID, Report_Name FROM Report_Information " +
-                    "WHERE Form_ID=@Form_ID AND is_active=1 ORDER BY SortingNo, Report_Name", con))
+                    "SELECT r.Report_ID, r.Report_Name FROM Report_Information r " +
+                    "INNER JOIN Role_Report_Permission rp ON rp.Report_ID=r.Report_ID AND rp.Role_ID=@Role_ID " +
+                    "WHERE r.Form_ID=@Form_ID AND r.is_active=1 ORDER BY r.SortingNo, r.Report_Name", con))
                 {
                     cmd.Parameters.Add("@Form_ID", SqlDbType.VarChar, 50).Value = ReportForm_ID;
+                    cmd.Parameters.Add("@Role_ID", SqlDbType.Int).Value = RoleId;
 
                     using (SqlDataReader r = cmd.ExecuteReader())
                     {
@@ -152,9 +168,11 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
                 using (var cmd = new SqlCommand(
                     "SELECT r.Report_ID, d.Design_Url FROM Report_Information r " +
                     "INNER JOIN Report_Design d ON d.Report_ID=r.Report_ID AND d.Is_Default=1 AND d.is_active=1 " +
+                    "INNER JOIN Role_Report_Permission rp ON rp.Report_ID=r.Report_ID AND rp.Role_ID=@Role_ID " +
                     "WHERE r.Form_ID=@Form_ID AND r.is_active=1", con))
                 {
                     cmd.Parameters.Add("@Form_ID", SqlDbType.VarChar, 50).Value = ReportForm_ID;
+                    cmd.Parameters.Add("@Role_ID", SqlDbType.Int).Value = RoleId;
 
                     using (SqlDataReader r = cmd.ExecuteReader())
                     {
@@ -205,8 +223,12 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
         protected void btnReport_Click(object sender, EventArgs e)
         {
             string link;
+            long reportId;
             if (string.IsNullOrEmpty(ddRType.SelectedValue))
                 Toast("একটি রিপোর্ট নির্বাচন করুন।");
+            else if (!long.TryParse(ddRType.SelectedValue, out reportId)
+                     || !Nexa_ERP.Security.ReportPermissionHelper.CanViewReport(RoleId, reportId))
+                Toast("You do not have permission to view this report.");
             else if (ReportLinks().TryGetValue(ddRType.SelectedValue, out link))
                 OpenReport(link);
             else
@@ -519,3 +541,4 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
         }
     }
 }
+

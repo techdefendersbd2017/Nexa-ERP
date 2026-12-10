@@ -28,10 +28,42 @@ function toggleCol(src, itemName) {
     for (var i = 0; i < inputs.length; i++) {
         // সারির ID হয় ..._chkAdd_0, ..._chkAdd_1 ; header এর ID এ '_' থাকে না
         if (inputs[i].type === 'checkbox' && inputs[i].id.indexOf(itemName + '_') !== -1) {
+            var tr = inputs[i].closest('tr');
+            if (tr && tr.style.display === 'none') continue;   // search-এ লুকানো সারি বাদ
             inputs[i].checked = hdr.checked;
         }
     }
 }
+
+// ---------- Report Permission: নাম দিয়ে সার্চ (browser-এ ফিল্টার; টিক চিহ্ন হারায় না) ----------
+// একাধিক শব্দ দিলে সবগুলো মিলতে হবে (যেমন "active list")। Save সব সারির টিক পাঠায়, লুকানো সারিসহ।
+function filterReports() {
+    var box = document.getElementById('txtReportSearch');
+    var info = document.getElementById('rptCount');
+    var grid = document.querySelector('table[id$="gvReport"]');
+    if (!box || !grid) { if (info) info.textContent = ''; return; }
+
+    var terms = (box.value || '').toLowerCase().split(/\s+/).filter(function (x) { return x.length > 0; });
+    var rows = grid.getElementsByTagName('tr');
+    var total = 0, shown = 0;
+    for (var i = 0; i < rows.length; i++) {
+        var cells = rows[i].getElementsByTagName('td');
+        if (cells.length < 3) continue;                       // header / empty-data সারি বাদ
+        total++;
+        var name = (cells[2].textContent || '').toLowerCase();    // Report Name কলাম
+        var ok = true;
+        for (var t = 0; t < terms.length; t++) { if (name.indexOf(terms[t]) === -1) { ok = false; break; } }
+        rows[i].style.display = ok ? '' : 'none';
+        if (ok) shown++;
+    }
+    if (info) info.textContent = (terms.length ? shown + ' / ' + total : total) + ' report(s)';
+}
+function clearReportSearch() {
+    var box = document.getElementById('txtReportSearch');
+    if (box) { box.value = ''; box.focus(); }
+    filterReports();
+}
+document.addEventListener('DOMContentLoaded', filterReports);
 </script>
 </head>
 <body>
@@ -131,8 +163,16 @@ function toggleCol(src, itemName) {
 
     <!-- ================= Report Permission ================= -->
     <div class="card shadow mt-4 mb-4">
-        <div class="card-header bg-info text-white">
+        <div class="card-header bg-info text-white d-flex flex-wrap justify-content-between align-items-center gap-2">
             <h5 class="mb-0">Report Permission</h5>
+            <div class="d-flex align-items-center gap-2">
+                <span id="rptCount" class="small"></span>
+                <%-- name নেই: ফর্মে সাবমিট হয় না। Enter চাপলে Save চালু হওয়া আটকাতে return false --%>
+                <input type="text" id="txtReportSearch" class="form-control form-control-sm" style="width: 260px;"
+                    placeholder="Search report name..." autocomplete="off"
+                    oninput="filterReports()" onkeydown="if (event.key === 'Enter') { return false; }" />
+                <button type="button" class="btn btn-sm btn-light" onclick="clearReportSearch()">Clear</button>
+            </div>
         </div>
         <div class="card-body">
             <asp:GridView ID="gvReport" runat="server" CssClass="table table-bordered table-hover"
@@ -162,3 +202,5 @@ function toggleCol(src, itemName) {
 </form>
 </body>
 </html>
+
+
