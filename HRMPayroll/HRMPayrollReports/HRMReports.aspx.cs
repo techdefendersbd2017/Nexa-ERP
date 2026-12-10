@@ -1,5 +1,5 @@
 ﻿using Nexa_ERP.Connection;
-using Nexa_ERP.HRMPayroll.Common;      // <-- নতুন
+using Nexa_ERP.HRMPayroll.Common;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -13,21 +13,24 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
 {
     public partial class HRMReports : Page
     {
+        // কর্মচারীর ডেটা (Tech_Pay)
         PayrollDB conn = new PayrollDB();
+        // রিপোর্ট কনফিগারেশন: Report_Information, Report_Design (NexaMaster)
+        Database_Connection masterConn = new Database_Connection();
 
         // পাবলিক ফিল্টার ক্লাস
         HRFilters filters;
 
         const int MaxIds = HRFilters.MaxIds;
 
+        // Report_Information টেবিলের Form_ID (এই ফর্মের অধীনে রিপোর্ট entry করা হয়)
+        const string ReportForm_ID = "192";
+
         readonly List<string> loadErrors = new List<string>();
 
         // সমস্যা মিটে গেলে false করে দিন
         const bool ShowDebug = true;
         readonly List<string> debug = new List<string>();
-
-        // Soft_Reports টেবিলে রিপোর্ট পেজের লিংকের কলাম
-        const string LinkColumn = "ReportPageLink";
 
         // একই request এ বারবার DB তে না গিয়ে লিংকের তালিকা একবারই লোড
         Dictionary<string, string> reportLinks;
@@ -105,30 +108,27 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
                 Toast("Option load error: " + string.Join(" | ", AllErrors()));
         }
 
-        // Text = Report_Name, Value = Report_Code
+        // Text = Report_Name, Value = Report_ID
         void LoadReportTypes()
         {
             ddRType.Items.Clear();
+            ddRType.Items.Add(new ListItem("-- Select Report --", ""));
             try
             {
-                using (SqlConnection con = conn.openConnection())
+                using (SqlConnection con = masterConn.openConnection())
+                using (var cmd = new SqlCommand(
+                    "SELECT Report_ID, Report_Name FROM Report_Information " +
+                    "WHERE Form_ID=@Form_ID AND is_active=1 ORDER BY SortingNo, Report_Name", con))
                 {
-                    if (con.State != ConnectionState.Open) con.Open();
+                    cmd.Parameters.Add("@Form_ID", SqlDbType.VarChar, 50).Value = ReportForm_ID;
 
-                    using (var cmd = new SqlCommand(
-                        "SELECT Report_Code, Report_Name FROM Soft_Reports " +
-                        "WHERE Menu=1   ORDER BY Report_Name ASC", con))// AND user_id=@uid
+                    using (SqlDataReader r = cmd.ExecuteReader())
                     {
-                        cmd.Parameters.Add("@uid", SqlDbType.NVarChar, 50).Value = UserCode.ToString();
-
-                        var dt = new DataTable();
-                        using (var da = new SqlDataAdapter(cmd)) da.Fill(dt);
-
-                        foreach (DataRow r in dt.Rows)
+                        while (r.Read())
                         {
-                            string name = Convert.ToString(r["Report_Name"]);
-                            if (string.IsNullOrWhiteSpace(name)) continue;
-                            ddRType.Items.Add(new ListItem(name.Trim(), Convert.ToString(r["Report_Code"])));
+                            ddRType.Items.Add(new ListItem(
+                                Convert.ToString(r["Report_Name"]).Trim(),
+                                Convert.ToString(r["Report_ID"])));
                         }
                     }
                 }
@@ -139,10 +139,8 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             }
         }
 
-        // ===== Soft_Reports এর ReportPageLink কলাম থেকে: Report_Code -> রিপোর্ট পেজের লিংক =====
-        // লিংক ফাঁকা থাকলে সেই রিপোর্ট ধরা হয় "রিপোর্ট পেজ নেই", তখন আগের মতোই এই পেজে Show এর কাজ করে।
-        // লিংক এই পেজের ফোল্ডারের সাপেক্ষে লিখুন, যেমন: HRReports/ActiveEmployeeListReport.aspx
-        // (অথবা ~/ দিয়ে শুরু করে পুরো পথ)
+        // ===== Report_ID -> ডিফল্ট ডিজাইনের Design_Url =====
+        // লিংক "~/" দিয়ে শুরু করা ভালো, যেমন: ~/HRMPayroll/HRMPayrollReports/HRReports/ActiveEmployeeListReport.aspx
         Dictionary<string, string> ReportLinks()
         {
             if (reportLinks != null) return reportLinks;
@@ -150,36 +148,36 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             reportLinks = new Dictionary<string, string>();
             try
             {
-                using (SqlConnection con = conn.openConnection())
+                using (SqlConnection con = masterConn.openConnection())
+                using (var cmd = new SqlCommand(
+                    "SELECT r.Report_ID, d.Design_Url FROM Report_Information r " +
+                    "INNER JOIN Report_Design d ON d.Report_ID=r.Report_ID AND d.Is_Default=1 AND d.is_active=1 " +
+                    "WHERE r.Form_ID=@Form_ID AND r.is_active=1", con))
                 {
-                    if (con.State != ConnectionState.Open) con.Open();
+                    cmd.Parameters.Add("@Form_ID", SqlDbType.VarChar, 50).Value = ReportForm_ID;
 
-                    using (var cmd = new SqlCommand(
-                        "SELECT Report_Code, [" + LinkColumn + "] AS Link FROM Soft_Reports WHERE Menu=1", con))
+                    using (SqlDataReader r = cmd.ExecuteReader())
                     {
-                        var dt = new DataTable();
-                        using (var da = new SqlDataAdapter(cmd)) da.Fill(dt);
-
-                        foreach (DataRow r in dt.Rows)
+                        while (r.Read())
                         {
-                            string link = Convert.ToString(r["Link"]).Trim();
-                            if (link.Length == 0) continue;
-                            reportLinks[Convert.ToString(r["Report_Code"])] = link;
+                            string link = Convert.ToString(r["Design_Url"]).Trim();
+                            if (link.Length > 0)
+                                reportLinks[Convert.ToString(r["Report_ID"])] = link;
                         }
                     }
                 }
             }
             catch (Exception ex)
             {
-                loadErrors.Add("reportLink: " + ex.Message);
+                Toast("Report link load error: " + ex.Message);
             }
             return reportLinks;
         }
 
-        // নির্বাচিত Report Type এর নাম (Value এখন কোড, তাই Text নিতে হয়)
+        // নির্বাচিত Report এর নাম
         string RTypeText()
         {
-            return ddRType.SelectedItem != null ? ddRType.SelectedItem.Text.Trim() : "";
+            return string.IsNullOrEmpty(ddRType.SelectedValue) ? "" : ddRType.SelectedItem.Text.Trim();
         }
 
         static void FillStatic(DropDownList dd, string blank, params string[] items)
@@ -195,14 +193,10 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             ShowData();
         }
 
-        // কোন কোন Report Type এর লিংক আছে তার তালিকা (Report_Code ধরে) JS এ পাঠানো হয়।
-        // JS এ আলাদা তালিকা রাখতে হয় না: Soft_Reports এ লিংক দিলেই রিপোর্ট নতুন ট্যাবে খুলবে।
+        // কোন কোন রিপোর্টের ডিফল্ট ডিজাইন আছে তার তালিকা JS এ পাঠানো হয়
         protected void Page_PreRender(object sender, EventArgs e)
         {
-            var links = ReportLinks();
-            var map = new Dictionary<string, bool>();
-            foreach (ListItem it in ddRType.Items)
-                if (links.ContainsKey(it.Value)) map[it.Value] = true;   // true = কর্মচারী নির্বাচন লাগবে
+            var map = ReportLinks().Keys.ToDictionary(k => k, k => true);
 
             ClientScript.RegisterStartupScript(GetType(), "rpts",
                 "window.RESOLVED_REPORTS=" + new JavaScriptSerializer().Serialize(map) + ";", true);
@@ -210,14 +204,13 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
 
         protected void btnReport_Click(object sender, EventArgs e)
         {
-            string code = ddRType.SelectedValue;
-            string rt = RTypeText();
-
             string link;
-            if (ReportLinks().TryGetValue(code, out link))
-                OpenReport(link, true);
-            else if (ShowData())
-                Toast("Report generated successfully! (Type: " + rt + ")");
+            if (string.IsNullOrEmpty(ddRType.SelectedValue))
+                Toast("একটি রিপোর্ট নির্বাচন করুন।");
+            else if (ReportLinks().TryGetValue(ddRType.SelectedValue, out link))
+                OpenReport(link);
+            else
+                Toast("এই রিপোর্টের কোনো সক্রিয় ডিফল্ট ডিজাইন নেই।");
         }
 
         // টিক দেওয়া ID গুলো: প্রথমে চেকবক্সের name="selId", না পেলে hfSelIds
@@ -229,14 +222,18 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             return hfSelIds.Value ?? "";
         }
 
-        // নির্বাচিত ID z_Test_ID তে সেভ করে রিপোর্ট পেজে পাঠানো
-        // (ফর্ম আগেই JS দিয়ে নতুন ট্যাবে সাবমিট হয়েছে, তাই Redirect নতুন ট্যাবেই রিপোর্ট খোলে;
-        //  আসল ড্যাশবোর্ড ট্যাব reload হয় না)
-        void OpenReport(string page, bool needIds)
+        static long[] ToLongIds(IEnumerable<string> values)
         {
-            // প্রতিবার Report View এর জন্য একটি নতুন "ব্যাচ নম্বর" (কোনো রিপোর্টের ফর্ম কোডের উপর নির্ভর করে না)।
-            // এটি z_Test_ID এর From_Code ঘরে সেভ হয় এবং URL এ ?rc= দিয়ে রিপোর্ট পেজে যায়।
-            // ১০০ কোটি থেকে শুরু, তাই কোনো আসল কোডের সঙ্গে মিলবে না।
+            return values
+                .Select(s => { long x; return long.TryParse(s, out x) ? x : 0; })
+                .Where(x => x != 0).Distinct().ToArray();
+        }
+
+        // নির্বাচিত ID z_Test_ID তে সেভ করে রিপোর্ট পেজে পাঠানো
+        // (ফর্ম আগেই JS দিয়ে নতুন ট্যাবে সাবমিট হয়েছে, তাই Redirect নতুন ট্যাবেই রিপোর্ট খোলে)
+        void OpenReport(string page)
+        {
+            // প্রতিবার Report View এর জন্য নতুন "ব্যাচ নম্বর"
             int token = 1000000000 + (int)(DateTime.Now - new DateTime(2020, 1, 1)).TotalSeconds;
 
             if (UserCode == 0)
@@ -245,13 +242,20 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
                 return;
             }
 
-            long[] ids = HRFilters.ParseIds(SelectedIdsRaw())
-                .Select(s => { long x; return long.TryParse(s, out x) ? x : 0; })
-                .Where(x => x != 0).Distinct().ToArray();
+            long[] ids = ToLongIds(HRFilters.ParseIds(SelectedIdsRaw()));
 
-            if (needIds && ids.Length == 0)
+            // তালিকা এখনো লোড করা হয়নি: ফিল্টার অনুযায়ী সব কর্মচারী নেওয়া হবে
+            if (ids.Length == 0 && rptEmployees.Items.Count == 0)
             {
-                Toast("কমপক্ষে একজন কর্মচারী নির্বাচন করুন।");
+                string status;
+                DataTable data = FetchData(out status);
+                if (data == null) return;   // কারণ আগেই Toast এ দেখানো হয়েছে
+                ids = ToLongIds(data.Rows.Cast<DataRow>().Select(r => Col(r, "", "ID_no", "Id", "Emp_ID")));
+            }
+
+            if (ids.Length == 0)
+            {
+                Toast("কোনো কর্মচারী পাওয়া যায়নি বা নির্বাচন করা হয়নি।");
                 return;
             }
 
@@ -267,7 +271,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
                 {
                     if (con.State != ConnectionState.Open) con.Open();
 
-                    // এই ব্যাচ নম্বরের আগের রো (একই সেকেন্ডে আবার চাপলে) এবং ১ দিনের পুরোনো ব্যাচগুলো পরিষ্কার
+                    // এই ব্যাচ নম্বরের আগের রো এবং ১ দিনের পুরোনো ব্যাচগুলো পরিষ্কার
                     using (var del = new SqlCommand(
                         "DELETE FROM dbo.z_Test_ID WHERE User_ID=@u AND (From_Code=@t OR (From_Code>=1000000000 AND From_Code<@old))", con))
                     {
@@ -277,12 +281,10 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
                         del.ExecuteNonQuery();
                     }
 
-                    if (needIds)
-                    {
-                        foreach (long id in ids)
-                            HRDb.ExecProc(con, "Pro_z_Test_ID_New",
-                                HRDb.P("@ID_No", id), HRDb.P("@User_ID", UserCode), HRDb.P("@Form_Code", token));
-                    }
+                    // NOTE: প্রসিডিওরের আসল প্যারামিটারের নাম (@Form_Code নাকি @From_Code) মিলিয়ে নিন
+                    foreach (long id in ids)
+                        HRDb.ExecProc(con, "Pro_z_Test_ID_New",
+                            HRDb.P("@ID_No", id), HRDb.P("@User_ID", UserCode), HRDb.P("@Form_Code", token));
                 }
             }
             catch (Exception ex)
@@ -300,7 +302,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             string sep = url.Contains("?") ? "&" : "?";
             url = url + sep + "rc=" + token;
 
-            // ড্যাশবোর্ডে From/Till Date দেওয়া থাকলে New Joining রিপোর্টে সেটি যাবে
+            // From/Till Date দেওয়া থাকলে রিপোর্টে যাবে
             DateTime d1, d2;
             if (DateTime.TryParse(txtFromDate.Text, out d1))
                 url += "&jf=" + d1.ToString("yyyy-MM-dd");
@@ -319,10 +321,18 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
         }
 
         // ================= Show এর মূল লজিক =================
-        bool ShowData()
+        void ShowData()
+        {
+            string status;
+            DataTable dt = FetchData(out status);
+            if (dt != null) BindTable(dt, status);
+        }
+
+        // ফিল্টার অনুযায়ী কর্মচারী আনা; সমস্যা হলে null
+        DataTable FetchData(out string status)
         {
             DataTable dt;
-            string status = string.IsNullOrEmpty(ddStatus.SelectedValue) ? "Active" : ddStatus.SelectedValue;
+            status = string.IsNullOrEmpty(ddStatus.SelectedValue) ? "Active" : ddStatus.SelectedValue;
 
             try
             {
@@ -331,7 +341,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
                 if (ids.Length > MaxIds)
                 {
                     Toast("Too many IDs (max " + MaxIds + ").");
-                    return false;
+                    return null;
                 }
 
                 using (SqlConnection con = conn.openConnection())
@@ -347,7 +357,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
                         if (UserCode == 0)
                         {
                             Toast("User_Code পাওয়া যায়নি (Session)। Login করে আবার চেষ্টা করুন।");
-                            return false;
+                            return null;
                         }
 
                         // ফিল্টার ক্লাস দিয়ে সব নির্বাচন সেভ
@@ -361,14 +371,13 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             catch (Exception ex)
             {
                 Toast("Error: " + ex.Message);
-                return false;
+                return null;
             }
 
             if (ShowDebug && debug.Count > 0)
                 Toast("Debug → " + string.Join(", ", debug));
 
-            BindTable(dt, status);
-            return true;
+            return dt;
         }
 
         DataTable QueryByIds(SqlConnection con, string[] ids, string status)

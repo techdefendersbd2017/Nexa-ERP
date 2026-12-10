@@ -40,6 +40,8 @@
 
         /* ListBox (multiple): JS সফল হলে লুকানো হয়; JS ব্যর্থ হলে এটিই কাজ করে (Ctrl+Click) */
         select.ms-src{width:100%;min-height:32px;font-size:13px;border:1px solid #d9dce5;border-radius:6px}
+        /* Searchable single-select (Report Type): JS সফল হলে লুকানো হয়; ব্যর্থ হলে সাধারণ ড্রপডাউন হিসেবে কাজ করে */
+        select.ss-src{display:block;width:100%;height:32px;font-size:13px;border:1px solid #d9dce5;border-radius:6px;padding:0 6px;color:#1e293b}
 
         .panel{position:absolute;left:0;top:calc(100% + 4px);min-width:100%;width:260px;background:#fff;border:1px solid #e2e8f0;
                border-radius:8px;box-shadow:0 10px 25px -5px rgba(15,23,42,.18),0 4px 10px -6px rgba(15,23,42,.12);z-index:60}
@@ -53,7 +55,7 @@
         .panel .pl{max-height:224px;overflow-y:auto;padding:6px}
         .panel .sec{font-size:11px;font-weight:600;color:#64748b;padding:6px 8px 4px}
         .panel .it{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:6px;font-size:13px;color:#1e293b;cursor:pointer}
-        .panel .it:hover{background:#f1f5f9}
+        .panel .it:hover,.panel .it.hl{background:#f1f5f9}
         .panel .it.sel-single{background:#eff6ff;color:#1d4ed8;font-weight:500}
         .panel .empty{padding:14px 8px;font-size:12px;color:#94a3b8;text-align:center}
         .cb{width:16px;height:16px;border-radius:4px;border:1.5px solid #cbd5e1;background:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff;font-size:9px}
@@ -85,7 +87,8 @@
                     <div class="dt-wrap"><asp:TextBox ID="txtFromDate" runat="server" ClientIDMode="Static" CssClass="fld date" placeholder="Pick a date" autocomplete="off" onfocus="this.type='date'; try{this.showPicker()}catch(e){}" onblur="if(!this.value)this.type='text'" /><i class="fa-regular fa-calendar"></i></div></div>
                 <div><label class="lbl sm">Till Date</label>
                     <div class="dt-wrap"><asp:TextBox ID="txtTillDate" runat="server" ClientIDMode="Static" CssClass="fld date" placeholder="Pick a date" autocomplete="off" onfocus="this.type='date'; try{this.showPicker()}catch(e){}" onblur="if(!this.value)this.type='text'" /><i class="fa-regular fa-calendar"></i></div></div>
-                <div><label class="lbl">Report Type</label><asp:DropDownList ID="ddRType" runat="server" ClientIDMode="Static" CssClass="fld" /></div>
+                <%-- Report Type: সার্চযোগ্য single-select (JS এ ss-src কে প্যানেলে রূপান্তর করা হয়) --%>
+                <div><label class="lbl">Report Type</label><asp:DropDownList ID="ddRType" runat="server" ClientIDMode="Static" CssClass="ss-src" /></div>
                 <div><label class="lbl">Multi ID No</label>
                     <asp:TextBox ID="txtMultiId" runat="server" ClientIDMode="Static" CssClass="fld" placeholder="e.g. EMP-1001, EMP-1002…" autocomplete="off" style="cursor:text" /></div>
             </div>
@@ -210,95 +213,97 @@ function collectIds() {
     return true;
 }
 
-// Report View: Soft_Reports টেবিলের ReportPageLink কলামে যে রিপোর্টের লিংক দেওয়া আছে সেটি নতুন ট্যাবে খোলে।
-// তালিকাটি সার্ভার (code-behind এর Page_PreRender) থেকে আসে: window.RESOLVED_REPORTS = { "Report_Code": কর্মচারী-লাগবে-কিনা }
-// তাই নতুন রিপোর্ট যোগ করলে এখানে কিছু বদলাতে হয় না, শুধু টেবিলে লিংক দিলেই হয়।
+// Report View: নির্বাচিত রিপোর্টের ডিফল্ট ডিজাইন নতুন ট্যাবে খোলে
+// window.RESOLVED_REPORTS = { "Report_ID": true } সার্ভারের Page_PreRender থেকে আসে
 function onReportClick() {
     collectIds();
     const f = document.forms[0];
-    const dd = document.getElementById('ddRType');
-    const code = dd.value;                       // Report_Code দিয়ে মেলানো হয়
+    const code = document.getElementById('ddRType').value;   // Report_ID
     const map = window.RESOLVED_REPORTS || {};
 
-    // লিংক নেই: নতুন ট্যাব নয়, এই পেজেই চলবে (নইলে HRMReports নিজেই নতুন ট্যাবে খুলে যায়)
-    if (!Object.prototype.hasOwnProperty.call(map, code)) return true;
+    if (!code) { showNotification('একটি রিপোর্ট নির্বাচন করুন।'); return false; }
+    if (!map[code]) { showNotification('এই রিপোর্টের কোনো সক্রিয় ডিফল্ট ডিজাইন নেই।'); return false; }
 
-    // কর্মচারী লাগে এমন রিপোর্টে কমপক্ষে একজন নির্বাচন বাধ্যতামূলক
-    if (map[code] && !document.getElementById('hfSelIds').value) {
+    // তালিকা লোড করা আছে কিন্তু কেউ টিক দেওয়া নেই
+    if (document.querySelector('.row-checkbox') && !document.getElementById('hfSelIds').value) {
         showNotification('কমপক্ষে একজন কর্মচারী নির্বাচন করুন।');
         return false;
     }
-    f.target = '_blank';                                   // রিপোর্ট পেজ নতুন ট্যাবে
-    setTimeout(function () { f.target = ''; }, 1000);      // Show/Clear এর জন্য আগের অবস্থায় ফেরত
+
+    f.target = '_blank';
+    setTimeout(function () { f.target = ''; }, 1000);
     return true;
 }
+
+// রিপোর্ট বাছলে শুধু নির্বাচন হয়; "Report View" বাটনে ক্লিক করলে তবেই রিপোর্ট খোলে (onReportClick)
+
 
 // ---------- Multi-select ড্রপডাউন (ListBox → চেকবক্স প্যানেল) ----------
 function initMulti() {
     document.querySelectorAll('select.ms-src').forEach(function (sel) {
-      try {
-        var wrap = document.createElement('div');
-        wrap.style.position = 'relative';
-        sel.parentNode.insertBefore(wrap, sel);
-        wrap.appendChild(sel);
+        try {
+            var wrap = document.createElement('div');
+            wrap.style.position = 'relative';
+            sel.parentNode.insertBefore(wrap, sel);
+            wrap.appendChild(sel);
 
-        var fld = document.createElement('div');
-        fld.className = 'fld'; fld.tabIndex = 0;
-        fld.innerHTML = '<span class="txt"></span><i class="fa-solid fa-xmark clr" title="Clear"></i><i class="fa-solid fa-chevron-down chev"></i>';
-        wrap.appendChild(fld);
+            var fld = document.createElement('div');
+            fld.className = 'fld'; fld.tabIndex = 0;
+            fld.innerHTML = '<span class="txt"></span><i class="fa-solid fa-xmark clr" title="Clear"></i><i class="fa-solid fa-chevron-down chev"></i>';
+            wrap.appendChild(fld);
 
-        var panel = document.createElement('div');
-        panel.className = 'panel'; panel.style.display = 'none';
-        panel.innerHTML =
-            '<div class="ph"><span class="cnt"></span><button type="button" class="clrAll">Clear all</button></div>' +
-            '<div class="ps"><i class="fa-solid fa-search"></i><input type="text" placeholder="Search..."></div>' +
-            '<div class="pl"></div>';
-        wrap.appendChild(panel);
+            var panel = document.createElement('div');
+            panel.className = 'panel'; panel.style.display = 'none';
+            panel.innerHTML =
+                '<div class="ph"><span class="cnt"></span><button type="button" class="clrAll">Clear all</button></div>' +
+                '<div class="ps"><i class="fa-solid fa-search"></i><input type="text" placeholder="Search..."></div>' +
+                '<div class="pl"></div>';
+            wrap.appendChild(panel);
 
-        var txt = fld.querySelector('.txt'), list = panel.querySelector('.pl'),
-            cnt = panel.querySelector('.cnt'), q = panel.querySelector('input');
+            var txt = fld.querySelector('.txt'), list = panel.querySelector('.pl'),
+                cnt = panel.querySelector('.cnt'), q = panel.querySelector('input');
 
-        function render() {
-            var term = q.value.toLowerCase(), html = '', picked = [];
-            for (var i = 0; i < sel.options.length; i++) {
-                var o = sel.options[i];
-                if (o.selected) picked.push(o.text);
-                if (term && o.text.toLowerCase().indexOf(term) < 0) continue;
-                html += '<div class="it" data-i="' + i + '"><span class="cb' + (o.selected ? ' on' : '') + '">' +
+            function render() {
+                var term = q.value.toLowerCase(), html = '', picked = [];
+                for (var i = 0; i < sel.options.length; i++) {
+                    var o = sel.options[i];
+                    if (o.selected) picked.push(o.text);
+                    if (term && o.text.toLowerCase().indexOf(term) < 0) continue;
+                    html += '<div class="it" data-i="' + i + '"><span class="cb' + (o.selected ? ' on' : '') + '">' +
                         (o.selected ? '<i class="fa-solid fa-check"></i>' : '') + '</span><span>' + esc(o.text) + '</span></div>';
+                }
+                list.innerHTML = html || '<div class="empty">No options</div>';
+                cnt.textContent = picked.length + ' selected';
+                txt.textContent = picked.length === 0 ? '-- All --' : (picked.length <= 2 ? picked.join(', ') : picked.length + ' selected');
+                fld.classList.toggle('has', picked.length > 0);
             }
-            list.innerHTML = html || '<div class="empty">No options</div>';
-            cnt.textContent = picked.length + ' selected';
-            txt.textContent = picked.length === 0 ? '-- All --' : (picked.length <= 2 ? picked.join(', ') : picked.length + ' selected');
-            fld.classList.toggle('has', picked.length > 0);
-        }
 
-        function clearAll() {
-            for (var i = 0; i < sel.options.length; i++) sel.options[i].selected = false;
-            render();
-        }
+            function clearAll() {
+                for (var i = 0; i < sel.options.length; i++) sel.options[i].selected = false;
+                render();
+            }
 
-        list.addEventListener('click', function (e) {
-            var it = e.target.closest('.it'); if (!it) return;
-            var o = sel.options[+it.getAttribute('data-i')];
-            o.selected = !o.selected;
+            list.addEventListener('click', function (e) {
+                var it = e.target.closest('.it'); if (!it) return;
+                var o = sel.options[+it.getAttribute('data-i')];
+                o.selected = !o.selected;
+                render();
+            });
+            panel.querySelector('.clrAll').addEventListener('click', clearAll);
+            fld.querySelector('.clr').addEventListener('click', function (e) { e.stopPropagation(); clearAll(); });
+            fld.addEventListener('click', function () {
+                var open = panel.style.display === 'none';
+                document.querySelectorAll('.panel').forEach(function (p) { p.style.display = 'none'; });
+                document.querySelectorAll('.fld.open').forEach(function (f) { f.classList.remove('open'); });
+                panel.style.display = open ? 'block' : 'none';
+                fld.classList.toggle('open', open);
+                if (open) { q.value = ''; render(); q.focus(); }
+            });
+            panel.addEventListener('click', function (e) { e.stopPropagation(); });
+            q.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
             render();
-        });
-        panel.querySelector('.clrAll').addEventListener('click', clearAll);
-        fld.querySelector('.clr').addEventListener('click', function (e) { e.stopPropagation(); clearAll(); });
-        fld.addEventListener('click', function () {
-            var open = panel.style.display === 'none';
-            document.querySelectorAll('.panel').forEach(function (p) { p.style.display = 'none'; });
-            document.querySelectorAll('.fld.open').forEach(function (f) { f.classList.remove('open'); });
-            panel.style.display = open ? 'block' : 'none';
-            fld.classList.toggle('open', open);
-            if (open) { q.value = ''; render(); q.focus(); }
-        });
-        panel.addEventListener('click', function (e) { e.stopPropagation(); });
-        q.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
-        render();
-        sel.style.display = 'none';          // আসল select লুকানো, কিন্তু সার্ভারে ঠিকই যায়
-      } catch (err) { console.error('multi-select init failed for', sel.id, err); sel.style.display = ''; }
+            sel.style.display = 'none';          // আসল select লুকানো, কিন্তু সার্ভারে ঠিকই যায়
+        } catch (err) { console.error('multi-select init failed for', sel.id, err); sel.style.display = ''; }
     });
 
     // বাইরে ক্লিক করলে প্যানেল বন্ধ
@@ -309,8 +314,115 @@ function initMulti() {
     });
 }
 
+// ---------- Searchable single-select (Report Type): DropDownList → সার্চ বক্সসহ প্যানেল ----------
+// টাইপ করলে তালিকা ফিল্টার হয়; ↑ ↓ দিয়ে ঘুরে Enter চাপলে বাছাই হয়; Esc এ বন্ধ হয়।
+function initSingle() {
+    document.querySelectorAll('select.ss-src').forEach(function (sel) {
+        try {
+            var wrap = document.createElement('div');
+            wrap.style.position = 'relative';
+            sel.parentNode.insertBefore(wrap, sel);
+            wrap.appendChild(sel);
+
+            var fld = document.createElement('div');
+            fld.className = 'fld'; fld.tabIndex = 0;
+            fld.innerHTML = '<span class="txt"></span><i class="fa-solid fa-xmark clr" title="Clear"></i><i class="fa-solid fa-chevron-down chev"></i>';
+            wrap.appendChild(fld);
+
+            var panel = document.createElement('div');
+            panel.className = 'panel'; panel.style.display = 'none';
+            panel.innerHTML =
+                '<div class="ps"><i class="fa-solid fa-search"></i><input type="text" placeholder="Type to search..."></div>' +
+                '<div class="pl"></div>';
+            wrap.appendChild(panel);
+
+            var txt = fld.querySelector('.txt'), list = panel.querySelector('.pl'), q = panel.querySelector('input');
+            var visible = [], hl = -1;   // visible: এই মুহূর্তে দেখানো option এর index; hl: কীবোর্ডে হাইলাইট করা সারি
+
+            function placeholder() { return sel.options.length ? sel.options[0].text : '-- Select --'; }
+
+            function render() {
+                var term = q.value.toLowerCase(), html = '';
+                visible = [];
+                for (var i = 0; i < sel.options.length; i++) {
+                    var o = sel.options[i];
+                    if (!o.value) continue;                                   // ফাঁকা (placeholder) option তালিকায় নয়
+                    if (term && o.text.toLowerCase().indexOf(term) < 0) continue;
+                    visible.push(i);
+                }
+                if (hl >= visible.length) hl = visible.length - 1;
+                for (var k = 0; k < visible.length; k++) {
+                    var oo = sel.options[visible[k]];
+                    html += '<div class="it' + (oo.selected ? ' sel-single' : '') + (k === hl ? ' hl' : '') +
+                        '" data-i="' + visible[k] + '"><span>' + esc(oo.text) + '</span></div>';
+                }
+                list.innerHTML = html || '<div class="empty">No matching report</div>';
+
+                var cur = sel.options[sel.selectedIndex];
+                txt.textContent = (cur && cur.value) ? cur.text : placeholder();
+                fld.classList.toggle('has', !!(cur && cur.value));
+
+                var h = list.querySelector('.hl');
+                if (h && h.scrollIntoView) h.scrollIntoView({ block: 'nearest' });
+            }
+
+            function closePanel() {
+                panel.style.display = 'none';
+                fld.classList.remove('open');
+            }
+
+            function openPanel() {
+                document.querySelectorAll('.panel').forEach(function (p) { p.style.display = 'none'; });
+                document.querySelectorAll('.fld.open').forEach(function (f) { f.classList.remove('open'); });
+                panel.style.display = 'block';
+                fld.classList.add('open');
+                q.value = ''; hl = -1; render(); q.focus();
+            }
+
+            function choose(i) {
+                sel.selectedIndex = i;
+                closePanel();
+                render();
+            }
+
+            list.addEventListener('click', function (e) {
+                var it = e.target.closest('.it'); if (!it) return;
+                choose(+it.getAttribute('data-i'));
+            });
+            fld.querySelector('.clr').addEventListener('click', function (e) {
+                e.stopPropagation();
+                sel.selectedIndex = 0;              // নির্বাচন মোছা (change ইভেন্ট ছাড়া, তাই রিপোর্ট খুলবে না)
+                render();
+            });
+            fld.addEventListener('click', function () {
+                if (panel.style.display === 'none') openPanel(); else closePanel();
+            });
+            fld.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); if (panel.style.display === 'none') openPanel(); }
+            });
+            panel.addEventListener('click', function (e) { e.stopPropagation(); });
+
+            q.addEventListener('input', function () { hl = q.value ? 0 : -1; render(); });
+            q.addEventListener('keydown', function (e) {
+                if (e.key === 'ArrowDown') { e.preventDefault(); if (visible.length) { hl = (hl + 1) % visible.length; render(); } }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); if (visible.length) { hl = (hl <= 0 ? visible.length : hl) - 1; render(); } }
+                else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (hl >= 0 && visible[hl] !== undefined) choose(visible[hl]);
+                    else if (visible.length === 1) choose(visible[0]);
+                }
+                else if (e.key === 'Escape') { e.preventDefault(); closePanel(); fld.focus(); }
+            });
+
+            render();
+            sel.style.display = 'none';          // আসল select লুকানো, কিন্তু সার্ভারে ঠিকই যায়
+        } catch (err) { console.error('single-select init failed for', sel.id, err); sel.style.display = ''; }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     try { initMulti(); } catch (err) { console.error('initMulti error:', err); }
+    try { initSingle(); } catch (err) { console.error('initSingle error:', err); }
 
     // তারিখ ঘরে মান থাকলে date হিসেবে দেখাও
     document.querySelectorAll('input.date').forEach(i => { if (i.value) i.type = 'date'; });
@@ -355,6 +467,6 @@ function showNotification(message) {
     setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
     setTimeout(() => { toast.classList.add('translate-y-2', 'opacity-0'); setTimeout(() => toast.remove(), 300); }, 3000);
 }
-    </script>
+</script>
 </body>
 </html>

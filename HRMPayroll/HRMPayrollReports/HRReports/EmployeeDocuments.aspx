@@ -23,9 +23,14 @@
         .msg { max-width:760px; margin:40px auto; padding:18px 22px; background:#fff; border:1px solid #fca5a5; border-radius:10px;
                font-family:'Noto Sans Bengali',Arial,sans-serif; font-size:14px; color:#7f1d1d; }
 
-        /* ---- A4 page ---- */
-        .sheet { width:210mm; min-height:297mm; margin:16px auto; padding:14mm 14mm 10mm; background:#fff; box-shadow:0 2px 10px rgba(0,0,0,.18); font-size:13px; line-height:1.55; page-break-after:always; }
-        .sheet:last-child { page-break-after:auto; }
+        /* ---- A4 page: উচ্চতা ফিক্সড, বাইরে কিছু যাবে না ---- */
+        .sheet { width:210mm; height:296mm; margin:16px auto; padding:10mm 12mm 8mm; background:#fff;
+                 box-shadow:0 2px 10px rgba(0,0,0,.18); font-size:13px; line-height:1.55;
+                 overflow:hidden; position:relative;
+                 page-break-after:always; break-after:page; page-break-inside:avoid; break-inside:avoid; }
+        .sheet:last-child { page-break-after:auto; break-after:auto; }
+        .fit { display:flow-root; width:100%; }   /* স্ক্রিপ্ট এটাকে ছোট করে এক পেজে আঁটায় */
+
         .hd { text-align:center; border-bottom:2px solid #000; padding-bottom:4px; margin-bottom:8px; }
         .hd h1 { margin:0; font-size:24px; }
         .hd .sub { font-size:12px; }
@@ -84,7 +89,8 @@
         @media print {
             html,body { background:#fff; }
             .no-print { display:none !important; }
-            .sheet { margin:0; box-shadow:none; width:210mm; min-height:297mm; }
+            .sheet { margin:0; box-shadow:none; width:210mm; height:296mm; }
+            * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
         }
     </style>
     <asp:Literal ID="litPageCss" runat="server" />
@@ -94,9 +100,52 @@
     <div class="bar no-print">
         <div><b><asp:Literal ID="litTitle" runat="server" Text="Employee Documents" /></b>
              <span>&nbsp;·&nbsp;<asp:Literal ID="litCount" runat="server" /></span></div>
-        <button type="button" onclick="window.print()">Print</button>
+        <button type="button" onclick="fitAll(); window.print();">Print</button>
     </div>
     <asp:Literal ID="litLetters" runat="server" />
 </form>
+
+<script>
+// প্রতিটি .sheet এর লেখা A4 এর চেয়ে বড় হলে সমানুপাতে ছোট করে এক পেজে আঁটায় (কোনো তথ্য বাদ যায় না)
+var useZoom = window.CSS && CSS.supports && CSS.supports('zoom', '1');
+
+function setScale(f, z) {
+    if (useZoom) {
+        f.style.zoom = z;
+    } else {   // পুরনো Firefox
+        f.style.transformOrigin = 'top left';
+        f.style.transform = z === 1 ? '' : 'scale(' + z + ')';
+        f.style.width = (100 / z) + '%';
+    }
+}
+
+function overflows(s) { return s.scrollHeight > s.clientHeight + 1; }
+
+function fitSheet(s) {
+    var f = s.querySelector('.fit');
+    if (!f) return;
+    setScale(f, 1);
+    if (!overflows(s)) return;
+
+    // binary search: সবচেয়ে বড় স্কেল যেটাতে পেজে আঁটে
+    var lo = 0.40, hi = 1, best = lo;
+    for (var i = 0; i < 12; i++) {
+        var mid = (lo + hi) / 2;
+        setScale(f, mid);
+        if (overflows(s)) hi = mid; else { best = mid; lo = mid; }
+    }
+    setScale(f, best);
+}
+
+function fitAll() {
+    var list = document.querySelectorAll('.sheet');
+    for (var i = 0; i < list.length; i++) fitSheet(list[i]);
+}
+
+window.addEventListener('load', function () {
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll); else fitAll();
+});
+window.addEventListener('beforeprint', fitAll);
+</script>
 </body>
 </html>

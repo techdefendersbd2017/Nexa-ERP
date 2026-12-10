@@ -120,19 +120,7 @@ SELECT
     Employee_Job_Exprience.Factory_Address, Employee_Job_Exprience.Factory_Address_Bangla,
     Employee_Job_Exprience.From_Date, Employee_Job_Exprience.To_Date,
     Employee_Job_Exprience.Total_Exprience, Employee_Job_Exprience.exp_time,
-    Employee_Job_Exprience.Total_Exprience_Month,
-
-    -- কোন টেবিলে তথ্য আছে/নেই বোঝার জন্য (শুধু Notice এর কাজে লাগে)
-    Employee_information_new.ID_no              AS Has_Emp,
-    Employee_information_With_Code.ID_no        AS Has_Code,
-    Employee_Personal_Information_new.ID_No     AS Has_Personal,
-    Emp_Photo.Emp_no                            AS Has_Photo,
-    Employee_Salary_information_new.ID_no       AS Has_Salary,
-    Brack_Down_System.ID_no                     AS Has_Break,
-    Employee_Nominee_Information_New.ID_NO      AS Has_Nominee,
-    Employee_Job_Exprience.ID_no                AS Has_Exp,
-    techdefendersbd.tb_job_disciption.Designation_Code AS Has_JD,
-    tb_Education.Education_Name                 AS Has_Edu
+    Employee_Job_Exprience.Total_Exprience_Month
 FROM z_Test_ID
     LEFT JOIN Employee_information_With_Code      ON Employee_information_With_Code.ID_no = z_Test_ID.ID_No
     LEFT JOIN Employee_information_new            ON Employee_information_new.ID_no       = z_Test_ID.ID_No
@@ -204,26 +192,16 @@ ORDER BY z_Test_ID.ID_No";
             }
 
             var sb = new StringBuilder();
-            var warn = new StringBuilder();
             var seen = new HashSet<string>();   // Nominee / Experience এর একাধিক সারির জন্য একই কর্মীর পুনরাবৃত্তি বাদ
             int n = 0;
             foreach (DataRow r in dt.Rows)
             {
                 if (!seen.Add(S(r, "ID_no"))) continue;
-
-                string miss = Missing(r);
-                if (miss != "") warn.Append("<li><b>" + Bn(E(S(r, "ID_no"))) + "</b> — " + miss + "</li>");
-
                 sb.Append(def.Render(r));
                 n++;
             }
 
-            // যাদের কিছু তথ্য নেই তাদের তালিকা (শুধু স্ক্রিনে দেখায়, প্রিন্টে আসে না)
-            string note = warn.Length == 0 ? "" :
-                "<div class='no-print' style='max-width:210mm;margin:12px auto;padding:10px 16px;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;font-family:Arial,sans-serif;font-size:13px;color:#78350f'>" +
-                "<b>নিচের কর্মীদের কিছু তথ্য ডাটাবেসে পাওয়া যায়নি (ঐ অংশ ফাঁকা দেখাবে):</b><ul style='margin:6px 0 0 18px'>" + warn + "</ul></div>";
-
-            litLetters.Text = note + sb.ToString();
+            litLetters.Text = sb.ToString();
             litCount.Text = n + " employee(s)";
         }
 
@@ -251,23 +229,6 @@ ORDER BY z_Test_ID.ID_No";
             return Convert.ToString(r[col]).Trim();
         }
         static string E(string s) { return HttpUtility.HtmlEncode(s ?? ""); }
-
-        // কোন কোন তথ্য ডাটাবেসে নেই (LEFT JOIN এ NULL এসেছে)
-        static string Missing(DataRow r)
-        {
-            var l = new List<string>();
-            if (S(r, "Has_Emp") == "") l.Add("Employee Information");
-            if (S(r, "Has_Code") == "") l.Add("Company/Department/Designation");
-            if (S(r, "Has_Personal") == "") l.Add("Personal Information");
-            if (S(r, "Has_Photo") == "" || r["Photo"] == DBNull.Value) l.Add("Photo");
-            if (S(r, "Has_Salary") == "") l.Add("Salary");
-            if (S(r, "Has_Break") == "") l.Add("Salary Break-down");
-            if (S(r, "Has_Nominee") == "") l.Add("Nominee");
-            if (S(r, "Has_Exp") == "") l.Add("Job Experience");
-            if (S(r, "Has_JD") == "") l.Add("Job Description");
-            if (S(r, "Has_Edu") == "") l.Add("Education");
-            return string.Join(", ", l.ToArray());
-        }
 
         static string Bn(string s)
         {
@@ -328,7 +289,9 @@ ORDER BY z_Test_ID.ID_No";
         static string Spouse(DataRow r) { return E(S(r, "Husband_Bangla") != "" ? S(r, "Husband_Bangla") : S(r, "Wife_Bangla")); }
 
         static string KV(string k, string v) { return "<tr><td class='k'>" + k + "</td><td>ঃ " + v + "</td></tr>"; }
-        static string Sheet(string inner) { return "<div class='sheet'>" + inner + "</div>"; }
+
+        // প্রতিটি পেজ: .sheet (A4 ফিক্সড) এর ভেতরে .fit — বড় হলে স্ক্রিপ্ট এক পেজে আঁটায়
+        static string Sheet(string inner) { return "<div class='sheet'><div class='fit'>" + inner + "</div></div>"; }
 
         static string Head(DataRow r, string title)
         {
