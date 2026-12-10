@@ -97,12 +97,25 @@
     <form id="form1" runat="server">
         <div class="toolbar">
             <label style="color:#fff;font-size:13px;margin-right:10px;">প্রদানের তারিখ:
-                <input type="date" id="pdate" onchange="var u = new URL(location.href); u.searchParams.set('pdate', this.value); location.replace(u);" />
+                <input type="date" id="pdate" onchange="setPayDate(this.value)" />
             </label>
             <button type="button" onclick="window.print()">Print</button>
         </div>
         <asp:Literal ID="litReport" runat="server" />
     </form>
-    <script>document.getElementById('pdate').value = new URLSearchParams(location.search).get('pdate') || '';</script>
+    <script>
+function setPayDate(v) {
+    // হাতে সাল টাইপ করার সময় অসম্পূর্ণ সালে (যেমন 0002) যেন রিলোড না হয়
+    if (v && v < '2000-01-01') return;
+
+    var u = new URL(window.location.href);
+    if (v) u.searchParams.set('pdate', v);
+    else u.searchParams.delete('pdate');
+    window.location.replace(u.toString());
+}
+
+document.getElementById('pdate').value =
+    new URLSearchParams(window.location.search).get('pdate') || '';
+</script>
 </body>
 </html>

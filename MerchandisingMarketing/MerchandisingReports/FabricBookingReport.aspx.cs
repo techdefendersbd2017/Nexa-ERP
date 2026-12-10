@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Web;
+using System.Web.Script.Serialization;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -19,14 +20,55 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
         const string CompanyAddr = "Plot #56, Hariharpara, Enayatnagar, BSCIC Area, Fatullah, Narayanganj-1420";
         const string LogoPath = "~/images/logo.png";
 
+        // ---- সেটিং (ইউজার অনুযায়ী ডাটাবেসে সেভ হয়) ----
+        // কলাম: Report_Column_Settings  (ReportKey = "FabricBookingSheet.<টেবিল>")
+        // স্বাক্ষর: Report_Signature_Settings (ReportKey = "FabricBookingSheet")
+        const string ReportKey = "FabricBookingSheet";
+        const int MaxSigns = 10;
+        const int MaxSignLen = 60;
+        static readonly string[] TableKeys = { "breakdown", "fabric", "stripe", "stripeyarn", "fabsum" };
+
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
+
+        List<SigItem> signs;                       // এই ইউজারের স্বাক্ষর (সেভ করা বা ডিফল্ট)
+        string tablesScript = "";                  // window.RPT_TABLES (শীট আঁকা হলে)
+        Dictionary<string, List<ColSet>> colCache = new Dictionary<string, List<ColSet>>();
+
+        // ডাটাবেসে জমা: k = কলামের key, v = দেখাবে কিনা (তালিকার ক্রমই কলামের ক্রম)
+        public class ColSet { public string k { get; set; } public bool v { get; set; } }
+        // স্বাক্ষর: t = লেখা, v = দেখাবে কিনা
+        public class SigItem { public string t { get; set; } public bool v { get; set; } }
+
+        // ---------- টেবিলের কলাম ও সারির মডেল ----------
+        class TCol
+        {
+            public string Key, Label;
+            public string Head = "";        // <th> এর ভেতরের HTML
+            public string HeadRaw;          // তৈরি করা একাধিক <th> (যেমন সাইজ-wise হেডার)
+            public string SubRaw;           // দ্বিতীয় হেডার সারির <th> গুলো (সাইজ নাম)
+            public string ThCls = "", ThStyle = "", Cls = "";
+            public int Span = 1;
+            public bool Visible = true, Num, Raw, Left;
+        }
+
+        class TRow
+        {
+            public bool Sub;                // মোট / সাবটোটাল সারি
+            public string Label = "";
+            public Dictionary<string, string> V = new Dictionary<string, string>();   // key -> HTML
+        }
 
         // ============================================================
         // PAGE LOAD
         // ============================================================
         protected void Page_Load(object sender, EventArgs e)
         {
+            // সেটিং সেভ / রিসেটের অনুরোধ (JS থেকে POST) — শীট আঁকার আগেই শেষ
+            string act = Request.QueryString["action"];
+            if (act == "savecols") { SaveColumns(); return; }
+            if (act == "savesign") { SaveSigns(); return; }
+
             if (IsPostBack) return;
 
             lblUser.Text = Session["UserName"] != null ? Convert.ToString(Session["UserName"]) : "User";
@@ -39,6 +81,12 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                 if (it != null) { ddlPO.ClearSelection(); it.Selected = true; ddlBooked.SelectedValue = ""; }
             }
             if (ddlPO.SelectedValue != "0") ShowSheet();
+        }
+
+        protected void Page_PreRender(object sender, EventArgs e)
+        {
+            if (signs == null) signs = LoadSigns() ?? DefaultSigns();
+            litSettings.Text = SignsScript(signs) + tablesScript;
         }
 
         protected void btnShow_Click(object sender, EventArgs e) { ShowSheet(); }
@@ -73,6 +121,24 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             return dt;
         }
 
+        // সেটিং টেবিলের জন্য আলাদা কানেকশন
+        private SqlConnection OpenCon()
+        {
+            SqlConnection c = conn.openConnection();
+            if (c.State != ConnectionState.Open) c.Open();
+            return c;
+        }
+
+        private long UserCode
+        {
+            get
+            {
+                long u;
+                if (Session["UserID"] != null && long.TryParse(Convert.ToString(Session["UserID"]), out u)) return u;
+                return 1;
+            }
+        }
+
         private static string H(string s) { return HttpUtility.HtmlEncode(s ?? ""); }
 
         // প্রথম যে কলামটা আছে ও ফাঁকা নয়, তার মান দেয় (কলাম না থাকলে ফাঁকা)
@@ -100,6 +166,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
         }
 
         private static string F2(decimal v) { return v.ToString("N2", CultureInfo.InvariantCulture); }
+        private static string F0(decimal v) { return v.ToString("N0", CultureInfo.InvariantCulture); }
 
         private static bool IsTrue(string s)
         {
@@ -184,6 +251,9 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                 }
                 catch { stMap = new Dictionary<string, string>(); }
 
+                // স্বাক্ষর: সেভ করা থাকলে সেটি, নইলে ডিফল্ট
+                signs = LoadSigns() ?? DefaultSigns();
+
                 StringBuilder sb = new StringBuilder();
                 AppendHeader(sb, h);
                 decimal orderQty = AppendBreakdown(sb, h, cs, bk);
@@ -192,6 +262,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
 
                 // Order Qty হেডারে বসানো (ডাটাবেসে না থাকলে breakdown এর মোট)
                 litSheet.Text = sb.ToString().Replace("{{ORDERQTY}}", orderQty.ToString("N0", CultureInfo.InvariantCulture));
+                tablesScript = TablesScript();
                 pnlSheet.Visible = true;
             }
             catch (Exception ex)
@@ -199,6 +270,414 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                 CloseConnection();
                 ShowAlert("Sheet error: " + ex.Message);
             }
+        }
+
+        // ============================================================
+        // টেবিল ইঞ্জিন: কলাম সেটিং (দেখানো/লুকানো/ক্রম) প্রয়োগ করে HTML টেবিল বানায়
+        // ============================================================
+        string Table(string tkey, List<TCol> defs, List<TRow> rows, string attr)
+        {
+            var cols = Arrange(tkey, defs).Where(c => c.Visible).ToList();
+            if (cols.Count == 0) return "";
+
+            bool needSub = cols.Any(c => c.SubRaw != null);
+            var sb = new StringBuilder("<table class='t'" + attr + ">");
+
+            // হেডার
+            sb.Append("<tr>");
+            foreach (var c in cols)
+            {
+                string cls = c.ThCls != "" ? " class='" + c.ThCls + "'" : "";
+                string st = c.ThStyle != "" ? " style='" + c.ThStyle + "'" : "";
+                if (c.HeadRaw != null) sb.Append(c.HeadRaw);
+                else if (c.SubRaw != null) sb.Append("<th colspan='" + c.Span + "'" + cls + st + ">" + c.Head + "</th>");
+                else sb.Append("<th" + (needSub ? " rowspan='2'" : "") + cls + st + ">" + c.Head + "</th>");
+            }
+            sb.Append("</tr>");
+            if (needSub)
+            {
+                sb.Append("<tr>");
+                foreach (var c in cols) if (c.SubRaw != null) sb.Append(c.SubRaw);
+                sb.Append("</tr>");
+            }
+
+            // মোট সারিতে লেবেল বসবে শুরুর অ-সংখ্যার কলামগুলো জুড়ে
+            int lead = 0;
+            while (lead < cols.Count && !cols[lead].Num) lead++;
+
+            foreach (var r in rows)
+            {
+                sb.Append(r.Sub ? "<tr class='gt'>" : "<tr>");
+                int k = 0;
+                if (r.Sub && lead > 0)
+                {
+                    sb.Append("<td colspan='" + lead + "' class='num'>" + H(r.Label) + "</td>");
+                    k = lead;
+                }
+                for (; k < cols.Count; k++)
+                {
+                    var c = cols[k];
+                    string v; if (!r.V.TryGetValue(c.Key, out v)) v = "";
+
+                    if (c.Raw)
+                    {
+                        sb.Append(v != "" ? v : string.Concat(Enumerable.Repeat("<td></td>", c.Span)));
+                        continue;
+                    }
+                    if (r.Sub && lead == 0 && k == 0 && r.Label != "") v = "<b>" + H(r.Label) + "</b> " + v;
+
+                    string cls = ((c.Num ? "num " : "") + c.Cls).Trim();
+                    sb.Append("<td" + (cls != "" ? " class='" + cls + "'" : "") + (c.Left ? " style='text-align:left'" : "") + ">" + v + "</td>");
+                }
+                sb.Append("</tr>");
+            }
+            return sb.Append("</table>").ToString();
+        }
+
+        // ---------- কলামের তালিকা (ডিফল্ট ক্রম) ----------
+        List<TCol> BreakdownCols(List<string> sizes)
+        {
+            var sh = new StringBuilder();
+            foreach (string s in sizes) sh.Append("<th class='ob'>" + H(s) + "</th>");
+            return new List<TCol>
+            {
+                new TCol { Key = "style", Label = "Style No", Head = "Style No", ThCls = "ob" },
+                new TCol { Key = "po", Label = "Po No", Head = "Po No", ThCls = "ob" },
+                new TCol { Key = "color", Label = "Main Color", Head = "Main Color", ThCls = "ob", ThStyle = "min-width:200px", Left = true },
+                new TCol { Key = "ship", Label = "Ship Date", Head = "Ship Date", ThCls = "ob" },
+                new TCol { Key = "sizes", Label = "সাইজ কলামগুলো (Size wise Qty)", HeadRaw = sh.ToString(), Span = Math.Max(1, sizes.Count), Num = true, Raw = true },
+                new TCol { Key = "total", Label = "Total", Head = "Total", ThCls = "ob", Num = true }
+            };
+        }
+
+        List<TCol> FabCols(List<string> sizes)
+        {
+            var sub = new StringBuilder();
+            foreach (string s in sizes) sub.Append("<th>" + H(s) + "</th>");
+            return new List<TCol>
+            {
+                new TCol { Key = "color", Label = "GMT Color", Head = "GMT Color" },
+                new TCol { Key = "fabcolor", Label = "Fabric Color", Head = "Fabric Color" },
+                new TCol { Key = "part", Label = "GMT Part", Head = "GMT Part" },
+                new TCol { Key = "lab", Label = "Lab Ref.LD", Head = "Lab<br/>Ref.LD" },
+                new TCol { Key = "gsm", Label = "GSM", Head = "GSM" },
+                new TCol { Key = "dia", Label = "Finish Dia", Head = "Finish<br/>Dia", Cls = "fin" },
+                new TCol { Key = "con", Label = "Fin. Con/Dz", Head = "Fin. Con<br/>/Dz", Cls = "fin" },
+                new TCol { Key = "sizes", Label = "সাইজ কলামগুলো (Size wise Fabric Fin)", Head = "Size wise Fabric (Fin)", SubRaw = sub.ToString(), Span = Math.Max(1, sizes.Count), Num = true, Raw = true },
+                new TCol { Key = "fin", Label = "Total Fabric Fin", Head = "Total<br/>Fabric Fin", Num = true },
+                new TCol { Key = "grey", Label = "Total Yarn Grey", Head = "Total Yarn<br/>Grey", Num = true },
+                new TCol { Key = "len", Label = "Total Finish Fabric (Length)", Head = "Total Finish<br/>Fabric(Length)", Num = true },
+                new TCol { Key = "yarn", Label = "Yarn", Head = "Yarn" },
+                new TCol { Key = "fabw", Label = "Fabric Wastage %", Head = "Fabric<br/>Wastage %" },
+                new TCol { Key = "gmtw", Label = "GMT Wastage %", Head = "GMT<br/>Wastage %" },
+                new TCol { Key = "sample", Label = "Sample Fabric Qty", Head = "Sample<br/>Fabric Qty" },
+                new TCol { Key = "uom", Label = "UOM", Head = "UOM" }
+            };
+        }
+
+        List<TCol> StripeCols(string unit)
+        {
+            return new List<TCol>
+            {
+                new TCol { Key = "sl", Label = "SL#", Head = "SL#" },
+                new TCol { Key = "ycolor", Label = "Yarn Color", Head = "Yarn Color", Left = true },
+                new TCol { Key = "ydesc", Label = "Yarn Count / Desc", Head = "Yarn Count / Desc", Left = true },
+                new TCol { Key = "measure", Label = "Measurement", Head = "Measurement" + (unit != "" ? " (" + H(unit) + ")" : ""), Num = true },
+                new TCol { Key = "pct", Label = "% Use", Head = "% Use", Num = true }
+            };
+        }
+
+        List<TCol> StripeYarnCols()
+        {
+            return new List<TCol>
+            {
+                new TCol { Key = "sl", Label = "SL#", Head = "SL#" },
+                new TCol { Key = "ycolor", Label = "Yarn Color", Head = "Yarn Color", Left = true },
+                new TCol { Key = "ydesc", Label = "Yarn Desc", Head = "Yarn Desc", Left = true },
+                new TCol { Key = "qty", Label = "Qty (KG)", Head = "Qty (KG)", Num = true }
+            };
+        }
+
+        List<TCol> FabSumCols()
+        {
+            return new List<TCol>
+            {
+                new TCol { Key = "sl", Label = "SL#", Head = "SL#" },
+                new TCol { Key = "color", Label = "GMT Color", Head = "GMT Color", Left = true },
+                new TCol { Key = "fabric", Label = "Fabric Name", Head = "Fabric Name", Left = true },
+                new TCol { Key = "fin", Label = "Total Fabric Fin", Head = "Total<br/>Fabric Fin", Num = true },
+                new TCol { Key = "grey", Label = "Total Yarn Grey", Head = "Total Yarn<br/>Grey", Num = true },
+                new TCol { Key = "len", Label = "Total Finish Fabric (Length)", Head = "Total Finish<br/>Fabric(Length)", Num = true }
+            };
+        }
+
+        // ---------- সেভ করা কলাম সেটিং প্রয়োগ ----------
+        List<ColSet> GetSaved(string tkey)
+        {
+            List<ColSet> r;
+            if (colCache.TryGetValue(tkey, out r)) return r;
+
+            r = null;
+            try
+            {
+                using (SqlConnection c = OpenCon())
+                using (var cmd = new SqlCommand(
+                    "IF OBJECT_ID('dbo.Report_Column_Settings','U') IS NULL SELECT NULL " +
+                    "ELSE SELECT ColumnsJson FROM dbo.Report_Column_Settings WHERE ReportKey=@r AND UserCode=@u", c))
+                {
+                    cmd.Parameters.Add("@r", SqlDbType.NVarChar, 100).Value = ReportKey + "." + tkey;
+                    cmd.Parameters.Add("@u", SqlDbType.BigInt).Value = UserCode;
+                    object o = cmd.ExecuteScalar();
+                    if (o != null && o != DBNull.Value)
+                        r = new JavaScriptSerializer().Deserialize<List<ColSet>>(Convert.ToString(o));
+                }
+            }
+            catch { r = null; }
+
+            colCache[tkey] = r;
+            return r;
+        }
+
+        List<TCol> Arrange(string tkey, List<TCol> defs)
+        {
+            var saved = GetSaved(tkey);
+            if (saved == null || saved.Count == 0) return defs;
+
+            var res = new List<TCol>();
+            foreach (var s in saved)
+            {
+                var c = defs.FirstOrDefault(x => x.Key == s.k);
+                if (c != null && !res.Contains(c)) { c.Visible = s.v; res.Add(c); }
+            }
+
+            // পরে যোগ হওয়া নতুন কলাম (সেভ করা তালিকায় নেই) নিজের জায়গায় বসবে
+            for (int i = 0; i < defs.Count; i++)
+            {
+                if (res.Contains(defs[i])) continue;
+                int pos = 0;
+                for (int j = i - 1; j >= 0; j--)
+                {
+                    int idx = res.IndexOf(defs[j]);
+                    if (idx >= 0) { pos = idx + 1; break; }
+                }
+                defs[i].Visible = true;
+                res.Insert(pos, defs[i]);
+            }
+
+            if (!res.Any(x => x.Visible)) foreach (var x in res) x.Visible = true;
+            return res;
+        }
+
+        // "Columns" ডায়ালগের জন্য সব টেবিলের কলাম-তালিকা
+        string TablesScript()
+        {
+            var one = new List<string> { "ALL" };
+            var list = new List<object>
+            {
+                Info("breakdown", "Order Breakdown", BreakdownCols(one)),
+                Info("fabric", "Fabric Booking Table", FabCols(one)),
+                Info("stripe", "Stripe Pattern", StripeCols("")),
+                Info("stripeyarn", "Yarn Required (Stripe, Yarn Dyed)", StripeYarnCols()),
+                Info("fabsum", "Fabric wise Summary (Color wise)", FabSumCols())
+            };
+            string json = new JavaScriptSerializer().Serialize(list).Replace("</", "<\\/");
+            return "<script>window.RPT_TABLES=" + json + ";</script>";
+        }
+
+        object Info(string key, string title, List<TCol> defs)
+        {
+            var all = Arrange(key, defs);
+            return new { k = key, t = title, cols = all.Select(c => new { k = c.Key, t = c.Label, v = c.Visible }).ToList() };
+        }
+
+        // ---------- কলাম সেটিং সেভ / রিসেট ----------
+        void SaveColumns()
+        {
+            var ser = new JavaScriptSerializer();
+            bool ok = false;
+            string msg = "";
+            try
+            {
+                bool reset = Request.Form["reset"] == "1";
+                using (SqlConnection c = OpenCon())
+                {
+                    EnsureColTable(c);
+
+                    if (reset)
+                    {
+                        string t = Request.Form["t"] ?? "all";
+                        using (var cmd = new SqlCommand(
+                            t == "all"
+                                ? "DELETE FROM dbo.Report_Column_Settings WHERE UserCode=@u AND ReportKey LIKE @p"
+                                : "DELETE FROM dbo.Report_Column_Settings WHERE UserCode=@u AND ReportKey=@k", c))
+                        {
+                            cmd.Parameters.Add("@u", SqlDbType.BigInt).Value = UserCode;
+                            if (t == "all") cmd.Parameters.Add("@p", SqlDbType.NVarChar, 100).Value = ReportKey + ".%";
+                            else
+                            {
+                                if (!TableKeys.Contains(t)) throw new Exception("অজানা টেবিল।");
+                                cmd.Parameters.Add("@k", SqlDbType.NVarChar, 100).Value = ReportKey + "." + t;
+                            }
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+                    else
+                    {
+                        var all = ser.Deserialize<Dictionary<string, List<ColSet>>>(Request.Form["json"] ?? "{}");
+                        if (all == null || all.Count == 0) throw new Exception("কোনো সেটিং পাওয়া যায়নি।");
+
+                        foreach (var kv in all)
+                        {
+                            if (!TableKeys.Contains(kv.Key)) continue;
+                            var list = kv.Value;
+                            if (list == null || list.Count == 0 || !list.Any(x => x.v))
+                                throw new Exception("প্রতিটি টেবিলে কমপক্ষে একটি কলাম দেখাতে হবে।");
+
+                            string json = ser.Serialize(list.Select(x => new ColSet { k = x.k, v = x.v }).ToList());
+                            using (var cmd = new SqlCommand(
+                                "UPDATE dbo.Report_Column_Settings SET ColumnsJson=@j, UpdatedAt=GETDATE() WHERE ReportKey=@r AND UserCode=@u; " +
+                                "IF @@ROWCOUNT=0 INSERT INTO dbo.Report_Column_Settings (ReportKey, UserCode, ColumnsJson) VALUES (@r, @u, @j);", c))
+                            {
+                                cmd.Parameters.Add("@r", SqlDbType.NVarChar, 100).Value = ReportKey + "." + kv.Key;
+                                cmd.Parameters.Add("@u", SqlDbType.BigInt).Value = UserCode;
+                                cmd.Parameters.Add("@j", SqlDbType.NVarChar, -1).Value = json;
+                                cmd.ExecuteNonQuery();
+                            }
+                        }
+                    }
+                }
+                ok = true;
+            }
+            catch (Exception ex) { msg = ex.Message; }
+
+            Response.Clear();
+            Response.ContentType = "application/json";
+            Response.Write(ser.Serialize(new { ok = ok, msg = msg }));
+            Response.End();
+        }
+
+        static void EnsureColTable(SqlConnection c)
+        {
+            using (var cmd = new SqlCommand(
+                "IF OBJECT_ID('dbo.Report_Column_Settings','U') IS NULL " +
+                "CREATE TABLE dbo.Report_Column_Settings (" +
+                " ID int IDENTITY(1,1) PRIMARY KEY," +
+                " ReportKey nvarchar(100) NOT NULL," +
+                " UserCode bigint NOT NULL," +
+                " ColumnsJson nvarchar(max) NOT NULL," +
+                " UpdatedAt datetime NOT NULL DEFAULT GETDATE()," +
+                " CONSTRAINT UQ_Report_Column_Settings UNIQUE (ReportKey, UserCode))", c))
+            {
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        // ============================================================
+        // স্বাক্ষর (ফুটার) সেটিং
+        // ============================================================
+        static List<SigItem> DefaultSigns()
+        {
+            return new List<SigItem>
+            {
+                new SigItem { t = "Prepared By", v = true },
+                new SigItem { t = "Approved By", v = true },
+                new SigItem { t = "Team Leader", v = true },
+                new SigItem { t = "Planning", v = true },
+                new SigItem { t = "Authorised", v = true }
+            };
+        }
+
+        // সেভ না থাকলে বা সমস্যা হলে null (= ডিফল্ট); "[]" সেভ থাকলে ফাঁকা তালিকা (সব মুছে দেওয়া)
+        List<SigItem> LoadSigns()
+        {
+            try
+            {
+                using (SqlConnection c = OpenCon())
+                using (var cmd = new SqlCommand(
+                    "IF OBJECT_ID('dbo.Report_Signature_Settings','U') IS NULL SELECT NULL " +
+                    "ELSE SELECT SignJson FROM dbo.Report_Signature_Settings WHERE ReportKey=@r AND UserCode=@u", c))
+                {
+                    cmd.Parameters.Add("@r", SqlDbType.NVarChar, 100).Value = ReportKey;
+                    cmd.Parameters.Add("@u", SqlDbType.BigInt).Value = UserCode;
+                    object o = cmd.ExecuteScalar();
+                    if (o == null || o == DBNull.Value) return null;
+                    return new JavaScriptSerializer().Deserialize<List<SigItem>>(Convert.ToString(o));
+                }
+            }
+            catch { return null; }
+        }
+
+        string SignsScript(List<SigItem> list)
+        {
+            string json = new JavaScriptSerializer().Serialize(list.Select(s => new { t = s.t, v = s.v }).ToList());
+            json = json.Replace("</", "<\\/");
+            return "<script>window.RPT_SIGNS=" + json + ";</script>";
+        }
+
+        void SaveSigns()
+        {
+            var ser = new JavaScriptSerializer();
+            bool ok = false;
+            string msg = "";
+            try
+            {
+                bool reset = Request.Form["reset"] == "1";
+                string json = Request.Form["json"] ?? "";
+
+                using (SqlConnection c = OpenCon())
+                {
+                    using (var cmd = new SqlCommand(
+                        "IF OBJECT_ID('dbo.Report_Signature_Settings','U') IS NULL " +
+                        "CREATE TABLE dbo.Report_Signature_Settings (" +
+                        " ID int IDENTITY(1,1) PRIMARY KEY," +
+                        " ReportKey nvarchar(100) NOT NULL," +
+                        " UserCode bigint NOT NULL," +
+                        " SignJson nvarchar(max) NOT NULL," +
+                        " UpdatedAt datetime NOT NULL DEFAULT GETDATE()," +
+                        " CONSTRAINT UQ_Report_Signature_Settings UNIQUE (ReportKey, UserCode))", c))
+                    { cmd.ExecuteNonQuery(); }
+
+                    if (reset)
+                    {
+                        using (var cmd = new SqlCommand("DELETE FROM dbo.Report_Signature_Settings WHERE ReportKey=@r AND UserCode=@u", c))
+                        {
+                            cmd.Parameters.Add("@r", SqlDbType.NVarChar, 100).Value = ReportKey;
+                            cmd.Parameters.Add("@u", SqlDbType.BigInt).Value = UserCode;
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+                    else
+                    {
+                        var list = ser.Deserialize<List<SigItem>>(json) ?? new List<SigItem>();
+                        var clean = list
+                            .Where(x => x != null && !string.IsNullOrWhiteSpace(x.t))
+                            .Select(x => new SigItem
+                            {
+                                t = x.t.Trim().Length > MaxSignLen ? x.t.Trim().Substring(0, MaxSignLen) : x.t.Trim(),
+                                v = x.v
+                            })
+                            .Take(MaxSigns)
+                            .ToList();
+
+                        using (var cmd = new SqlCommand(
+                            "UPDATE dbo.Report_Signature_Settings SET SignJson=@j, UpdatedAt=GETDATE() WHERE ReportKey=@r AND UserCode=@u; " +
+                            "IF @@ROWCOUNT=0 INSERT INTO dbo.Report_Signature_Settings (ReportKey, UserCode, SignJson) VALUES (@r, @u, @j);", c))
+                        {
+                            cmd.Parameters.Add("@r", SqlDbType.NVarChar, 100).Value = ReportKey;
+                            cmd.Parameters.Add("@u", SqlDbType.BigInt).Value = UserCode;
+                            cmd.Parameters.Add("@j", SqlDbType.NVarChar, -1).Value = ser.Serialize(clean);
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+                }
+                ok = true;
+            }
+            catch (Exception ex) { msg = ex.Message; }
+
+            Response.Clear();
+            Response.ContentType = "application/json";
+            Response.Write(ser.Serialize(new { ok = ok, msg = msg }));
+            Response.End();
         }
 
         // ---------------- HEADER ----------------
@@ -301,35 +780,46 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
 
             string hdrShip = D(GD(h, "ShipmentDate", "ShipDate", "DeliveryDate"));
 
-            sb.Append("<div class='sec-title'>Order Breakdown</div>");
-            sb.Append("<table class='t'><tr><th class='ob'>Style No</th><th class='ob'>Po No</th><th class='ob' style='min-width:200px'>Main Color</th><th class='ob'>Ship Date</th>");
-            foreach (string s in sizes) sb.Append("<th class='ob'>" + H(s) + "</th>");
-            sb.Append("<th class='ob'>Total</th></tr>");
-
+            var rows = new List<TRow>();
             Dictionary<string, decimal> colTot = new Dictionary<string, decimal>();
             decimal grand = 0m;
             foreach (string c in colors)
             {
                 string sd; if (!ship.TryGetValue(c, out sd)) sd = hdrShip;
-                sb.Append("<tr><td>" + H(styleNo) + "</td><td>" + H(poNo) + "</td><td style='text-align:left'>" + H(c) + "</td><td>" + H(sd) + "</td>");
+                var tr = new TRow();
+                tr.V["style"] = H(styleNo);
+                tr.V["po"] = H(poNo);
+                tr.V["color"] = H(c);
+                tr.V["ship"] = H(sd);
+
                 decimal rowTot = 0m;
+                var cells = new StringBuilder();
                 foreach (string s in sizes)
                 {
                     decimal q; data[c].TryGetValue(s, out q);
                     rowTot += q;
                     decimal ct; colTot.TryGetValue(s, out ct); colTot[s] = ct + q;
-                    sb.Append("<td class='num'>" + q.ToString("N0", CultureInfo.InvariantCulture) + "</td>");
+                    cells.Append("<td class='num'>" + F0(q) + "</td>");
                 }
                 grand += rowTot;
-                sb.Append("<td class='num'><b>" + rowTot.ToString("N0", CultureInfo.InvariantCulture) + "</b></td></tr>");
+                tr.V["sizes"] = cells.ToString();
+                tr.V["total"] = "<b>" + F0(rowTot) + "</b>";
+                rows.Add(tr);
             }
-            sb.Append("<tr class='gt'><td colspan='4' class='num'>Grand Total</td>");
+
+            var gt = new TRow { Sub = true, Label = "Grand Total" };
+            var gcells = new StringBuilder();
             foreach (string s in sizes)
             {
                 decimal q; colTot.TryGetValue(s, out q);
-                sb.Append("<td class='num'>" + q.ToString("N0", CultureInfo.InvariantCulture) + "</td>");
+                gcells.Append("<td class='num'>" + F0(q) + "</td>");
             }
-            sb.Append("<td class='num'>" + grand.ToString("N0", CultureInfo.InvariantCulture) + "</td></tr></table>");
+            gt.V["sizes"] = gcells.ToString();
+            gt.V["total"] = F0(grand);
+            rows.Add(gt);
+
+            sb.Append("<div class='sec-title'>Order Breakdown</div>");
+            sb.Append(Table("breakdown", BreakdownCols(sizes), rows, ""));
 
             // PO তে TotalQty / OrderQty কলাম থাকলে সেটাই ব্যবহার
             decimal poQty = N(h, "OrderQty", "TotalQty", "POQty");
@@ -337,10 +827,10 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
         }
 
         // ---------------- FABRIC BOOKING + YARN ----------------
-        // প্রতিটি ফেব্রিকের টেবিলে:
-        //   * Finish Dia ও Fin. Con/Dz এখন প্রতি লাইনে (Color + Part + Dia + Cons) আলাদা — একাধিক Dia থাকলে আলাদা লাইনে আসে
-        //   * সাইজ কলামে ঐ লাইনের সাইজ-wise Kg
-        //   * Stripe ফেব্রিক হলে টেবিলের নিচে Stripe Pattern (মাপ + একক + %) এবং শেষে Yarn Required (রঙ-ভিত্তিক)
+        // * Finish Dia ও Fin. Con/Dz প্রতি লাইনে (Color + Part + Dia + Cons) — একাধিক Dia থাকলে আলাদা লাইনে
+        // * Stripe ফেব্রিক হলে Stripe Pattern (মাপ + একক + %) ও Yarn Required
+        // * শেষে ফেব্রিকের নাম অনুযায়ী Fabric wise Summary
+        // * প্রতিটি টেবিলের কলাম দেখানো/লুকানো/ক্রম সেটিং অনুযায়ী
         private void AppendFabrics(StringBuilder sb, DataTable bk, Dictionary<string, string> stMap)
         {
             // yarn description -> label (A, B, C ...)  [Yarn Desc কলাম থাকলে]
@@ -353,8 +843,8 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             List<string> stripeYarnOrder = new List<string>();
 
             // Fabric Summary: "GMT Color\tFabric Name" -> [Fin, Grey, Length]
-            Dictionary<string, decimal[]> stripeSum = new Dictionary<string, decimal[]>();
-            List<string> stripeSumOrder = new List<string>();
+            Dictionary<string, decimal[]> fabSum = new Dictionary<string, decimal[]>();
+            List<string> fabSumOrder = new List<string>();
 
             var fabGroups = bk.AsEnumerable()
                 .GroupBy(r => G(r, "FabricCode") + "|" + G(r, "FabricName") + "|" + G(r, "GSM") + "|" + G(r, "FabricForm"));
@@ -389,18 +879,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                                        .OrderBy(s => SizeRank(s)).ThenBy(s => s).ToList();
                 if (sizes.Count == 0) sizes.Add("ALL SIZE");
 
-                const int fixedCols = 7;   // Color, Fabric Color, Part, Lab, GSM, Dia, Con
-
-                sb.Append("<table class='t' style='width:100%'>");
-                sb.Append("<tr><th rowspan='2'>GMT Color</th><th rowspan='2'>Fabric Color</th><th rowspan='2'>GMT Part</th><th rowspan='2'>Lab<br/>Ref.LD</th><th rowspan='2'>GSM</th>");
-                sb.Append("<th rowspan='2'>Finish<br/>Dia</th><th rowspan='2'>Fin. Con<br/>/Dz</th>");
-                sb.Append("<th colspan='" + sizes.Count + "'>Size wise Fabric (Fin)</th>");
-                sb.Append("<th rowspan='2'>Total<br/>Fabric Fin</th><th rowspan='2'>Total Yarn<br/>Grey</th><th rowspan='2'>Total Finish<br/>Fabric(Length)</th><th rowspan='2'>Yarn</th>");
-                sb.Append("<th rowspan='2'>Fabric<br/>Wastage %</th><th rowspan='2'>GMT<br/>Wastage %</th><th rowspan='2'>Sample<br/>Fabric Qty</th><th rowspan='2'>UOM</th></tr>");
-                sb.Append("<tr>");
-                foreach (string s in sizes) sb.Append("<th>" + H(s) + "</th>");
-                sb.Append("</tr>");
-
+                var tRows = new List<TRow>();
                 decimal tFin = 0m, tGrey = 0m, tLen = 0m, tSample = 0m;
                 Dictionary<string, decimal> sizeTot = new Dictionary<string, decimal>();
 
@@ -446,10 +925,10 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                     // কালার + ফেব্রিকের নাম অনুযায়ী Fin / Grey / Length
                     string fabLabel = G(r1, "FabricName", "FabricCode");
                     string sumKey = G(r1, "ColorCode") + "\t" + fabLabel;
-                    if (!stripeSum.ContainsKey(sumKey)) { stripeSum[sumKey] = new decimal[3]; stripeSumOrder.Add(sumKey); }
-                    stripeSum[sumKey][0] += fin;
-                    stripeSum[sumKey][1] += grey;
-                    stripeSum[sumKey][2] += len;
+                    if (!fabSum.ContainsKey(sumKey)) { fabSum[sumKey] = new decimal[3]; fabSumOrder.Add(sumKey); }
+                    fabSum[sumKey][0] += fin;
+                    fabSum[sumKey][1] += grey;
+                    fabSum[sumKey][2] += len;
 
                     // Stripe হলে Grey কেজি রঙ অনুযায়ী ভাগ (মোট মাপ = ১০০%)
                     string sk = G(r1, "StripeKey");
@@ -470,23 +949,39 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                     string part = G(r1, "PartName");
                     string partSize = G(r1, "PartSize");
                     if (partSize != "") part += " (" + partSize + ")";
-
-                    sb.Append("<tr><td>" + H(G(r1, "ColorCode")) + "</td><td>" + H(G(r1, "FabricColor", "ColorCode")) + "</td><td>" + H(part) + "</td>");
-                    sb.Append("<td>" + H(G(r1, "LabRef", "LabRefLD")) + "</td><td>" + H(G(r1, "GSM")) + "</td>");
-                    sb.Append("<td class='fin'>" + H(G(r1, "FinishDia", "Dia")) + "</td>");
                     decimal kd = N(r1, "KgPerDzn");
-                    sb.Append("<td class='fin'>" + (kd == 0m ? "" : kd.ToString("0.###", CultureInfo.InvariantCulture)) + "</td>");
-                    sb.Append(cells.ToString());
-                    sb.Append("<td class='num'>" + F2(fin) + "</td><td class='num'>" + F2(grey) + "</td><td class='num'>" + F2(len) + "</td>");
-                    sb.Append("<td>" + (isStripe ? "Stripe" : yLabel) + "</td><td>" + (fabW == 0 ? "" : fabW.ToString("0.##", CultureInfo.InvariantCulture)) + "</td>");
-                    sb.Append("<td>" + (gmtW == 0 ? "" : gmtW.ToString("0.##", CultureInfo.InvariantCulture)) + "</td>");
-                    sb.Append("<td>" + F2(sample) + "</td><td>" + H(uom.ToUpper()) + "</td></tr>");
+
+                    var tr = new TRow();
+                    tr.V["color"] = H(G(r1, "ColorCode"));
+                    tr.V["fabcolor"] = H(G(r1, "FabricColor", "ColorCode"));
+                    tr.V["part"] = H(part);
+                    tr.V["lab"] = H(G(r1, "LabRef", "LabRefLD"));
+                    tr.V["gsm"] = H(G(r1, "GSM"));
+                    tr.V["dia"] = H(G(r1, "FinishDia", "Dia"));
+                    tr.V["con"] = kd == 0m ? "" : kd.ToString("0.###", CultureInfo.InvariantCulture);
+                    tr.V["sizes"] = cells.ToString();
+                    tr.V["fin"] = F2(fin);
+                    tr.V["grey"] = F2(grey);
+                    tr.V["len"] = F2(len);
+                    tr.V["yarn"] = isStripe ? "Stripe" : H(yLabel);
+                    tr.V["fabw"] = fabW == 0 ? "" : fabW.ToString("0.##", CultureInfo.InvariantCulture);
+                    tr.V["gmtw"] = gmtW == 0 ? "" : gmtW.ToString("0.##", CultureInfo.InvariantCulture);
+                    tr.V["sample"] = F2(sample);
+                    tr.V["uom"] = H(uom.ToUpper());
+                    tRows.Add(tr);
                 }
 
-                sb.Append("<tr class='gt'><td colspan='" + fixedCols + "' class='num'>Grand Total</td>");
-                foreach (string s in sizes) { decimal st; sizeTot.TryGetValue(s, out st); sb.Append("<td class='num'>" + F2(st) + "</td>"); }
-                sb.Append("<td class='num'>" + F2(tFin) + "</td><td class='num'>" + F2(tGrey) + "</td><td class='num'>" + F2(tLen) + "</td>");
-                sb.Append("<td></td><td></td><td></td><td>" + F2(tSample) + "</td><td></td></tr></table>");
+                var gt = new TRow { Sub = true, Label = "Grand Total" };
+                var gcells = new StringBuilder();
+                foreach (string s in sizes) { decimal st; sizeTot.TryGetValue(s, out st); gcells.Append("<td class='num'>" + F2(st) + "</td>"); }
+                gt.V["sizes"] = gcells.ToString();
+                gt.V["fin"] = F2(tFin);
+                gt.V["grey"] = F2(tGrey);
+                gt.V["len"] = F2(tLen);
+                gt.V["sample"] = F2(tSample);
+                tRows.Add(gt);
+
+                sb.Append(Table("fabric", FabCols(sizes), tRows, " style='width:100%'"));
 
                 // ---- Stripe Pattern (এই ফেব্রিকের প্রতিটি স্ট্রাইপ ডিজাইন) ----
                 foreach (var sg in fg.Where(r => IsTrue(G(r, "IsStripe")) && G(r, "StripeKey") != "").GroupBy(r => G(r, "StripeKey")))
@@ -500,18 +995,27 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                     string unit = items[0].Unit;
                     string colorsUsing = string.Join(", ", sg.Select(r => G(r, "ColorCode")).Distinct());
 
-                    sb.Append("<div class='fab-line'><b>Stripe Pattern</b> (1 repeat) &nbsp; GMT Color: " + H(colorsUsing) + "</div>");
-                    sb.Append("<table class='t' style='min-width:520px'>");
-                    sb.Append("<tr><th>SL#</th><th>Yarn Color</th><th>Yarn Count / Desc</th><th>Measurement" + (unit != "" ? " (" + H(unit) + ")" : "") + "</th><th>% Use</th></tr>");
+                    var sRows = new List<TRow>();
                     int si = 0;
                     foreach (StripeItem it in items)
                     {
                         si++;
                         decimal pc = sTot > 0m ? it.Measure * 100m / sTot : 0m;
-                        sb.Append("<tr><td>" + si + "</td><td style='text-align:left'>" + H(it.YarnColor) + "</td><td style='text-align:left'>" + H(it.YarnDesc) +
-                                  "</td><td class='num'>" + Num(it.Measure) + "</td><td class='num'>" + pc.ToString("0.0", CultureInfo.InvariantCulture) + "%</td></tr>");
+                        var tr = new TRow();
+                        tr.V["sl"] = si.ToString();
+                        tr.V["ycolor"] = H(it.YarnColor);
+                        tr.V["ydesc"] = H(it.YarnDesc);
+                        tr.V["measure"] = Num(it.Measure);
+                        tr.V["pct"] = pc.ToString("0.0", CultureInfo.InvariantCulture) + "%";
+                        sRows.Add(tr);
                     }
-                    sb.Append("<tr class='gt'><td colspan='3' class='num'>Total</td><td class='num'>" + Num(sTot) + (unit != "" ? " " + H(unit) : "") + "</td><td class='num'>100%</td></tr></table>");
+                    var st = new TRow { Sub = true, Label = "Total" };
+                    st.V["measure"] = Num(sTot) + (unit != "" ? " " + H(unit) : "");
+                    st.V["pct"] = "100%";
+                    sRows.Add(st);
+
+                    sb.Append("<div class='fab-line'><b>Stripe Pattern</b> (1 repeat) &nbsp; GMT Color: " + H(colorsUsing) + "</div>");
+                    sb.Append(Table("stripe", StripeCols(unit), sRows, " style='min-width:520px'"));
                 }
             }
 
@@ -536,62 +1040,79 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             // Yarn Required (Stripe, Yarn Dyed) — Total Yarn Grey কে স্ট্রাইপের % অনুযায়ী রঙ-ভিত্তিক ভাগ
             if (stripeYarnOrder.Count > 0)
             {
-                sb.Append("<table class='t' style='margin-top:12px;min-width:480px'>");
-                sb.Append("<tr><th colspan='4'>Yarn Required (Stripe, Yarn Dyed)</th></tr>");
-                sb.Append("<tr><th>SL#</th><th>Yarn Color</th><th>Yarn Desc</th><th>Qty (KG)</th></tr>");
+                var yRows = new List<TRow>();
                 int k = 0; decimal t = 0m;
                 foreach (string yk in stripeYarnOrder.OrderBy(x => x.Split('\t')[0]))
                 {
                     k++;
                     string[] p = yk.Split('\t');
                     decimal kg = stripeYarn[yk]; t += kg;
-                    sb.Append("<tr><td>" + k + "</td><td style='text-align:left'>" + H(p[0]) + "</td><td style='text-align:left'>" + H(p.Length > 1 ? p[1] : "") +
-                              "</td><td class='num'>" + F2(kg) + "</td></tr>");
+                    var tr = new TRow();
+                    tr.V["sl"] = k.ToString();
+                    tr.V["ycolor"] = H(p[0]);
+                    tr.V["ydesc"] = H(p.Length > 1 ? p[1] : "");
+                    tr.V["qty"] = F2(kg);
+                    yRows.Add(tr);
                 }
-                sb.Append("<tr class='gt'><td colspan='3' class='num'>Total</td><td class='num'>" + F2(t) + "</td></tr></table>");
+                var yt = new TRow { Sub = true, Label = "Total" };
+                yt.V["qty"] = F2(t);
+                yRows.Add(yt);
+
+                sb.Append("<div class='sec-title' style='margin-top:12px'>Yarn Required (Stripe, Yarn Dyed)</div>");
+                sb.Append(Table("stripeyarn", StripeYarnCols(), yRows, " style='min-width:480px'"));
             }
 
-            // Stripe Summary — কোন GMT Color এর কোন Stripe এ কতটুকু ফেব্রিক লাগছে
-            if (stripeSumOrder.Count > 0)
+            // Fabric wise Summary — কোন GMT Color এ কোন ফেব্রিক কতটুকু লাগছে
+            if (fabSumOrder.Count > 0)
             {
-                sb.Append("<div class='sec-title' style='margin-top:14px'>Fabric wise Summary (Color wise)</div>");
-                sb.Append("<table class='t' style='min-width:760px'>");
-                sb.Append("<tr><th>SL#</th><th>GMT Color</th><th>Fabric Name</th>" +
-                          "<th>Total<br/>Fabric Fin</th><th>Total Yarn<br/>Grey</th><th>Total Finish<br/>Fabric(Length)</th></tr>");
-
+                var sRows = new List<TRow>();
                 int sl = 0;
                 decimal gFin = 0m, gGrey = 0m, gLen = 0m;
-                foreach (var cg in stripeSumOrder.GroupBy(x => x.Split('\t')[0]))
+                foreach (var cg in fabSumOrder.GroupBy(x => x.Split('\t')[0]))
                 {
                     decimal cFin = 0m, cGrey = 0m, cLen = 0m;
                     foreach (string key in cg)
                     {
                         string[] p = key.Split('\t');
-                        decimal[] v = stripeSum[key];
+                        decimal[] v = fabSum[key];
                         sl++;
                         cFin += v[0]; cGrey += v[1]; cLen += v[2];
-                        sb.Append("<tr><td>" + sl + "</td><td style='text-align:left'>" + H(p[0]) + "</td><td style='text-align:left'>" + H(p.Length > 1 ? p[1] : "") +
-                                  "</td><td class='num'>" + F2(v[0]) + "</td><td class='num'>" + F2(v[1]) + "</td><td class='num'>" + F2(v[2]) + "</td></tr>");
+                        var tr = new TRow();
+                        tr.V["sl"] = sl.ToString();
+                        tr.V["color"] = H(p[0]);
+                        tr.V["fabric"] = H(p.Length > 1 ? p[1] : "");
+                        tr.V["fin"] = F2(v[0]);
+                        tr.V["grey"] = F2(v[1]);
+                        tr.V["len"] = F2(v[2]);
+                        sRows.Add(tr);
                     }
                     gFin += cFin; gGrey += cGrey; gLen += cLen;
-                    sb.Append("<tr class='gt'><td colspan='3' class='num'>" + H(cg.Key) + " Total</td><td class='num'>" +
-                              F2(cFin) + "</td><td class='num'>" + F2(cGrey) + "</td><td class='num'>" + F2(cLen) + "</td></tr>");
+                    var ct = new TRow { Sub = true, Label = cg.Key + " Total" };
+                    ct.V["fin"] = F2(cFin); ct.V["grey"] = F2(cGrey); ct.V["len"] = F2(cLen);
+                    sRows.Add(ct);
                 }
-                sb.Append("<tr class='gt'><td colspan='3' class='num'>Grand Total</td><td class='num'>" + F2(gFin) + "</td><td class='num'>" +
-                          F2(gGrey) + "</td><td class='num'>" + F2(gLen) + "</td></tr></table>");
+                var gt = new TRow { Sub = true, Label = "Grand Total" };
+                gt.V["fin"] = F2(gFin); gt.V["grey"] = F2(gGrey); gt.V["len"] = F2(gLen);
+                sRows.Add(gt);
+
+                sb.Append("<div class='sec-title' style='margin-top:14px'>Fabric wise Summary (Color wise)</div>");
+                sb.Append(Table("fabsum", FabSumCols(), sRows, " style='min-width:760px'"));
             }
 
             sb.Append("<div class='fab-line'><b>Special Treatment:</b></div>");
         }
 
-        // ---------------- SIGNATURE ----------------
+        // ---------------- SIGNATURE (ইউজারের সেট করা, যত খুশি) ----------------
         private void AppendSign(StringBuilder sb, DataRow h)
         {
             string merchant = G(h, "DealingMerchant", "MerchantName");
             sb.Append("<div style='margin-top:30px;margin-left:50px'>" + H(merchant) + "</div>");
+
+            var vis = (signs ?? DefaultSigns()).Where(s => s.v && !string.IsNullOrWhiteSpace(s.t)).ToList();
+            if (vis.Count == 0) return;
+
             sb.Append("<div class='sign' style='margin-top:20px'>");
-            foreach (string s in new[] { "Prepared By", "Approved By", "Team Leader", "Planning", "Authorised" })
-                sb.Append("<div>" + s + "</div>");
+            foreach (var s in vis) sb.Append("<div>" + H(s.t) + "</div>");
             sb.Append("</div>");
         }
     }
