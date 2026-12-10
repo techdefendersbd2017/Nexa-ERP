@@ -52,14 +52,10 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
                 Bind(d, "SELECT * FROM TB_Line", "Line_Name", "Line_Code", "--");
             foreach (var d in new[] { ddlIncDesignation, ddlProDesignation, ddlIwpDesignation })
                 Bind(d, "SELECT * FROM TB_Designation ORDER BY Desigation_name", "Desigation_name", "Designation_Code", "Select Designation");
-            // From Month: শুধু Jan–Dec (value = মাসের নম্বর 1–12)
-            string[] mon = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+
+            // From Month: WinForms-এর মতোই Months টেবিল থেকে (Month_Code ঠিক থাকে)
             foreach (var d in new[] { ddlIncFromMonth, ddlProFromMonth, ddlIwpFromMonth })
-            {
-                d.Items.Clear();
-                d.Items.Add(new ListItem("Select", "0"));
-                for (int i = 0; i < 12; i++) d.Items.Add(new ListItem(mon[i], (i + 1).ToString()));
-            }
+                Bind(d, "SELECT * FROM Months ORDER BY Month_Code ASC", "Month_name", "Month_Code", "Select");
 
             // Increment Type: Fixed / Percentage
             foreach (var d in new[] { ddlIncType, ddlIwpIncType })
@@ -113,6 +109,12 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
             d.DataBind();
             d.Items.Insert(0, new ListItem(placeholder, "0"));
             d.SelectedIndex = 0;
+        }
+
+        // placeholder (value=0) হলে খালি string (procedure "সব" ধরে নেয়), নইলে সিলেক্ট করা টেক্সট
+        static string F(DropDownList d)
+        {
+            return d.SelectedValue == "0" ? "" : d.SelectedItem.Text;
         }
 
         void Toast(string msg, bool ok)
@@ -180,13 +182,13 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
                 else
                 {
                     cmd = new SqlCommand("Pro_Monthly_Increment_View", con) { CommandType = CommandType.StoredProcedure };
-                    cmd.Parameters.AddWithValue("@Department", dept.SelectedItem.Text);
-                    cmd.Parameters.AddWithValue("@Section", sec.SelectedItem.Text);
-                    cmd.Parameters.AddWithValue("@Line", line.SelectedItem.Text);
-                    cmd.Parameters.AddWithValue("@Designation", desig.SelectedItem.Text);
-                    cmd.Parameters.AddWithValue("@Catagory", cat.SelectedItem.Text);
-                    cmd.Parameters.AddWithValue("@ID", 0L);
-                    cmd.Parameters.AddWithValue("@status", status.SelectedItem.Text);
+                    cmd.Parameters.AddWithValue("@Department", F(dept));
+                    cmd.Parameters.AddWithValue("@Section", F(sec));
+                    cmd.Parameters.AddWithValue("@Line", F(line));
+                    cmd.Parameters.AddWithValue("@Designation", F(desig));
+                    cmd.Parameters.AddWithValue("@Catagory", F(cat));
+                    cmd.Parameters.AddWithValue("@ID", "");   // WinForms-এ textbox খালি থাকলে "" যেত
+                    cmd.Parameters.AddWithValue("@status", F(status));
                     cmd.Parameters.AddWithValue("@Inc_From_Month", long.Parse(month.SelectedValue));
                 }
                 var dt = new DataTable();
@@ -195,40 +197,51 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
             }
         }
 
-        // after-increment / pending procedure (Open / Pending)
-        static DataTable GetListByProc(string proc, string idText, DropDownList status, DropDownList cat, DropDownList dept,
-                                       DropDownList sec, DropDownList line, DropDownList desig, DropDownList month)
+        // after-increment / pending তালিকা
+        //   ID দেওয়া থাকলে  -> View_Increment (Status_Name = viewStatus)
+        //   ID না থাকলে     -> procedure
+        static DataTable GetListByProc(string proc, string viewStatus, string idText, DropDownList status, DropDownList cat,
+                                       DropDownList dept, DropDownList sec, DropDownList line, DropDownList desig, DropDownList month)
         {
             var ids = ParseIds(idText);
             using (var con = NewCon())
             {
-                var dt = new DataTable();
-                if (ids.Count > 1)
+                if (ids.Count > 0)
                 {
-                    // procedure এ একটি ID যায়; একাধিক হলে প্রতিটির জন্য কল করে জোড়া লাগানো
-                    foreach (var id in ids)
-                        dt.Merge(CallListProc(con, proc, id, status, cat, dept, sec, line, desig, month));
+                    var cmd = new SqlCommand { Connection = con };
+                    var names = new List<string>();
+                    for (int i = 0; i < ids.Count; i++)
+                    {
+                        names.Add("@p" + i);
+                        cmd.Parameters.AddWithValue("@p" + i, ids[i]);
+                    }
+                    cmd.Parameters.AddWithValue("@st", viewStatus);
+                    cmd.CommandText = "SELECT * FROM View_Increment WHERE Status_Name=@st AND ID_no IN (" + string.Join(",", names) + ")";
+                    var dt = new DataTable();
+                    using (var da = new SqlDataAdapter(cmd)) da.Fill(dt);
                     return dt;
                 }
-                return CallListProc(con, proc, ids.Count == 1 ? ids[0] : 0L, status, cat, dept, sec, line, desig, month);
+                return CallListProc(con, proc, "", status, cat, dept, sec, line, desig, month);
             }
         }
 
-        static DataTable CallListProc(SqlConnection con, string proc, long id, DropDownList status, DropDownList cat,
+        static DataTable CallListProc(SqlConnection con, string proc, string id, DropDownList status, DropDownList cat,
                                       DropDownList dept, DropDownList sec, DropDownList line, DropDownList desig, DropDownList month)
         {
-            var cmd = new SqlCommand(proc, con) { CommandType = CommandType.StoredProcedure };
-            cmd.Parameters.AddWithValue("@Department", dept.SelectedItem.Text);
-            cmd.Parameters.AddWithValue("@Section", sec.SelectedItem.Text);
-            cmd.Parameters.AddWithValue("@Line", line.SelectedItem.Text);
-            cmd.Parameters.AddWithValue("@Designation", desig.SelectedItem.Text);
-            cmd.Parameters.AddWithValue("@Catagory", cat.SelectedItem.Text);
-            cmd.Parameters.AddWithValue("@ID", id);
-            cmd.Parameters.AddWithValue("@status", status.SelectedItem.Text);
-            cmd.Parameters.AddWithValue("@Inc_From_Month", long.Parse(month.SelectedValue));
-            var dt = new DataTable();
-            using (var da = new SqlDataAdapter(cmd)) da.Fill(dt);
-            return dt;
+            using (var cmd = new SqlCommand(proc, con) { CommandType = CommandType.StoredProcedure })
+            {
+                cmd.Parameters.AddWithValue("@Department", F(dept));
+                cmd.Parameters.AddWithValue("@Section", F(sec));
+                cmd.Parameters.AddWithValue("@Line", F(line));
+                cmd.Parameters.AddWithValue("@Designation", F(desig));
+                cmd.Parameters.AddWithValue("@Catagory", F(cat));
+                cmd.Parameters.AddWithValue("@ID", id);
+                cmd.Parameters.AddWithValue("@status", F(status));
+                cmd.Parameters.AddWithValue("@Inc_From_Month", long.Parse(month.SelectedValue));
+                var dt = new DataTable();
+                using (var da = new SqlDataAdapter(cmd)) da.Fill(dt);
+                return dt;
+            }
         }
 
         static void ExecProc(string proc)
@@ -338,7 +351,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
                         cmd.Parameters.Add("@efective_Date", SqlDbType.DateTime).Value = eff;
                     });
 
-                    var after = GetListByProc("Pro_Monthly_Increment_View_after_increment", txtIncId.Text, ddlIncStatus,
+                    var after = GetListByProc("Pro_Monthly_Increment_View_after_increment", "Open", txtIncId.Text, ddlIncStatus,
                                               ddlIncCategory, ddlIncDepartment, ddlIncSection, ddlIncLine, ddlIncDesignation, ddlIncFromMonth);
                     BindGrid(gvIncrement, lblIncCount, after, "dtInc");
                     Toast(emp.Rows.Count + " জনের Increment প্রসেস হয়েছে। Save চাপলে নিশ্চিত হবে।", true);
@@ -351,12 +364,13 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
             catch (Exception ex) { Toast(ex.Message, false); }
         }
 
+        // Pending তালিকা (WinForms button16: Status_Name='Pending' / ..._after_increment_Seve)
         protected void btnIncOpenList_Click(object sender, EventArgs e)
         {
             hfActiveTab.Value = "increment";
             try
             {
-                var dt = GetListByProc("Pro_Monthly_Increment_View_after_increment", txtIncId.Text, ddlIncStatus,
+                var dt = GetListByProc("Pro_Monthly_Increment_View_after_increment_Seve", "Pending", txtIncId.Text, ddlIncStatus,
                                        ddlIncCategory, ddlIncDepartment, ddlIncSection, ddlIncLine, ddlIncDesignation, ddlIncFromMonth);
                 BindGrid(gvIncrement, lblIncCount, dt, "dtInc");
             }
@@ -426,13 +440,13 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
                     using (var con = NewCon())
                     using (var cmd = new SqlCommand("Pro_Monthly_Promotion_View_after_Promotion", con) { CommandType = CommandType.StoredProcedure })
                     {
-                        cmd.Parameters.AddWithValue("@Department", ddlProDepartment.SelectedItem.Text);
-                        cmd.Parameters.AddWithValue("@Section", ddlProSection.SelectedItem.Text);
-                        cmd.Parameters.AddWithValue("@Line", ddlProLine.SelectedItem.Text);
-                        cmd.Parameters.AddWithValue("@Designation", ddlProDesignation.SelectedItem.Text);
-                        cmd.Parameters.AddWithValue("@Catagory", ddlProCategory.SelectedItem.Text);
-                        cmd.Parameters.AddWithValue("@ID", 0L);
-                        cmd.Parameters.AddWithValue("@status", ddlProStatus.SelectedItem.Text);
+                        cmd.Parameters.AddWithValue("@Department", F(ddlProDepartment));
+                        cmd.Parameters.AddWithValue("@Section", F(ddlProSection));
+                        cmd.Parameters.AddWithValue("@Line", F(ddlProLine));
+                        cmd.Parameters.AddWithValue("@Designation", F(ddlProDesignation));
+                        cmd.Parameters.AddWithValue("@Catagory", F(ddlProCategory));
+                        cmd.Parameters.AddWithValue("@ID", "");
+                        cmd.Parameters.AddWithValue("@status", F(ddlProStatus));
                         cmd.Parameters.AddWithValue("@Efective_Date", eff);
                         after = new DataTable();
                         using (var da = new SqlDataAdapter(cmd)) da.Fill(after);

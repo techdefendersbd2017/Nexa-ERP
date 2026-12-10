@@ -49,6 +49,10 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
         public decimal LossPct { get; set; }      // Process Loss %
         public decimal ExtraPct { get; set; }     // Extra Cutting % (added on top of Process Loss %)
 
+        // ---- Stripe (Yarn Dyed) ----
+        public string StripeKey { get; set; }     // একই ডিজাইনের লাইনগুলোর common key
+        public string StripePattern { get; set; } // "Navy|30/1|2~White|30/1|1"
+
         public decimal KgPc { get { return KgDzn / 12m; } }
         public decimal YdPc { get { return YdDzn / 12m; } }
         public decimal RatePc { get { return RateDzn / 12m; } }
@@ -76,6 +80,8 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             PartName = "Body";
             SizeCode = AllSizes;
             YarnDyed = "No";
+            StripeKey = "";
+            StripePattern = "";
         }
     }
 
@@ -409,6 +415,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             BindEmb(new List<EmbRow>());
             BindFab(new List<FabRow>());
             BindAcc(new List<AccRow>());
+            hfFabStripe.Value = "";
             ViewState["LastQty"] = null;
 
             int styleId;
@@ -811,6 +818,11 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                 r.LossPct = DecOrZero(((TextBox)row.FindControl("txtFabLoss")).Text.Trim());
                 r.ExtraPct = DecOrZero(((TextBox)row.FindControl("txtFabExtra")).Text.Trim());
                 r.IsBooked = ((CheckBox)row.FindControl("chkBookFab")).Checked;
+
+                // Stripe (Yarn Dyed)
+                r.StripePattern = ((HiddenField)row.FindControl("hfStripeRow")).Value;
+                r.StripeKey = ((HiddenField)row.FindControl("hfStripeKeyRow")).Value;
+
                 list.Add(r);
             }
             return list;
@@ -853,6 +865,17 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
 
             if (kgDzn <= 0m && ydDzn <= 0m)
             { ShowAlert("Enter Consumption (Kg or Yds), then click Add."); return; }
+
+            // ---- Stripe (Yarn Dyed হলে) ----
+            string stripePattern = "", stripeKey = "";
+            if (ddlFabYarnDyed.SelectedValue == "Yes" && !string.IsNullOrWhiteSpace(hfFabStripe.Value))
+            {
+                List<StripeItem> st = StripeHelper.Parse(hfFabStripe.Value);
+                string err = StripeHelper.Validate(st);
+                if (err != null) { ShowAlert(err); return; }
+                stripePattern = StripeHelper.Serialize(st);
+                stripeKey = StripeHelper.NewKey();          // এই Add-এ তৈরি সব লাইন একই key শেয়ার করবে
+            }
 
             string form = ddlFabForm.SelectedValue;
             string dia = txtFabDia.Text.Trim();
@@ -906,7 +929,9 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                             LossPct = lossPct,
                             ExtraPct = extraPct,
                             Qty = QtyFor(m, color, size),
-                            IsBooked = true
+                            IsBooked = true,
+                            StripeKey = stripeKey,
+                            StripePattern = stripePattern
                         });
                         added++;
                     }
@@ -920,6 +945,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             ddlFabForm.SelectedIndex = 0;
             ddlFabPly.SelectedIndex = 0;
             ddlFabYarnDyed.SelectedValue = "No";
+            hfFabStripe.Value = "";
             txtFabDia.Text = txtFabPartSize.Text = "";
             txtFabKgDzn.Text = txtFabKgPc.Text = txtFabYdDzn.Text = txtFabYdPc.Text = txtFabRateDzn.Text = txtFabRatePc.Text = txtFabLoss.Text = txtFabExtra.Text = "";
 
@@ -962,7 +988,9 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                     LossPct = s.LossPct,
                     ExtraPct = s.ExtraPct,
                     Qty = s.Qty,
-                    IsBooked = s.IsBooked
+                    IsBooked = s.IsBooked,
+                    StripeKey = s.StripeKey,
+                    StripePattern = s.StripePattern
                 });
             }
             else return;
@@ -1010,15 +1038,21 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             lblFabSumAmt.Text = sAmt.ToString("N2");
         }
 
-        // → POEntry_GetPOFabricBooking
+        // → POEntry_GetPOFabricBooking  (+ POEntry_GetPOFabricStripe)
         private void LoadFabFromPO(int poId)
         {
             List<FabRow> rows = new List<FabRow>();
             try
             {
                 DataTable dt = ProcTable("POEntry_GetPOFabricBooking", P("@POID", poId));
+
+                // Stripe patterns (key -> "Navy|30/1|2~White|30/1|1")
+                DataTable stDt = ProcTable("POEntry_GetPOFabricStripe", P("@POID", poId));
+                Dictionary<string, string> stMap = StripeHelper.LoadPatterns(stDt);
+
                 foreach (DataRow r in dt.Rows)
                 {
+                    string sKey = GetStr(r["StripeKey"]);
                     rows.Add(new FabRow
                     {
                         ColorCode = GetStr(r["ColorCode"]),
@@ -1038,7 +1072,9 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                         Qty = Convert.ToInt32(r["Qty"]),
                         LossPct = Convert.ToDecimal(r["LossPct"]),
                         ExtraPct = Convert.ToDecimal(r["ExtraCutPct"]),
-                        IsBooked = Convert.ToBoolean(r["IsBooked"])
+                        IsBooked = Convert.ToBoolean(r["IsBooked"]),
+                        StripeKey = sKey,
+                        StripePattern = (sKey.Length > 0 && stMap.ContainsKey(sKey)) ? stMap[sKey] : ""
                     });
                 }
             }
@@ -1428,6 +1464,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             try
             {
                 hfActiveTab.Value = "#qty-tab";
+                hfFabStripe.Value = "";
                 LoadStyleDropdown();
 
                 DataTable dt = ProcTable("POEntry_GetPOHeader", P("@POID", poId));
@@ -1539,9 +1576,9 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
         // ============================================================
         // SAVE PO
         //   POEntry_SaveUpdatePOHeader  (insert if POID = 0, otherwise update)
-        //   POEntry_ClearPODetails      (remove old child rows)
+        //   POEntry_ClearPODetails      (remove old child rows, stripe সহ)
         //   POEntry_SavePOColorSize / POEntry_SavePOEmbellishment /
-        //   POEntry_SavePOFabricBooking / POEntry_SavePOAccessoriesBooking
+        //   POEntry_SavePOFabricBooking / POEntry_SavePOFabricStripe / POEntry_SavePOAccessoriesBooking
         // ============================================================
         protected void btnSave_Click(object sender, EventArgs e)
         {
@@ -1562,6 +1599,14 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             List<EmbRow> embRows = ReadEmb();
             List<FabRow> fabRows = ReadFab();
             List<AccRow> accRows = ReadAcc();
+
+            // Stripe: Yarn Dyed "No" হলে স্ট্রাইপ বাদ; পুরোনো ডাটায় key ফাঁকা থাকলে নতুন key
+            foreach (FabRow fr in fabRows)
+            {
+                if (fr.YarnDyed != "Yes") { fr.StripePattern = ""; fr.StripeKey = ""; }
+                else if (!string.IsNullOrEmpty(fr.StripePattern) && string.IsNullOrEmpty(fr.StripeKey))
+                    fr.StripeKey = StripeHelper.NewKey();
+            }
 
             int poQty = 0;
             foreach (string color in matrix.Colors)
@@ -1618,7 +1663,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                             poId = Convert.ToInt32(outId.Value);
                         }
 
-                        // 2. remove old Color x Size / Embellishment / Fabric / Accessories rows
+                        // 2. remove old Color x Size / Embellishment / Fabric (+Stripe) / Accessories rows
                         using (SqlCommand c = Proc("POEntry_ClearPODetails", tx))
                         {
                             c.Parameters.Add(P("@POID", poId));
@@ -1672,6 +1717,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                         foreach (FabRow fr in fabRows)
                         {
                             fsort++;
+                            bool isStripe = fr.YarnDyed == "Yes" && !string.IsNullOrEmpty(fr.StripePattern);
                             using (SqlCommand c = Proc("POEntry_SavePOFabricBooking", tx))
                             {
                                 c.Parameters.Add(P("@POID", poId));
@@ -1697,9 +1743,17 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                                 c.Parameters.Add(PD("@Amount", fr.Amount));
                                 c.Parameters.Add(P("@IsBooked", fr.IsBooked));
                                 c.Parameters.Add(P("@SortOrder", fsort));
+                                c.Parameters.Add(P("@IsStripe", isStripe));
+                                c.Parameters.Add(P("@StripeKey", isStripe ? fr.StripeKey : null));
+                                c.Parameters.Add(P("@StripeSummary", isStripe ? StripeHelper.Summary(fr.StripePattern) : null));
                                 c.ExecuteNonQuery();
                             }
                         }
+
+                        // 5b. প্রতিটি স্ট্রাইপ ডিজাইন একবারই সেভ হবে
+                        foreach (var g in fabRows.Where(x => x.YarnDyed == "Yes" && !string.IsNullOrEmpty(x.StripePattern))
+                                                 .GroupBy(x => x.StripeKey))
+                            StripeHelper.Save(con, tx, poId, g.Key, g.First().StripePattern);
 
                         // 6. Accessories booking (Color x Accessories)
                         int asort = 0;
@@ -1785,6 +1839,14 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                 string tag = fr.ColorCode + " / " + fr.PartName + " / " + fr.FabricCode
                            + (fr.SizeCode != FabRow.AllSizes ? " / " + fr.SizeCode : "");
 
+                // Yarn Dyed বদলে No করলে স্ট্রাইপ বাদ; Yes + স্ট্রাইপ থাকলে যাচাই
+                if (fr.YarnDyed != "Yes") { fr.StripePattern = ""; fr.StripeKey = ""; }
+                if (fr.YarnDyed == "Yes" && !string.IsNullOrEmpty(fr.StripePattern))
+                {
+                    string se = StripeHelper.Validate(StripeHelper.Parse(fr.StripePattern));
+                    if (se != null) { ShowAlert("Fabric booking [" + tag + "]: " + se); return false; }
+                }
+
                 if (string.IsNullOrWhiteSpace(fr.FabForm))
                 { ShowAlert("Fabric booking [" + tag + "]: select Fabric Form (Open / Tube)."); return false; }
 
@@ -1814,6 +1876,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             hfPOId.Value = "0";
             hfStyleId.Value = "0";
             hfActiveTab.Value = "#qty-tab";
+            hfFabStripe.Value = "";
 
             txtPONo.Text = GeneratePONo();
             txtPODate.Text = DateTime.Today.ToString("yyyy-MM-dd");

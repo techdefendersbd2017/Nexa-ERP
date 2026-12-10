@@ -52,6 +52,10 @@
         .fab-tbl td { font-size:.8rem; }
         .part-badge { font-size:.7rem; }
         .fab-tbl th.fab-col, .fab-tbl td.fab-col { min-width:230px; width:230px; }
+
+        /* stripe editor (Yarn Dyed) */
+        #stripeBox .form-control-sm { min-width:0; }
+        .fab-tbl td.stripe-col { min-width:170px; font-size:.75rem; }
     </style>
 </head>
 <body>
@@ -559,6 +563,49 @@
                                         <asp:ListItem Value="No" Selected="True">No</asp:ListItem>
                                     </asp:DropDownList>
                                 </div>
+
+                                <!-- Stripe (Yarn Dyed = Yes হলে দেখাবে) -->
+                                <asp:HiddenField ID="hfFabStripe" runat="server" />
+
+                                <div id="stripeBox" class="col-12" style="display:none">
+                                  <div class="border rounded p-2 bg-light">
+                                    <div class="form-check mb-2">
+                                      <input type="checkbox" class="form-check-input" id="chkIsStripe" />
+                                      <label class="form-check-label fw-semibold" for="chkIsStripe">Stripe Fabric (Yarn Dyed)</label>
+                                    </div>
+
+                                    <div id="stripeEditor" style="display:none">
+                                      <div class="d-flex align-items-center gap-2 mb-2">
+                                        <label class="form-label mb-0 fw-semibold" for="stripeUnit">Measurement Unit</label>
+                                        <select id="stripeUnit" class="form-select form-select-sm" style="width:110px">
+                                          <option value="mm">mm</option>
+                                          <option value="cm">cm</option>
+                                          <option value="inch">inch</option>
+                                          <option value="Ends">Ends</option>
+                                          <option value="%">%</option>
+                                        </select>
+                                        <span class="small text-muted">প্রতিটি Stripe কতটুকু ব্যবহার হবে তার মাপ দিন — মোট মাপ = ১০০%, % নিজে হিসাব হবে</span>
+                                      </div>
+                                      <div class="table-responsive">
+                                        <table class="table table-sm table-bordered align-middle mb-1" id="tblStripe">
+                                          <thead class="table-light">
+                                            <tr><th style="width:40px">#</th><th>Yarn Color</th><th>Yarn Count / Desc</th>
+                                                <th style="width:130px">Measurement <span id="stripeUnitLbl" class="text-muted"></span></th>
+                                                <th style="width:80px">% Use</th><th style="width:40px"></th></tr>
+                                          </thead>
+                                          <tbody></tbody>
+                                          <tfoot>
+                                            <tr class="fw-bold"><td colspan="3" class="text-end">Total (1 repeat)</td>
+                                                <td><span id="stripeTotal">0</span> <span id="stripeTotalUnit"></span></td>
+                                                <td class="text-end"><span id="stripeTotalPct" class="badge bg-secondary">0%</span></td><td></td></tr>
+                                          </tfoot>
+                                        </table>
+                                      </div>
+                                      <button type="button" class="btn btn-sm btn-outline-primary" id="btnStripeAdd">+ Add Stripe</button>
+                                      <span class="ms-2 small text-muted" id="stripePreview"></span>
+                                    </div>
+                                  </div>
+                                </div>
                             </div>
 
                             <div class="d-flex flex-wrap gap-2 align-items-end mb-3 fab-in">
@@ -679,6 +726,15 @@
                                                     <asp:ListItem Value="Yes">Yes</asp:ListItem>
                                                     <asp:ListItem Value="No">No</asp:ListItem>
                                                 </asp:DropDownList>
+                                            </ItemTemplate>
+                                        </asp:TemplateField>
+
+                                        <asp:TemplateField HeaderText="Stripe" ItemStyle-CssClass="stripe-col">
+                                            <ItemTemplate>
+                                                <asp:HiddenField ID="hfStripeRow"    runat="server" Value='<%# Eval("StripePattern") %>' />
+                                                <asp:HiddenField ID="hfStripeKeyRow" runat="server" Value='<%# Eval("StripeKey") %>' />
+                                                <asp:Literal ID="litStripeRow" runat="server"
+                                                    Text='<%# Nexa_ERP.MasterConfiguration.BuyerManagement.StripeHelper.SummaryHtml(Eval("StripePattern") as string) %>' />
                                             </ItemTemplate>
                                         </asp:TemplateField>
 
@@ -1280,6 +1336,106 @@
         var btn = document.querySelector('[data-bs-target="' + hf.value + '"]');
         if (btn) bootstrap.Tab.getOrCreateInstance(btn).show();
     });
+})();
+</script>
+
+<!-- ====================== Stripe Fabric (Yarn Dyed) editor ====================== -->
+<script>
+(function () {
+    var HF = '<%= hfFabStripe.ClientID %>';
+    var DDL = '<%= ddlFabYarnDyed.ClientID %>';
+
+    function $id(id) { return document.getElementById(id); }
+    function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+    function clean(s) { return String(s || '').replace(/[~|]/g, ' ').trim(); }
+
+    function rowHtml(c, d, e) {
+        return '<tr>' +
+            '<td class="sn text-center"></td>' +
+            '<td><input type="text" class="form-control form-control-sm s-color" value="' + esc(c) + '" maxlength="100" /></td>' +
+            '<td><input type="text" class="form-control form-control-sm s-desc"  value="' + esc(d) + '" maxlength="150" /></td>' +
+            '<td><input type="number" min="0" step="any" class="form-control form-control-sm s-ends" value="' + (e || '') + '" /></td>' +
+            '<td class="s-pct text-end">0</td>' +
+            '<td class="text-center"><button type="button" class="btn btn-sm btn-link text-danger s-del" title="Remove">&times;</button></td>' +
+            '</tr>';
+    }
+
+    function addRow(c, d, e) { $id('tblStripe').tBodies[0].insertAdjacentHTML('beforeend', rowHtml(c, d, e)); }
+
+    function r4(v) { return Math.round(v * 10000) / 10000; }
+
+    // টেবিল -> HiddenField  ("Navy|30/1|30|mm~White|30/1|50|mm")  মোট মাপ = ১০০%
+    function sync() {
+        var rows = $id('tblStripe').tBodies[0].rows, tot = 0, parts = [], prev = [];
+        var unit = $id('stripeUnit').value;
+        for (var i = 0; i < rows.length; i++) {
+            var e = parseFloat(rows[i].querySelector('.s-ends').value);
+            if (e > 0) tot += e;
+        }
+        for (var j = 0; j < rows.length; j++) {
+            var r  = rows[j];
+            var c  = clean(r.querySelector('.s-color').value);
+            var d  = clean(r.querySelector('.s-desc').value);
+            var en = parseFloat(r.querySelector('.s-ends').value); if (!(en > 0)) en = 0;
+            var pc = tot > 0 ? en * 100 / tot : 0;
+            r.querySelector('.sn').textContent = j + 1;
+            r.querySelector('.s-pct').textContent = pc.toFixed(1) + '%';
+            if (c && en > 0) { parts.push(c + '|' + d + '|' + r4(en) + '|' + unit); prev.push(c + ' ' + pc.toFixed(1) + '%'); }
+        }
+        $id('stripeUnitLbl').textContent = '(' + unit + ')';
+        $id('stripeTotal').textContent = r4(tot);
+        $id('stripeTotalUnit').textContent = unit;
+        var tp = $id('stripeTotalPct');
+        tp.textContent = tot > 0 ? '100%' : '0%';
+        tp.className = 'badge ' + (tot > 0 ? 'bg-success' : 'bg-secondary');
+        $id('stripePreview').textContent = prev.join(' , ');
+        $id(HF).value = ($id('chkIsStripe').checked && $id(DDL).value === 'Yes') ? parts.join('~') : '';
+    }
+
+    function toggle() {
+        var yes = $id(DDL).value === 'Yes';
+        $id('stripeBox').style.display = yes ? '' : 'none';
+        if (!yes) { $id('chkIsStripe').checked = false; }
+        $id('stripeEditor').style.display = (yes && $id('chkIsStripe').checked) ? '' : 'none';
+        sync();
+    }
+
+    function init() {
+        if (!$id('tblStripe') || !$id(DDL)) return;
+        var tb = $id('tblStripe').tBodies[0];
+        tb.innerHTML = '';
+
+        // postback এর পর HiddenField থেকে ফিরিয়ে আনা
+        var saved = $id(HF).value;
+        if (saved) {
+            saved.split('~').forEach(function (p, idx) {
+                var f = p.split('|'); addRow(f[0], f[1], f[2]);
+                if (idx === 0 && f[3]) $id('stripeUnit').value = f[3];   // সেভ করা একক ফিরিয়ে আনা
+            });
+            $id('chkIsStripe').checked = true;
+        } else {
+            addRow('', '', ''); addRow('', '', '');
+            $id('chkIsStripe').checked = false;
+        }
+
+        $id(DDL).onchange = toggle;
+        $id('chkIsStripe').onchange = toggle;
+        $id('stripeUnit').onchange = sync;
+        $id('btnStripeAdd').onclick = function () { addRow('', '', ''); sync(); };
+        tb.oninput = sync;
+        tb.onclick = function (ev) {
+            if (ev.target.classList.contains('s-del')) {
+                if (tb.rows.length > 2) { ev.target.closest('tr').remove(); sync(); }
+            }
+        };
+        toggle();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+    // UpdatePanel / partial postback ব্যবহার করলে
+    if (window.Sys && Sys.WebForms && Sys.WebForms.PageRequestManager) {
+        Sys.WebForms.PageRequestManager.getInstance().add_endRequest(init);
+    }
 })();
 </script>
 </body>
