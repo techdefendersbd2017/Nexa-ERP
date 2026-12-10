@@ -69,6 +69,15 @@ namespace Nexa_ERP.ERPConfiguration
         protected global::System.Web.UI.WebControls.DropDownList ddlMenu;
 
         /// <summary>
+        /// ddlForm control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlForm;
+
+        /// <summary>
         /// btnSave control.
         /// </summary>
         /// <remarks>
@@ -94,5 +103,14 @@ namespace Nexa_ERP.ERPConfiguration
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.GridView gvModule;
+
+        /// <summary>
+        /// gvReport control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.GridView gvReport;
     }
 }

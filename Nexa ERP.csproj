@@ -2049,6 +2049,7 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Security\PermissionHelper.cs" />
+    <Compile Include="Security\ReportPermissionHelper.cs" />
     <Compile Include="Security\SecurePage.cs">
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
