@@ -101,6 +101,20 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
 
         private static string F2(decimal v) { return v.ToString("N2", CultureInfo.InvariantCulture); }
 
+        private static bool IsTrue(string s)
+        {
+            return s == "1" || s.Equals("true", StringComparison.OrdinalIgnoreCase);
+        }
+
+        // সাইজ কলামের নাম (ফাঁকা হলে ALL SIZE)
+        private static string SzOf(DataRow r)
+        {
+            string s = G(r, "SizeCode");
+            return s == "" ? "ALL SIZE" : s;
+        }
+
+        private static string Num(decimal v) { return v.ToString("0.####", CultureInfo.InvariantCulture); }
+
         private static int SizeRank(string s)
         {
             string[] order = { "XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "3XL", "XXXL", "4XL", "5XL" };
@@ -161,10 +175,19 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                 try { cs = Q("SELECT * FROM dbo.POColorSize WHERE POID=@id", new SqlParameter("@id", poId)); }
                 catch { cs = null; }
 
+                // Stripe প্যাটার্ন (key -> "রঙ|সুতা|মাপ|একক~...") — টেবিল না থাকলে ফাঁকা
+                Dictionary<string, string> stMap = new Dictionary<string, string>();
+                try
+                {
+                    DataTable stDt = Q("SELECT * FROM dbo.POFabricStripe WHERE POID=@id", new SqlParameter("@id", poId));
+                    stMap = StripeHelper.LoadPatterns(stDt);
+                }
+                catch { stMap = new Dictionary<string, string>(); }
+
                 StringBuilder sb = new StringBuilder();
                 AppendHeader(sb, h);
                 decimal orderQty = AppendBreakdown(sb, h, cs, bk);
-                AppendFabrics(sb, bk);
+                AppendFabrics(sb, bk, stMap);
                 AppendSign(sb, h);
 
                 // Order Qty হেডারে বসানো (ডাটাবেসে না থাকলে breakdown এর মোট)
@@ -314,12 +337,24 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
         }
 
         // ---------------- FABRIC BOOKING + YARN ----------------
-        private void AppendFabrics(StringBuilder sb, DataTable bk)
+        // প্রতিটি ফেব্রিকের টেবিলে:
+        //   * Finish Dia ও Fin. Con/Dz এখন প্রতি লাইনে (Color + Part + Dia + Cons) আলাদা — একাধিক Dia থাকলে আলাদা লাইনে আসে
+        //   * সাইজ কলামে ঐ লাইনের সাইজ-wise Kg
+        //   * Stripe ফেব্রিক হলে টেবিলের নিচে Stripe Pattern (মাপ + একক + %) এবং শেষে Yarn Required (রঙ-ভিত্তিক)
+        private void AppendFabrics(StringBuilder sb, DataTable bk, Dictionary<string, string> stMap)
         {
-            // yarn description -> label (A, B, C ...)
+            // yarn description -> label (A, B, C ...)  [Yarn Desc কলাম থাকলে]
             Dictionary<string, string> yarnLabel = new Dictionary<string, string>();
             Dictionary<string, decimal> yarnQty = new Dictionary<string, decimal>();
             List<string> yarnOrder = new List<string>();
+
+            // Stripe Yarn Required: "রঙ\tসুতা" -> Kg
+            Dictionary<string, decimal> stripeYarn = new Dictionary<string, decimal>();
+            List<string> stripeYarnOrder = new List<string>();
+
+            // Fabric Summary: "GMT Color\tFabric Name" -> [Fin, Grey, Length]
+            Dictionary<string, decimal[]> stripeSum = new Dictionary<string, decimal[]>();
+            List<string> stripeSumOrder = new List<string>();
 
             var fabGroups = bk.AsEnumerable()
                 .GroupBy(r => G(r, "FabricCode") + "|" + G(r, "FabricName") + "|" + G(r, "GSM") + "|" + G(r, "FabricForm"));
@@ -341,84 +376,149 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                     }
                 }
 
+                bool fabHasStripe = fg.Any(r => IsTrue(G(r, "IsStripe")) && G(r, "StripeKey") != "");
+
                 sb.Append("<div class='fab-line'>(" + n + ") Fabric: " + H(G(first, "FabricName")) +
                           " &nbsp;&nbsp; Fabric Form: " + H(G(first, "FabricForm").ToUpper()));
                 if (yarnDesc != "") sb.Append(" &nbsp;&nbsp; <b>Yarn:</b>(" + yLabel + ") " + H(yarnDesc));
+                if (fabHasStripe) sb.Append(" &nbsp;&nbsp; <b>Yarn Dyed: Stripe</b>");
                 sb.Append("</div>");
 
                 // এই ফেব্রিকের সাইজ কলাম
-                List<string> sizes = fg.Select(r => G(r, "SizeCode")).Where(s => s != "").Distinct()
+                List<string> sizes = fg.Select(r => SzOf(r)).Distinct()
                                        .OrderBy(s => SizeRank(s)).ThenBy(s => s).ToList();
                 if (sizes.Count == 0) sizes.Add("ALL SIZE");
 
-                Dictionary<string, string> dia = new Dictionary<string, string>();
-                Dictionary<string, string> con = new Dictionary<string, string>();
-                foreach (string s in sizes)
-                {
-                    DataRow r0 = fg.FirstOrDefault(r => (G(r, "SizeCode") == "" ? "ALL SIZE" : G(r, "SizeCode")) == s) ?? first;
-                    dia[s] = G(r0, "FinishDia", "Dia");
-                    decimal kd = N(r0, "KgPerDzn");
-                    con[s] = kd == 0 ? "" : kd.ToString("0.###", CultureInfo.InvariantCulture);
-                }
+                const int fixedCols = 7;   // Color, Fabric Color, Part, Lab, GSM, Dia, Con
 
                 sb.Append("<table class='t' style='width:100%'>");
-                sb.Append("<tr><th rowspan='3'>GMT Color</th><th rowspan='3'>Fabric Color</th><th rowspan='3'>GMT Part</th><th rowspan='3'>Lab<br/>Ref.LD</th><th rowspan='3'>GSM</th>");
-                sb.Append("<th>Size</th>");
+                sb.Append("<tr><th rowspan='2'>GMT Color</th><th rowspan='2'>Fabric Color</th><th rowspan='2'>GMT Part</th><th rowspan='2'>Lab<br/>Ref.LD</th><th rowspan='2'>GSM</th>");
+                sb.Append("<th rowspan='2'>Finish<br/>Dia</th><th rowspan='2'>Fin. Con<br/>/Dz</th>");
+                sb.Append("<th colspan='" + sizes.Count + "'>Size wise Fabric (Fin)</th>");
+                sb.Append("<th rowspan='2'>Total<br/>Fabric Fin</th><th rowspan='2'>Total Yarn<br/>Grey</th><th rowspan='2'>Total Finish<br/>Fabric(Length)</th><th rowspan='2'>Yarn</th>");
+                sb.Append("<th rowspan='2'>Fabric<br/>Wastage %</th><th rowspan='2'>GMT<br/>Wastage %</th><th rowspan='2'>Sample<br/>Fabric Qty</th><th rowspan='2'>UOM</th></tr>");
+                sb.Append("<tr>");
                 foreach (string s in sizes) sb.Append("<th>" + H(s) + "</th>");
-                sb.Append("<th rowspan='3'>Total<br/>Fabric Fin</th><th rowspan='3'>Total Yarn<br/>Grey</th><th rowspan='3'>Total Finish<br/>Fabric(Length)</th><th rowspan='3'>Yarn</th>");
-                sb.Append("<th rowspan='3'>Fabric<br/>Wastage %</th><th rowspan='3'>GMT<br/>Wastage %</th><th rowspan='3'>Sample<br/>Fabric Qty</th><th rowspan='3'>UOM</th></tr>");
-                sb.Append("<tr><th>Finish Dia</th>");
-                foreach (string s in sizes) sb.Append("<th class='fin'>" + H(dia[s]) + "</th>");
-                sb.Append("</tr><tr><th>Fin. Con/Dz</th>");
-                foreach (string s in sizes) sb.Append("<th class='fin'>" + H(con[s]) + "</th>");
                 sb.Append("</tr>");
 
                 decimal tFin = 0m, tGrey = 0m, tLen = 0m, tSample = 0m;
                 Dictionary<string, decimal> sizeTot = new Dictionary<string, decimal>();
 
-                foreach (var rg in fg.GroupBy(r => G(r, "ColorCode") + "|" + G(r, "PartName") + "|" + G(r, "LabRef", "LabRefLD")))
+                // এক লাইন = Color + Part + Part Size + Dia + Cons + Lab + Loss% + Extra% + Stripe
+                var lineGroups = fg.GroupBy(r =>
+                    G(r, "ColorCode") + "|" + G(r, "PartName") + "|" + G(r, "PartSize") + "|" +
+                    G(r, "FinishDia", "Dia") + "|" + Num(N(r, "KgPerDzn")) + "|" + G(r, "LabRef", "LabRefLD") + "|" +
+                    Num(N(r, "LossPct", "FabricWastagePct")) + "|" + Num(N(r, "ExtraCutPct", "GmtLossPct", "GmtWastagePct", "GMTWastage")) + "|" +
+                    G(r, "StripeKey"));
+
+                foreach (var rg in lineGroups)
                 {
                     DataRow r1 = rg.First();
-                    decimal fin = 0m, len = 0m;
+                    decimal fin = 0m;
                     StringBuilder cells = new StringBuilder();
                     foreach (string s in sizes)
                     {
-                        decimal kg = rg.Where(r => (G(r, "SizeCode") == "" ? "ALL SIZE" : G(r, "SizeCode")) == s).Sum(r => N(r, "TotalKg"));
+                        decimal kg = rg.Where(r => SzOf(r) == s).Sum(r => N(r, "TotalKg"));
                         fin += kg;
                         decimal st; sizeTot.TryGetValue(s, out st); sizeTot[s] = st + kg;
-                        cells.Append("<td class='num'>" + F2(kg) + "</td>");
+                        cells.Append("<td class='num'>" + (kg == 0m ? "" : F2(kg)) + "</td>");
                     }
-                    len = rg.Sum(r => N(r, "TotalYd"));
+                    decimal len = rg.Sum(r => N(r, "TotalYd"));
 
-                    // Fabric Wastage % = Process Loss %, GMT Wastage % = Extra Cutting % (POFabricBooking.ExtraCutPct)
+                    // Fabric Wastage % = Process Loss %, GMT Wastage % = Extra Cutting %
                     decimal fabW = N(r1, "LossPct", "FabricWastagePct");
                     decimal gmtW = N(r1, "ExtraCutPct", "GmtLossPct", "GmtWastagePct", "GMTWastage");
-                    decimal grey = fabW > 0 && fabW < 100 ? fin / (1m - fabW / 100m) : fin;   // Grey = Fin / (1 - wastage%)
+
+                    // Grey = Fin / (1 - wastage%)
+                    decimal grey = rg.Sum(r =>
+                    {
+                        decimal w = N(r, "LossPct", "FabricWastagePct");
+                        decimal kg = N(r, "TotalKg");
+                        return (w > 0m && w < 100m) ? kg / (1m - w / 100m) : kg;
+                    });
+
                     decimal sample = N(r1, "SampleQty", "SampleFabricQty");
                     string uom = G(r1, "UOM", "Uom"); if (uom == "") uom = "KG";
 
                     tFin += fin; tGrey += grey; tLen += len; tSample += sample;
                     if (yarnDesc != "") yarnQty[yarnDesc] += grey;
 
-                    sb.Append("<tr><td>" + H(G(r1, "ColorCode")) + "</td><td>" + H(G(r1, "FabricColor", "ColorCode")) + "</td><td>" + H(G(r1, "PartName")) + "</td>");
-                    sb.Append("<td>" + H(G(r1, "LabRef", "LabRefLD")) + "</td><td>" + H(G(r1, "GSM")) + "</td><td class='fin'></td>");
+                    // কালার + ফেব্রিকের নাম অনুযায়ী Fin / Grey / Length
+                    string fabLabel = G(r1, "FabricName", "FabricCode");
+                    string sumKey = G(r1, "ColorCode") + "\t" + fabLabel;
+                    if (!stripeSum.ContainsKey(sumKey)) { stripeSum[sumKey] = new decimal[3]; stripeSumOrder.Add(sumKey); }
+                    stripeSum[sumKey][0] += fin;
+                    stripeSum[sumKey][1] += grey;
+                    stripeSum[sumKey][2] += len;
+
+                    // Stripe হলে Grey কেজি রঙ অনুযায়ী ভাগ (মোট মাপ = ১০০%)
+                    string sk = G(r1, "StripeKey");
+                    bool isStripe = IsTrue(G(r1, "IsStripe")) && sk != "";
+                    if (isStripe && stMap.ContainsKey(sk))
+                    {
+                        List<StripeItem> items = StripeHelper.Parse(stMap[sk]);
+                        decimal sTot = items.Sum(i => i.Measure);
+                        if (sTot > 0m)
+                            foreach (StripeItem it in items)
+                            {
+                                string yk = it.YarnColor + "\t" + it.YarnDesc;
+                                if (!stripeYarn.ContainsKey(yk)) { stripeYarn[yk] = 0m; stripeYarnOrder.Add(yk); }
+                                stripeYarn[yk] += grey * it.Measure / sTot;
+                            }
+                    }
+
+                    string part = G(r1, "PartName");
+                    string partSize = G(r1, "PartSize");
+                    if (partSize != "") part += " (" + partSize + ")";
+
+                    sb.Append("<tr><td>" + H(G(r1, "ColorCode")) + "</td><td>" + H(G(r1, "FabricColor", "ColorCode")) + "</td><td>" + H(part) + "</td>");
+                    sb.Append("<td>" + H(G(r1, "LabRef", "LabRefLD")) + "</td><td>" + H(G(r1, "GSM")) + "</td>");
+                    sb.Append("<td class='fin'>" + H(G(r1, "FinishDia", "Dia")) + "</td>");
+                    decimal kd = N(r1, "KgPerDzn");
+                    sb.Append("<td class='fin'>" + (kd == 0m ? "" : kd.ToString("0.###", CultureInfo.InvariantCulture)) + "</td>");
                     sb.Append(cells.ToString());
                     sb.Append("<td class='num'>" + F2(fin) + "</td><td class='num'>" + F2(grey) + "</td><td class='num'>" + F2(len) + "</td>");
-                    sb.Append("<td>" + yLabel + "</td><td>" + (fabW == 0 ? "" : fabW.ToString("0.##", CultureInfo.InvariantCulture)) + "</td>");
+                    sb.Append("<td>" + (isStripe ? "Stripe" : yLabel) + "</td><td>" + (fabW == 0 ? "" : fabW.ToString("0.##", CultureInfo.InvariantCulture)) + "</td>");
                     sb.Append("<td>" + (gmtW == 0 ? "" : gmtW.ToString("0.##", CultureInfo.InvariantCulture)) + "</td>");
                     sb.Append("<td>" + F2(sample) + "</td><td>" + H(uom.ToUpper()) + "</td></tr>");
                 }
 
-                sb.Append("<tr class='gt'><td colspan='6' class='num'>Grand Total</td>");
+                sb.Append("<tr class='gt'><td colspan='" + fixedCols + "' class='num'>Grand Total</td>");
                 foreach (string s in sizes) { decimal st; sizeTot.TryGetValue(s, out st); sb.Append("<td class='num'>" + F2(st) + "</td>"); }
                 sb.Append("<td class='num'>" + F2(tFin) + "</td><td class='num'>" + F2(tGrey) + "</td><td class='num'>" + F2(tLen) + "</td>");
                 sb.Append("<td></td><td></td><td></td><td>" + F2(tSample) + "</td><td></td></tr></table>");
+
+                // ---- Stripe Pattern (এই ফেব্রিকের প্রতিটি স্ট্রাইপ ডিজাইন) ----
+                foreach (var sg in fg.Where(r => IsTrue(G(r, "IsStripe")) && G(r, "StripeKey") != "").GroupBy(r => G(r, "StripeKey")))
+                {
+                    string pat;
+                    if (!stMap.TryGetValue(sg.Key, out pat)) continue;
+                    List<StripeItem> items = StripeHelper.Parse(pat);
+                    if (items.Count == 0) continue;
+
+                    decimal sTot = items.Sum(i => i.Measure);
+                    string unit = items[0].Unit;
+                    string colorsUsing = string.Join(", ", sg.Select(r => G(r, "ColorCode")).Distinct());
+
+                    sb.Append("<div class='fab-line'><b>Stripe Pattern</b> (1 repeat) &nbsp; GMT Color: " + H(colorsUsing) + "</div>");
+                    sb.Append("<table class='t' style='min-width:520px'>");
+                    sb.Append("<tr><th>SL#</th><th>Yarn Color</th><th>Yarn Count / Desc</th><th>Measurement" + (unit != "" ? " (" + H(unit) + ")" : "") + "</th><th>% Use</th></tr>");
+                    int si = 0;
+                    foreach (StripeItem it in items)
+                    {
+                        si++;
+                        decimal pc = sTot > 0m ? it.Measure * 100m / sTot : 0m;
+                        sb.Append("<tr><td>" + si + "</td><td style='text-align:left'>" + H(it.YarnColor) + "</td><td style='text-align:left'>" + H(it.YarnDesc) +
+                                  "</td><td class='num'>" + Num(it.Measure) + "</td><td class='num'>" + pc.ToString("0.0", CultureInfo.InvariantCulture) + "%</td></tr>");
+                    }
+                    sb.Append("<tr class='gt'><td colspan='3' class='num'>Total</td><td class='num'>" + Num(sTot) + (unit != "" ? " " + H(unit) : "") + "</td><td class='num'>100%</td></tr></table>");
+                }
             }
 
             if (bk.Rows.Count == 0)
                 sb.Append("<div class='fab-line'><i>No fabric booking found for this PO.</i></div>");
 
-            // Yarn Required Summary
+            // Yarn Required Summary (Yarn Desc কলাম থাকলে)
             if (yarnOrder.Count > 0)
             {
                 sb.Append("<table class='t' style='margin-top:12px;min-width:480px'>");
@@ -432,6 +532,55 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                 }
                 sb.Append("<tr><td colspan='3'><b>Total</b></td><td class='num'><b>" + F2(tot) + "</b></td><td class='num'><b>" + F2(tot) + "</b></td></tr></table>");
             }
+
+            // Yarn Required (Stripe, Yarn Dyed) — Total Yarn Grey কে স্ট্রাইপের % অনুযায়ী রঙ-ভিত্তিক ভাগ
+            if (stripeYarnOrder.Count > 0)
+            {
+                sb.Append("<table class='t' style='margin-top:12px;min-width:480px'>");
+                sb.Append("<tr><th colspan='4'>Yarn Required (Stripe, Yarn Dyed)</th></tr>");
+                sb.Append("<tr><th>SL#</th><th>Yarn Color</th><th>Yarn Desc</th><th>Qty (KG)</th></tr>");
+                int k = 0; decimal t = 0m;
+                foreach (string yk in stripeYarnOrder.OrderBy(x => x.Split('\t')[0]))
+                {
+                    k++;
+                    string[] p = yk.Split('\t');
+                    decimal kg = stripeYarn[yk]; t += kg;
+                    sb.Append("<tr><td>" + k + "</td><td style='text-align:left'>" + H(p[0]) + "</td><td style='text-align:left'>" + H(p.Length > 1 ? p[1] : "") +
+                              "</td><td class='num'>" + F2(kg) + "</td></tr>");
+                }
+                sb.Append("<tr class='gt'><td colspan='3' class='num'>Total</td><td class='num'>" + F2(t) + "</td></tr></table>");
+            }
+
+            // Stripe Summary — কোন GMT Color এর কোন Stripe এ কতটুকু ফেব্রিক লাগছে
+            if (stripeSumOrder.Count > 0)
+            {
+                sb.Append("<div class='sec-title' style='margin-top:14px'>Fabric wise Summary (Color wise)</div>");
+                sb.Append("<table class='t' style='min-width:760px'>");
+                sb.Append("<tr><th>SL#</th><th>GMT Color</th><th>Fabric Name</th>" +
+                          "<th>Total<br/>Fabric Fin</th><th>Total Yarn<br/>Grey</th><th>Total Finish<br/>Fabric(Length)</th></tr>");
+
+                int sl = 0;
+                decimal gFin = 0m, gGrey = 0m, gLen = 0m;
+                foreach (var cg in stripeSumOrder.GroupBy(x => x.Split('\t')[0]))
+                {
+                    decimal cFin = 0m, cGrey = 0m, cLen = 0m;
+                    foreach (string key in cg)
+                    {
+                        string[] p = key.Split('\t');
+                        decimal[] v = stripeSum[key];
+                        sl++;
+                        cFin += v[0]; cGrey += v[1]; cLen += v[2];
+                        sb.Append("<tr><td>" + sl + "</td><td style='text-align:left'>" + H(p[0]) + "</td><td style='text-align:left'>" + H(p.Length > 1 ? p[1] : "") +
+                                  "</td><td class='num'>" + F2(v[0]) + "</td><td class='num'>" + F2(v[1]) + "</td><td class='num'>" + F2(v[2]) + "</td></tr>");
+                    }
+                    gFin += cFin; gGrey += cGrey; gLen += cLen;
+                    sb.Append("<tr class='gt'><td colspan='3' class='num'>" + H(cg.Key) + " Total</td><td class='num'>" +
+                              F2(cFin) + "</td><td class='num'>" + F2(cGrey) + "</td><td class='num'>" + F2(cLen) + "</td></tr>");
+                }
+                sb.Append("<tr class='gt'><td colspan='3' class='num'>Grand Total</td><td class='num'>" + F2(gFin) + "</td><td class='num'>" +
+                          F2(gGrey) + "</td><td class='num'>" + F2(gLen) + "</td></tr></table>");
+            }
+
             sb.Append("<div class='fab-line'><b>Special Treatment:</b></div>");
         }
 
@@ -447,4 +596,3 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
         }
     }
 }
-
