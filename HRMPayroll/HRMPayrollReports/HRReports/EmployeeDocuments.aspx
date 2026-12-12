@@ -71,15 +71,19 @@
 
         /* ---- ফরম-১৫ ---- */
         .f15top{position:relative;min-height:38mm;margin-top:8px}
-        .f15top .mid{text-align:center;padding-top:12mm;line-height:1.7}
+        .f15top .mid{text-align:center;padding-top:12mm;line-height:1.7;font-weight:bold;font-size:17px}
         .pbox{position:absolute;right:0;top:0;width:34mm;height:36mm;border:1px solid #9a9a9a;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12px}
         .pbox img{width:100%;height:100%;object-fit:cover}
         table.f15{width:100%;border-collapse:collapse;table-layout:fixed}
         table.f15 > tbody > tr > td{border:1px solid #000;padding:4px 6px;vertical-align:top}
         table.f15 td.h{text-align:center;font-size:18px}
-        .f15ck{display:flex;justify-content:space-between;width:72%;margin-top:2px}
+        .f15ck{display:flex;justify-content:space-between;width:64%;margin-top:2px}
         .bx{display:inline-block;width:11mm;height:7mm;border:1px solid #000;vertical-align:middle;margin:0 6px}
-        .f15sg{display:flex;justify-content:space-between;align-items:flex-end;height:30mm}
+        /* স্বাক্ষর অংশ: বামে সংশ্লিষ্ট ব্যক্তি, ডানে রেজিস্টার্ড চিকিৎসক */
+        table.f15sg{width:100%;height:32mm;border-collapse:collapse;table-layout:auto}
+        table.f15sg td{border:0;padding:0;vertical-align:top;font-size:12px;line-height:1.4}
+        table.f15sg td.sl{text-align:left;width:45%}
+        table.f15sg td.sr{text-align:right;white-space:nowrap}
 
         /* ঠিকানার ছোট টেবিল (দুই ফরমেই) */
         table.ad{border-collapse:collapse;width:100%}
@@ -106,46 +110,46 @@
 </form>
 
 <script>
-// প্রতিটি .sheet এর লেখা A4 এর চেয়ে বড় হলে সমানুপাতে ছোট করে এক পেজে আঁটায় (কোনো তথ্য বাদ যায় না)
-var useZoom = window.CSS && CSS.supports && CSS.supports('zoom', '1');
+    // প্রতিটি .sheet এর লেখা A4 এর চেয়ে বড় হলে সমানুপাতে ছোট করে এক পেজে আঁটায় (কোনো তথ্য বাদ যায় না)
+    var useZoom = window.CSS && CSS.supports && CSS.supports('zoom', '1');
 
-function setScale(f, z) {
-    if (useZoom) {
-        f.style.zoom = z;
-    } else {   // পুরনো Firefox
-        f.style.transformOrigin = 'top left';
-        f.style.transform = z === 1 ? '' : 'scale(' + z + ')';
-        f.style.width = (100 / z) + '%';
+    function setScale(f, z) {
+        if (useZoom) {
+            f.style.zoom = z;
+        } else {   // পুরনো Firefox
+            f.style.transformOrigin = 'top left';
+            f.style.transform = z === 1 ? '' : 'scale(' + z + ')';
+            f.style.width = (100 / z) + '%';
+        }
     }
-}
 
-function overflows(s) { return s.scrollHeight > s.clientHeight + 1; }
+    function overflows(s) { return s.scrollHeight > s.clientHeight + 1; }
 
-function fitSheet(s) {
-    var f = s.querySelector('.fit');
-    if (!f) return;
-    setScale(f, 1);
-    if (!overflows(s)) return;
+    function fitSheet(s) {
+        var f = s.querySelector('.fit');
+        if (!f) return;
+        setScale(f, 1);
+        if (!overflows(s)) return;
 
-    // binary search: সবচেয়ে বড় স্কেল যেটাতে পেজে আঁটে
-    var lo = 0.40, hi = 1, best = lo;
-    for (var i = 0; i < 12; i++) {
-        var mid = (lo + hi) / 2;
-        setScale(f, mid);
-        if (overflows(s)) hi = mid; else { best = mid; lo = mid; }
+        // binary search: সবচেয়ে বড় স্কেল যেটাতে পেজে আঁটে
+        var lo = 0.40, hi = 1, best = lo;
+        for (var i = 0; i < 12; i++) {
+            var mid = (lo + hi) / 2;
+            setScale(f, mid);
+            if (overflows(s)) hi = mid; else { best = mid; lo = mid; }
+        }
+        setScale(f, best);
     }
-    setScale(f, best);
-}
 
-function fitAll() {
-    var list = document.querySelectorAll('.sheet');
-    for (var i = 0; i < list.length; i++) fitSheet(list[i]);
-}
+    function fitAll() {
+        var list = document.querySelectorAll('.sheet');
+        for (var i = 0; i < list.length; i++) fitSheet(list[i]);
+    }
 
-window.addEventListener('load', function () {
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll); else fitAll();
-});
-window.addEventListener('beforeprint', fitAll);
+    window.addEventListener('load', function () {
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll); else fitAll();
+    });
+    window.addEventListener('beforeprint', fitAll);
 </script>
 </body>
 </html>

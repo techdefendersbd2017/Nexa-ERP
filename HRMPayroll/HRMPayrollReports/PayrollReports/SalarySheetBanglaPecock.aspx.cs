@@ -13,6 +13,18 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
 {
+    // রিপোর্টের গঠন:
+    //   পৃষ্ঠা ১      : পুরো রিপোর্টের (নির্বাচিত সব কর্মচারীর) একটি মাত্র সারসংক্ষেপ
+    //   তারপর         : টানা বিস্তারিত বেতন শীট
+    //
+    // গ্রুপিং (URL এ &gb=... দিলে):
+    //   gb না দিলে      -> কোনো ভাগ নেই, সবাই আইডি ক্রমে টানা আসবে
+    //   gb=section      -> সেকশন অনুযায়ী (প্রতি সেকশন নতুন পৃষ্ঠায়, শেষে সেকশনের মোট)
+    //   gb=department   -> বিভাগ অনুযায়ী
+    //   gb=line         -> লাইন অনুযায়ী
+    //   gb=designation  -> পদবী অনুযায়ী
+    // একাধিক গ্রুপ হলে একদম শেষে "সর্বমোট" সারি আসে।
+    // কোনো সেকশনে সব কর্মী হলে (gb ছাড়া) ডানে ওপরে সেই সেকশনের নাম দেখায়।
     public partial class SalarySheetBanglaPecock : System.Web.UI.Page
     {
         PayrollDB conn = new PayrollDB();
@@ -186,20 +198,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             c.Add(Cnt("লাঞ্চআউট মিনিট", 16, "Lanch_out_Minite", null));
             c.Add(Money("প্রদেয় টাকা", 19, "Gross_Payable_Amount", true));
 
-            // ওভার টাইম: কমপ্লায়েন্স ও অতিরিক্ত (প্রতি ঘন্টা / মোট ঘন্টা / মোট টাকা)
-            //c.Add(new Cn
-            //{
-            //    W = 50,
-            //    StackHead = new[] { "ওভার", "প্রতি ঘন্টা", "মোট ঘন্টা", "মোট টাকা" },
-            //    Val = (r, i) => new[] {
-            //        H2(D(r, "OT_Rate")),
-            //        H2(OtHrs(r, "Compliance_OT_Hours", "Compliance_OT_Min")),
-            //        M(D(r, "Compliance_OT_Amount")) },
-            //    Tot = l => new[] {
-            //        "",
-            //        H2(l.Sum(x => OtHrs(x, "Compliance_OT_Hours", "Compliance_OT_Min"))),
-            //        P(l.Sum(x => D(x, "Compliance_OT_Amount"))) }
-            //});
+            // ওভার টাইম: অতিরিক্ত (প্রতি ঘন্টা / মোট ঘন্টা / মোট টাকা)
             c.Add(new Cn
             {
                 W = 50,
@@ -237,7 +236,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             c.Add(Money("অন্যান্য", 17, "Others_Deduction", true, dg));
             c.Add(Money("স্ট্যাম্প", 17, "Stamp_Deduction", true, dg));
 
-            // মোট প্রদেয় / ক্যাশ / ব্যাংক
+            // মোট প্রদেয়
             c.Add(new Cn
             {
                 W = 38,
@@ -246,22 +245,6 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
                 Val = (r, i) => new[] { M(NetOf(r)) },
                 Tot = l => new[] { P(l.Sum(x => NetOf(x))) }
             });
-            //c.Add(new Cn
-            //{
-            //    W = 38,
-            //    Head = "ক্যাশ প্রদেয় টাকা",
-            //    Bold = true,
-            //    Val = (r, i) => new[] { M(IsBank(r) ? 0m : NetOf(r)) },
-            //    Tot = l => new[] { P(l.Where(x => !IsBank(x)).Sum(x => NetOf(x))) }
-            //});
-            //c.Add(new Cn
-            //{
-            //    W = 38,
-            //    Head = "ব্যাংক প্রদেয় টাকা",
-            //    Bold = true,
-            //    Val = (r, i) => new[] { M(IsBank(r) ? NetOf(r) : 0m) },
-            //    Tot = l => new[] { P(l.Where(x => IsBank(x)).Sum(x => NetOf(x))) }
-            //});
             c.Add(new Cn { W = 90, Head = "স্বাক্ষর", Val = (r, i) => new[] { "" } });
 
             return c;
@@ -301,16 +284,61 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             var cols = BuildCols();
             var pages = new List<string>();
 
-            // প্রতিটি সেকশনের জন্য: ১ম পৃষ্ঠা সারসংক্ষেপ, তারপর বিস্তারিত পৃষ্ঠা
-            var groups = rows.GroupBy(r => Pick(r, "Section_bangla_Name", "Section_Name")).OrderBy(g => g.Key);
-            foreach (var g in groups)
-            {
-                var list = g.OrderBy(r => NumKey(r)).ThenBy(r => S(r, "ID_no")).ToList();
-                string sec = "সেকশনঃ " + g.Key;
-                string pay = PayLabel(list);
+            // সব কর্মী আইডি ক্রমে
+            var all = rows.OrderBy(r => NumKey(r)).ThenBy(r => S(r, "ID_no")).ToList();
 
-                pages.Add(SummaryPage(company, address, title, sec, pay, list));
-                DetailPages(pages, cols, company, address, title, sec, pay, list);
+            // ---- কোন ভাবে গ্রুপ হবে (URL এর gb) ----
+            string gb = (Request.QueryString["gb"] ?? "").Trim().ToLowerInvariant();
+            string gLabel = "";
+            Func<DataRow, string> gKey = null;
+            switch (gb)
+            {
+                case "section":
+                    gLabel = "সেকশনঃ ";
+                    gKey = r => Pick(r, "Section_bangla_Name", "Section_Name");
+                    break;
+                case "department":
+                case "dept":
+                    gLabel = "বিভাগঃ ";
+                    gKey = r => Pick(r, "Department", "Department_Name");
+                    break;
+                case "line":
+                    gLabel = "লাইনঃ ";
+                    gKey = r => Pick(r, "Line_bangla_Name", "Line_Name");
+                    break;
+                case "designation":
+                    gLabel = "পদবীঃ ";
+                    gKey = r => Pick(r, "Designation_Bangla", "Desigation_name");
+                    break;
+            }
+
+            // গ্রুপ ছাড়া হলে: সবাই একসাথে কোনো সেকশন একটাই হলে সেটির নাম হেডারে দেখাবে, নইলে ফাঁকা
+            string allSec = "";
+            if (gKey == null)
+            {
+                var secs = all.Select(r => Pick(r, "Section_bangla_Name", "Section_Name")).Distinct().ToList();
+                if (secs.Count == 1 && secs[0].Length > 0) allSec = "সেকশনঃ " + secs[0];
+            }
+
+            // ---- পৃষ্ঠা ১: পুরো রিপোর্টের একটি মাত্র সারসংক্ষেপ ----
+            pages.Add(SummaryPage(company, address, title, allSec, PayLabel(all), all));
+
+            // ---- বিস্তারিত পৃষ্ঠা ----
+            if (gKey == null)
+            {
+                DetailPages(pages, cols, company, address, title, allSec, PayLabel(all), all, null);
+            }
+            else
+            {
+                var groups = all.GroupBy(gKey).OrderBy(g => g.Key).ToList();
+                for (int gi = 0; gi < groups.Count; gi++)
+                {
+                    var list = groups[gi].ToList();
+                    bool last = gi == groups.Count - 1;
+                    // একাধিক গ্রুপ থাকলে শেষ গ্রুপের শেষে সর্বমোট সারি
+                    DetailPages(pages, cols, company, address, title, gLabel + groups[gi].Key, PayLabel(list), list,
+                                (groups.Count > 1 && last) ? all : null);
+                }
             }
 
             var sb = new StringBuilder();
@@ -371,10 +399,12 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
         }
 
         // ---------- বিস্তারিত পৃষ্ঠা ----------
-        void DetailPages(List<string> pages, List<Cn> cols, string company, string address, string title, string sec, string pay, List<DataRow> list)
+        // grand != null হলে list এর "মোট" সারির পরে grand এর "সর্বমোট" সারিও আসে
+        void DetailPages(List<string> pages, List<Cn> cols, string company, string address, string title, string sec, string pay,
+                         List<DataRow> list, List<DataRow> grand)
         {
             int n = list.Count;
-            int items = n + 1;   // সারি + "মোট" সারি
+            int items = n + 1 + (grand != null ? 1 : 0);   // সারি + "মোট" (+ "সর্বমোট")
 
             for (int start = 0; start < items; start += RowsPerPage)
             {
@@ -391,7 +421,8 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
                 for (int i = start; i < end; i++)
                 {
                     if (i < n) sb.Append(DataRowHtml(cols, list[i], i));
-                    else sb.Append(TotalRowHtml(cols, list));
+                    else if (i == n) sb.Append(TotalRowHtml(cols, list, "মোট"));
+                    else sb.Append(TotalRowHtml(cols, grand, "সর্বমোট"));
                 }
                 sb.Append("</tbody></table></div>");
                 sb.Append(SignHtml()).Append("</div>");
@@ -451,11 +482,11 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             return sb.Append("</tr>").ToString();
         }
 
-        string TotalRowHtml(List<Cn> cols, List<DataRow> list)
+        string TotalRowHtml(List<Cn> cols, List<DataRow> list, string label)
         {
             const int lead = 7;   // ক্রমিক .. পদবী পর্যন্ত একত্রে
             var sb = new StringBuilder("<tr class='tr'>");
-            sb.Append("<td colspan='").Append(lead).Append("' class='tl'>মোট = ").Append(Bn(list.Count.ToString())).Append(" জন</td>");
+            sb.Append("<td colspan='").Append(lead).Append("' class='tl'>").Append(H(label)).Append(" = ").Append(Bn(list.Count.ToString())).Append(" জন</td>");
             for (int k = lead; k < cols.Count; k++)
             {
                 var c = cols[k];

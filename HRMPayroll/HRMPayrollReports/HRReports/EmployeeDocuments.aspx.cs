@@ -247,6 +247,9 @@ ORDER BY z_Test_ID.ID_No";
             return E(v);
         }
 
+        // তারিখ হাইফেন দিয়ে: ১৪-১২-১৯৯৬
+        static string DH(DataRow r, string col) { return D(r, col).Replace("/", "-"); }
+
         static string M(DataRow r, string col)
         {
             decimal d;
@@ -262,6 +265,25 @@ ORDER BY z_Test_ID.ID_No";
             int a = DateTime.Today.Year - dt.Year;
             if (dt.Date > DateTime.Today.AddYears(-a)) a--;
             return Bn(a.ToString());
+        }
+
+        // যোগদানের তারিখে বয়স (যোগদানের তারিখ না থাকলে আজকের তারিখে)
+        static string AgeAt(DataRow r, string dobCol, string refCol)
+        {
+            DateTime dob, at;
+            if (!DateTime.TryParse(S(r, dobCol), out dob)) return "";
+            if (!DateTime.TryParse(S(r, refCol), out at)) at = DateTime.Today;
+            int a = at.Year - dob.Year;
+            if (dob.Date > at.Date.AddYears(-a)) a--;
+            return Bn(a.ToString());
+        }
+
+        static string GenderBn(string g)
+        {
+            string x = (g ?? "").Trim().ToLower();
+            if (x == "male" || x == "m") return "পুরুষ";
+            if (x == "female" || x == "f") return "মহিলা";
+            return g ?? "";
         }
 
         static string Img(DataRow r, string col, string css)
@@ -559,8 +581,13 @@ ORDER BY z_Test_ID.ID_No";
             string photo = HasBytes(r, "Photo") ? Img(r, "Photo", "pimg") : "ছবি";
 
             var sb = new StringBuilder();
-            sb.Append("<div style='text-align:center'><div style='font-size:26px;font-weight:bold'>" + E(S(r, "Conmany_Bangla")) +
-                      "</div><div style='font-size:12px'>" + E(S(r, "Bangla_Address")) + "</div></div>");
+
+            // হেডার: বামে লোগো, মাঝে নাম ও ঠিকানা, নিচে লাইন
+            sb.Append("<div style='position:relative;text-align:center;border-bottom:1px solid #000;padding-bottom:4px'>" +
+                      "<div style='position:absolute;left:0;top:0'>" + Img(r, "Company_Logo", "logo") + "</div>" +
+                      "<div style='font-size:26px;font-weight:bold'>" + E(S(r, "Conmany_Bangla")) + "</div>" +
+                      "<div style='font-size:12px;font-weight:bold'>" + E(S(r, "Bangla_Address")) + "</div></div>");
+
             sb.Append("<div class='f15top'><div class='mid'>ফরম-১৫<br/><span style='font-size:15px'>ধারা ৩৪,৩৬,৩৭ ও ২৭৭ এবং বিধি ৩৪(১) ও ৩৩৬(৪) দ্রষ্টব্য</span><br/>বয়স ও সক্ষমতা প্রত্যায়ন পত্র<br/>রেজিস্টার্ড চিকিৎসকের প্যাড-এ</div>" +
                       "<div class='pbox'>" + photo + "</div></div>");
             sb.Append("<div class='ttl' style='font-size:20px;margin:22px 0 12px'>বয়স ও সক্ষমতা প্রত্যয়ন পত্র</div>");
@@ -571,7 +598,7 @@ ORDER BY z_Test_ID.ID_No";
                            "<br/>থানা ঃ " + E(S(r, "B_P_Thana")) + " &nbsp;&nbsp; জেলা ঃ " + E(S(r, "B_P_District")) +
                            "<br/>কে আমি পরীক্ষা করিয়াছি।";
             string para2 = "তিনি প্রতিষ্ঠানে নিযুক্ত হইতে ইচ্ছুক এবং আমার পরীক্ষা হইতে এরূপ পাওয়া গিয়াছে যে, তাহার বয়স <b>" +
-                           Age(r, "Date_of_Birth") + "</b> বছর এবং তিনি প্রতিষ্ঠানে প্রাপ্তবয়স্ক/ কিশোর হিসাবে নিযুক্ত হইবার যোগ্য।";
+                           AgeAt(r, "Date_of_Birth", "Joining_Date") + "</b> বছর এবং তিনি প্রতিষ্ঠানে প্রাপ্তবয়স্ক/ কিশোর হিসাবে নিযুক্ত হইবার যোগ্য।";
 
             sb.Append("<table class='f15'>");
             sb.Append("<tr>" + head + head + "</tr>");
@@ -580,17 +607,21 @@ ORDER BY z_Test_ID.ID_No";
             sb.Append("<tr><td>২। নাম ঃ " + name + "</td><td></td></tr>");
             sb.Append("<tr><td>৩। পিতার নাম ঃ " + father + "</td><td>" + para1 + "</td></tr>");
             sb.Append("<tr><td>৪। মাতার নাম ঃ " + mother + "</td><td></td></tr>");
-            sb.Append("<tr><td>৫। লিঙ্গ ঃ " + E(S(r, "Gender")) + "</td><td>" + para2 + "</td></tr>");
+            sb.Append("<tr><td>৫। লিঙ্গ ঃ " + E(GenderBn(S(r, "Gender"))) + "</td><td>" + para2 + "</td></tr>");
             sb.Append("<tr><td>৬। স্থায়ী ঠিকানা ঃ" + AddrP(r) + "</td><td></td></tr>");
             sb.Append("<tr><td>৭। অস্থায়ী / যোগাযোগের ঠিকানা ঃ" + AddrC(r) + "</td><td>তাহার সনাক্ত করণের চিহ্ন ঃ</td></tr>");
-            sb.Append("<tr><td>৮। জন্ম সনদ / জাতীয় পরিচয় পত্র / নাগরিকত্ব সনদ / শিক্ষা সনদ</td><td>" + D(r, "Date_of_Birth") + "</td></tr>");
-            sb.Append("<tr><td>৯। দৈহিক সক্ষমতা ঃ</td><td></td></tr>");
+            sb.Append("<tr><td>৮। জন্ম সনদ / জাতীয় পরিচয় পত্র / নাগরিকত্ব সনদ / শিক্ষা সনদ</td><td>" + DH(r, "Date_of_Birth") + "</td></tr>");
+            sb.Append("<tr><td>৯। দৈহিক সক্ষমতা ঃ সক্ষম</td><td></td></tr>");
 
-            sb.Append("<tr><td colspan='2'>ডাক্তারী পরীক্ষাঃ<br/>** উচ্চতাঃ " + Bn(E(h)) + " ফুট " + Bn(E(hi)) + " ইঞ্চি। &nbsp; ওজনঃ " + Bn(E(w)) + " কেজি।<br/>চোখের পরীক্ষাঃ" +
+            sb.Append("<tr><td colspan='2'><b>ডাক্তারী পরীক্ষাঃ</b><br/>** উচ্চতাঃ " + Bn(E(h)) + " ফুট " + Bn(E(hi)) + " ইঞ্চি। &nbsp; ওজনঃ " + Bn(E(w)) + " কেজি।<br/>চোখের পরীক্ষাঃ" +
                       "<div class='f15ck'><span>ক) সঠিকভাবে বর্ণ বা রং চিনতে পারে কিনা</span><span>হ্যাঁ <i class='bx'></i> না <i class='bx'></i></span></div>" +
                       "<div class='f15ck'><span>খ) ত্রুটিপূর্ণ দৃষ্টিশক্তি কিনাঃ</span><span>হ্যাঁ <i class='bx'></i> না <i class='bx'></i></span></div></td></tr>");
 
-            string sg = "<td><div class='f15sg'><div>সংশ্লিষ্ট ব্যক্তির<br/>স্বাক্ষর/টিপ সহি</div><div>রেজিস্টার্ড চিকিৎসকের স্বাক্ষর</div></div></td>";
+            // স্বাক্ষর সারি: বামে সংশ্লিষ্ট ব্যক্তির স্বাক্ষর/টিপ সহি, ডানে রেজিস্টার্ড চিকিৎসকের স্বাক্ষর
+            string sg = "<td><table class='f15sg'><tr>" +
+                        "<td class='sl'>সংশ্লিষ্ট ব্যক্তির<br/>স্বাক্ষর/টিপ সহি</td>" +
+                        "<td class='sr'>রেজিস্টার্ড চিকিৎসকের স্বাক্ষর</td>" +
+                        "</tr></table></td>";
             sb.Append("<tr>" + sg + sg + "</tr>");
             sb.Append("</table>");
             return Sheet(sb.ToString());
