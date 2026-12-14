@@ -1,4 +1,5 @@
 ﻿using Nexa_ERP.Connection;
+using Nexa_ERP.HRMPayroll.Common;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -17,6 +18,11 @@ namespace Nexa_ERP.HRMPayroll
         // আপনার HRMReports এর মতোই একই কানেকশন ক্লাস
         PayrollDB conn = new PayrollDB();
 
+        // কার্ডে ক্লিক করলে যে রিপোর্ট পেজ খুলবে (ফোল্ডার ভিন্ন হলে এখানে বদলান)
+        const string AttendancePage = "~/HRMPayroll/HRMPayrollReports/AttendanceReport/AttendanceReportView.aspx";
+        const string EmployeeListPage = "~/HRMPayroll/HRMPayrollReports/HRReports/ActiveEmployeeListReport.aspx";
+        const string IncrementPage = "~/HRMPayroll/HRMPayrollReports/HRReports/ActiveEmployeeListLastIncrement.aspx";
+
         // =====================================================================
         // কোন কার্ডের ডাটা কোথা থেকে আসছে
         //  ✔ নিশ্চিত  : View_Emp + Resign_Status (আপনার HRMReports এ ব্যবহৃত)
@@ -27,25 +33,30 @@ namespace Nexa_ERP.HRMPayroll
         // 1. Total Employee ✔
         const string SqlTotalEmployee = "SELECT COUNT(*) FROM Employee_information_new WHERE Resign_Status = 'Active'";
 
-        // 2-4. Present / Late / Absent ?  (Attendance Table ও Status কোড অনুমান)
+        // 2-4. Present / Late / Absent (AttendanceReportView এর একই শর্ত, যাতে সংখ্যা মেলে)
+        const string NotHoliday =
+            "ISNULL(LTRIM(RTRIM(CAST(a.Holiday AS nvarchar(50)))),'') IN ('','0','No','N/A','--')";
+
         const string SqlPresent =
-            "SELECT COUNT(DISTINCT ID_no) FROM emp_Attendance " +
-            "WHERE CAST(Work_date AS date) = @Today AND att_status IN ('Present','Late')";
+            "SELECT COUNT(DISTINCT a.EMP_NO) FROM emp_Attendance a " +
+            "WHERE CAST(a.Work_date AS date) = @Today AND a.att_status = 'Present' AND " + NotHoliday;
         const string SqlLate =
-            "SELECT COUNT(DISTINCT ID_no) FROM emp_Attendance " +
-            "WHERE CAST(Work_date AS date) = @Today AND att_status = 'Late'";
+            "SELECT COUNT(DISTINCT a.EMP_NO) FROM emp_Attendance a " +
+            "WHERE CAST(a.Work_date AS date) = @Today AND a.att_status = 'Present' AND " + NotHoliday +
+            " AND ISNULL(TRY_CAST(a.Late_min AS decimal(18,2)), 0) > 0";
         const string SqlAbsent =
-            "SELECT COUNT(DISTINCT ID_no) FROM emp_Attendance " +
-            "WHERE CAST(Work_date AS date) = @Today AND att_status = 'Absent'";
+            "SELECT COUNT(DISTINCT a.EMP_NO) FROM emp_Attendance a " +
+            "WHERE CAST(a.Work_date AS date) = @Today AND a.att_status = 'Absent' AND " + NotHoliday;
 
         // 5. Holiday ? (এই মাসের ছুটির দিন)
         const string SqlHoliday =
             "SELECT COUNT(DISTINCT ID_no) FROM emp_Attendance " +
             "WHERE CAST(Work_date AS date) = @Today AND att_status in('WO','FH','GH')";
 
-        // 6. This Month Increment ?
+        // 6. This Month Increment (এই মাসে Confirm হওয়া ইনক্রিমেন্ট)
         const string SqlIncrement =
-            "SELECT COUNT(*) FROM Employee_information_new WHERE Resign_Status = 'Active'";
+            "SELECT COUNT(DISTINCT ID_No) FROM View_Increment_History WHERE Status_Name = 'Confirm' " +
+            "AND Efective_Date >= @MonthStart AND Efective_Date < @MonthEnd";
 
         // 7. Total Leave ? (আজ ছুটিতে থাকা)
         const string SqlLeave =
@@ -102,12 +113,104 @@ namespace Nexa_ERP.HRMPayroll
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (!IsPostBack) LoadDashboard();
+            if (IsPostBack) return;
+
+            // কার্ডে ক্লিক করলে URL এ ?open=কার্ডের নাম আসে
+            CardReport card;
+            if (Cards.TryGetValue(Request.QueryString["open"] ?? "", out card) && OpenReport(card))
+                return;
+
+            LoadDashboard();
         }
 
         protected void btnRefresh_Click(object sender, EventArgs e)
         {
             LoadDashboard();
+        }
+
+        // =====================================================================
+        // কার্ড -> রিপোর্ট
+        // =====================================================================
+        class CardReport
+        {
+            public int Rc;          // প্রতিটি কার্ডের আলাদা ব্যাচ নম্বর, যাতে এক ট্যাব অন্যটির ডাটা না মোছে
+            public string Ids;      // রিপোর্টে কোন কোন কর্মচারী যাবে (কার্ডের সংখ্যার একই শর্ত)
+            public string Url;      // কোন পেজ খুলবে
+        }
+
+        // হাজিরা থেকে আজকের কর্মচারী
+        const string AttIds =
+            "SELECT e.ID_no FROM dbo.emp_Attendance a " +
+            "INNER JOIN dbo.Employee_information_new e ON a.EMP_NO = e.Emp_no " +
+            "WHERE CAST(a.Work_date AS date) = @Today";
+        const string EmpIds = "SELECT ID_no FROM dbo.Employee_information_new WHERE ";
+
+        static readonly Dictionary<string, CardReport> Cards = new Dictionary<string, CardReport>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Present",   new CardReport { Rc = 900001, Ids = AttIds, Url = AttendancePage + "?report=Present" } },
+            { "Late",      new CardReport { Rc = 900002, Ids = AttIds, Url = AttendancePage + "?report=Late" } },
+            { "Absent",    new CardReport { Rc = 900003, Ids = AttIds, Url = AttendancePage + "?report=Absent" } },
+            { "Holiday",   new CardReport { Rc = 900004, Ids = AttIds + " AND a.att_status IN ('WO','FH','GH')", Url = AttendancePage + "?report=AllStatus" } },
+            { "Leave",     new CardReport { Rc = 900005, Ids = AttIds + " AND a.att_status IN ('CL','SL','EL')", Url = AttendancePage + "?report=AllStatus" } },
+            { "TotalEmp",  new CardReport { Rc = 900006, Ids = EmpIds + "Resign_Status = 'Active'", Url = EmployeeListPage + "?rpt=active" } },
+            { "NewJoin",   new CardReport { Rc = 900007, Ids = EmpIds + "Joining_Date >= @MonthStart AND Joining_Date < @MonthEnd", Url = EmployeeListPage + "?rpt=newjoin" } },
+            { "Resign",    new CardReport { Rc = 900008, Ids = EmpIds + "Resign_Status = 'Resign' AND Resign_Date >= @MonthStart AND Resign_Date < @MonthEnd", Url = EmployeeListPage + "?rpt=separation" } },
+            { "Lefty",     new CardReport { Rc = 900009, Ids = EmpIds + "Resign_Status = 'Left' AND Resign_Date >= @MonthStart AND Resign_Date < @MonthEnd", Url = EmployeeListPage + "?rpt=separation" } },
+            { "Increment", new CardReport { Rc = 900010, Ids = "SELECT ID_No AS ID_no FROM dbo.View_Increment_History WHERE Status_Name = 'Confirm' AND Efective_Date >= @MonthStart AND Efective_Date < @MonthEnd", Url = IncrementPage + "?type=increment" } }
+        };
+
+        // কর্মচারীদের ID z_Test_ID তে রেখে রিপোর্ট পেজ খোলে
+        bool OpenReport(CardReport card)
+        {
+            long user = HRFilters.UserCode;
+            if (user == 0)
+            {
+                errors.Append("• Report: User_Code পাওয়া যায়নি, আবার Login করুন।<br/>");
+                return false;
+            }
+
+            DateTime today = DateTime.Today;
+            DateTime monthStart = new DateTime(today.Year, today.Month, 1);
+            DateTime monthEnd = monthStart.AddMonths(1);
+
+            string sql =
+                "SET XACT_ABORT ON; BEGIN TRAN; " +
+                "DELETE FROM dbo.z_Test_ID WHERE User_ID = @u AND From_Code = @rc; " +
+                "INSERT INTO dbo.z_Test_ID (ID_No, User_ID, From_Code) " +
+                "SELECT DISTINCT x.ID_no, @u, @rc FROM (" + card.Ids + ") AS x; " +
+                "COMMIT;";
+
+            try
+            {
+                using (SqlConnection con = conn.openConnection())
+                {
+                    if (con.State != ConnectionState.Open) con.Open();
+                    using (var cmd = new SqlCommand(sql, con))
+                    {
+                        cmd.CommandTimeout = 60;
+                        cmd.Parameters.Add("@u", SqlDbType.BigInt).Value = user;
+                        cmd.Parameters.Add("@rc", SqlDbType.BigInt).Value = card.Rc;
+                        cmd.Parameters.Add("@Today", SqlDbType.Date).Value = today;
+                        cmd.Parameters.Add("@MonthStart", SqlDbType.Date).Value = monthStart;
+                        cmd.Parameters.Add("@MonthEnd", SqlDbType.Date).Value = monthEnd;
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                errors.Append("• Report: ").Append(Server.HtmlEncode(ex.Message)).Append("<br/>");
+                return false;
+            }
+
+            // from/till = হাজিরা রিপোর্টের তারিখ, jf/jt = New Join রিপোর্টের তারিখ
+            var ci = CultureInfo.InvariantCulture;
+            string day = today.ToString("yyyy-MM-dd", ci);
+            Response.Redirect(card.Url + "&rc=" + card.Rc +
+                              "&from=" + day + "&till=" + day +
+                              "&jf=" + monthStart.ToString("yyyy-MM-dd", ci) +
+                              "&jt=" + monthEnd.AddDays(-1).ToString("yyyy-MM-dd", ci));
+            return true;
         }
 
         void LoadDashboard()
@@ -148,7 +251,7 @@ namespace Nexa_ERP.HRMPayroll
             if (errors.Length > 0)
             {
                 pnlWarn.Visible = true;
-                litWarn.Text = "<b>কিছু কার্ডের SQL চলেনি (Table/Column নাম ঠিক করুন):</b><br/>" + errors;
+                litWarn.Text = "<b>কিছু SQL চলেনি (Table/Column নাম ঠিক করুন):</b><br/>" + errors;
             }
         }
 

@@ -40,91 +40,101 @@
     <!-- KPI Cards -->
     <div class="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
 
-        <div class="kpi bg-white rounded-2xl p-5 shadow border-t-4 border-blue-500">
+        <a href="HRMDashboard.aspx?open=TotalEmp" target="_blank" title="রিপোর্ট দেখুন"
+           class="kpi block cursor-pointer bg-white rounded-2xl p-5 shadow border-t-4 border-blue-500">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-semibold text-slate-500">Total Employee</span>
                 <span class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-users"></i></span>
             </div>
             <div class="text-3xl font-bold mt-3"><asp:Label ID="lblTotalEmp" runat="server" Text="0" /></div>
-        </div>
+        </a>
 
-        <div class="kpi bg-white rounded-2xl p-5 shadow border-t-4 border-green-500">
+        <a href="HRMDashboard.aspx?open=Present" target="_blank" title="রিপোর্ট দেখুন"
+           class="kpi block cursor-pointer bg-white rounded-2xl p-5 shadow border-t-4 border-green-500">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-semibold text-slate-500">Total Present</span>
                 <span class="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center"><i class="fa-solid fa-user-check"></i></span>
             </div>
             <div class="text-3xl font-bold mt-3"><asp:Label ID="lblPresent" runat="server" Text="0" /></div>
-        </div>
+        </a>
 
-        <div class="kpi bg-white rounded-2xl p-5 shadow border-t-4 border-orange-500">
+        <a href="HRMDashboard.aspx?open=Late" target="_blank" title="রিপোর্ট দেখুন"
+           class="kpi block cursor-pointer bg-white rounded-2xl p-5 shadow border-t-4 border-orange-500">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-semibold text-slate-500">Total Late</span>
                 <span class="w-10 h-10 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center"><i class="fa-solid fa-clock"></i></span>
             </div>
             <div class="text-3xl font-bold mt-3"><asp:Label ID="lblLate" runat="server" Text="0" /></div>
-        </div>
+        </a>
 
-        <div class="kpi bg-white rounded-2xl p-5 shadow border-t-4 border-red-500">
+        <a href="HRMDashboard.aspx?open=Absent" target="_blank" title="রিপোর্ট দেখুন"
+           class="kpi block cursor-pointer bg-white rounded-2xl p-5 shadow border-t-4 border-red-500">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-semibold text-slate-500">Total Absent</span>
                 <span class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center"><i class="fa-solid fa-user-xmark"></i></span>
             </div>
             <div class="text-3xl font-bold mt-3"><asp:Label ID="lblAbsent" runat="server" Text="0" /></div>
-        </div>
+        </a>
 
-        <div class="kpi bg-white rounded-2xl p-5 shadow border-t-4 border-purple-500">
+        <a href="HRMDashboard.aspx?open=Holiday" target="_blank" title="রিপোর্ট দেখুন"
+           class="kpi block cursor-pointer bg-white rounded-2xl p-5 shadow border-t-4 border-purple-500">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-semibold text-slate-500">Total Holiday</span>
                 <span class="w-10 h-10 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center"><i class="fa-solid fa-umbrella-beach"></i></span>
             </div>
             <div class="text-3xl font-bold mt-3"><asp:Label ID="lblHoliday" runat="server" Text="0" /></div>
             <div class="text-xs text-slate-400 mt-1">This month</div>
-        </div>
+        </a>
 
-        <div class="kpi bg-white rounded-2xl p-5 shadow border-t-4 border-emerald-500">
+        <a href="HRMDashboard.aspx?open=Increment" target="_blank" title="রিপোর্ট দেখুন"
+           class="kpi block cursor-pointer bg-white rounded-2xl p-5 shadow border-t-4 border-emerald-500">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-semibold text-slate-500">This Month Increment</span>
                 <span class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-arrow-trend-up"></i></span>
             </div>
             <div class="text-3xl font-bold mt-3"><asp:Label ID="lblIncrement" runat="server" Text="0" /></div>
             <div class="text-xs text-slate-400 mt-1">Employees</div>
-        </div>
+        </a>
 
-        <div class="kpi bg-white rounded-2xl p-5 shadow border-t-4 border-yellow-500">
+        <a href="HRMDashboard.aspx?open=Leave" target="_blank" title="রিপোর্ট দেখুন"
+           class="kpi block cursor-pointer bg-white rounded-2xl p-5 shadow border-t-4 border-yellow-500">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-semibold text-slate-500">Total Leave</span>
                 <span class="w-10 h-10 rounded-full bg-yellow-100 text-yellow-600 flex items-center justify-center"><i class="fa-solid fa-calendar-minus"></i></span>
             </div>
             <div class="text-3xl font-bold mt-3"><asp:Label ID="lblLeave" runat="server" Text="0" /></div>
             <div class="text-xs text-slate-400 mt-1">On leave today</div>
-        </div>
+        </a>
 
-        <div class="kpi bg-white rounded-2xl p-5 shadow border-t-4 border-cyan-500">
+        <a href="HRMDashboard.aspx?open=NewJoin" target="_blank" title="রিপোর্ট দেখুন"
+           class="kpi block cursor-pointer bg-white rounded-2xl p-5 shadow border-t-4 border-cyan-500">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-semibold text-slate-500">New Join</span>
                 <span class="w-10 h-10 rounded-full bg-cyan-100 text-cyan-600 flex items-center justify-center"><i class="fa-solid fa-user-plus"></i></span>
             </div>
             <div class="text-3xl font-bold mt-3"><asp:Label ID="lblNewJoin" runat="server" Text="0" /></div>
             <div class="text-xs text-slate-400 mt-1">This month</div>
-        </div>
+        </a>
 
-        <div class="kpi bg-white rounded-2xl p-5 shadow border-t-4 border-rose-500">
+        <a href="HRMDashboard.aspx?open=Resign" target="_blank" title="রিপোর্ট দেখুন"
+           class="kpi block cursor-pointer bg-white rounded-2xl p-5 shadow border-t-4 border-rose-500">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-semibold text-slate-500">Total Resign</span>
                 <span class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-right-from-bracket"></i></span>
             </div>
             <div class="text-3xl font-bold mt-3"><asp:Label ID="lblResign" runat="server" Text="0" /></div>
             <div class="text-xs text-slate-400 mt-1">This month</div>
-        </div>
+        </a>
 
-        <div class="kpi bg-white rounded-2xl p-5 shadow border-t-4 border-slate-500">
+        <a href="HRMDashboard.aspx?open=Lefty" target="_blank" title="রিপোর্ট দেখুন"
+           class="kpi block cursor-pointer bg-white rounded-2xl p-5 shadow border-t-4 border-slate-500">
             <div class="flex items-center justify-between">
                 <span class="text-sm font-semibold text-slate-500">Total Lefty</span>
                 <span class="w-10 h-10 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-person-walking-arrow-right"></i></span>
             </div>
             <div class="text-3xl font-bold mt-3"><asp:Label ID="lblLefty" runat="server" Text="0" /></div>
             <div class="text-xs text-slate-400 mt-1">This month</div>
-        </div>
+        </a>
 
     </div>
 
@@ -237,8 +247,8 @@
                     labels: <%= AttLabels %>,
                     datasets: [
                         { label: 'Present', data: <%= AttData %>,       backgroundColor: '#22c55e', borderRadius: 4, maxBarThickness: 26 },
-                        { label: 'Late',    data: <%= AttLateData %>,    backgroundColor: '#f2a03d', borderRadius: 4, maxBarThickness: 26 },
-                        { label: 'Absent',  data: <%= AttAbsentData %>,  backgroundColor: '#ef4444', borderRadius: 4, maxBarThickness: 26 }
+                        { label: 'Late', data: <%= AttLateData %>, backgroundColor: '#f2a03d', borderRadius: 4, maxBarThickness: 26 },
+                        { label: 'Absent', data: <%= AttAbsentData %>,  backgroundColor: '#ef4444', borderRadius: 4, maxBarThickness: 26 }
                     ]
                 },
                 options: {

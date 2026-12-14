@@ -147,8 +147,8 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.AttendanceReport
                 string holiday = Pick(r, "Holiday");
                 bool isHol = holiday.Length > 0 && !new[] { "0", "No", "N/A", "--" }.Contains(holiday, StringComparer.OrdinalIgnoreCase);
 
-                // OT Hours + OT Minits => মোট মিনিট
-                int otMin = (int)Math.Truncate(Dec(r["OT_Hours"])) * 60 + (int)Math.Truncate(Dec(r["OT_Minits"]));
+                // General_OT (ঘণ্টা) + General_Min (মিনিট) => মোট মিনিট
+                int otMin = (int)Math.Truncate(Dec(r["General_OT"])) * 60 + (int)Math.Truncate(Dec(r["General_Min"]));
                 otTotalMin += otMin;
 
                 string cls = "";
@@ -175,8 +175,8 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.AttendanceReport
                 sb.Append(Cell(wd.ToString(DateFormat, CultureInfo.InvariantCulture)));
                 sb.Append(Cell(wd.ToString("ddd", CultureInfo.InvariantCulture)));
                 sb.Append(Cell(Pick(r, "Shift")));
-                sb.Append(Cell(Tm(r["org_in_time"])));
-                sb.Append(Cell(Tm(r["org_out_time"])));
+                sb.Append(Cell(Tm(r["in_time"])));
+                sb.Append(Cell(Tm(r["out_time"])));
                 sb.Append(Cell(lateText));
                 sb.Append(Cell(HourMin(otMin)));
                 sb.Append("<td class=\"c st\">" + Enc(st) + "</td>");
