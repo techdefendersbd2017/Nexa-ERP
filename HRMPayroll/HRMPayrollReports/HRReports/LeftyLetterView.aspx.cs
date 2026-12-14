@@ -283,7 +283,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.HRReports
             sb.Append("<div class=\"from\"><div class=\"fco\">" + Enc(Pick(r, "Conmany_Bangla")) + "</div><div class=\"fad\">" + Enc(Pick(r, "Bangla_Address")) + "</div></div>");
             sb.Append("<div class=\"vl\"></div>");
 
-            sb.Append("<div class=\"to\"><div class=\"tt\">" + (present ? "বর্তমান ঠিকানা" : "স্থায়ী ঠিকানা") + "</div>");
+            sb.Append("<div class=\"to\"><div class=\"tt\">" + (present ? "স্থায়ী ঠিকানা" : "বর্তমান ঠিকানা") + "</div>");
             sb.Append("<div class=\"tr\">প্রাপক,</div>");
             sb.Append(EKv("নাম", Pick(r, "Bangla_name", "Name")));
             sb.Append(EKv("পিতা", Pick(r, "Fathers_Bangla")));
