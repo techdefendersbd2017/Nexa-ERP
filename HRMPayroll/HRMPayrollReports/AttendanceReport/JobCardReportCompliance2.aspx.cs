@@ -139,6 +139,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.AttendanceReport
 
             int present = 0, late = 0, absent = 0, wo = 0, gh = 0, fh = 0, cl = 0, sl = 0, ml = 0, el = 0, sp = 0, lwp = 0;
             int otTotalMin = 0;
+            int earlyTotalMin = 0;
 
             foreach (DataRow r in rows)
             {
@@ -150,6 +151,9 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.AttendanceReport
                 // General_OT (ঘণ্টা) + General_Min (মিনিট) => মোট মিনিট
                 int otMin = (int)Math.Truncate(Dec(r["General_OT"])) * 60 + (int)Math.Truncate(Dec(r["General_Min"]));
                 otTotalMin += otMin;
+
+                // Early_min (মিনিট) যোগ হচ্ছে, NULL বা ঋণাত্মক হলে 0
+                earlyTotalMin += Math.Max(0, (int)Math.Truncate(Dec(r["Early_min"])));
 
                 string cls = "";
                 switch (st.ToUpperInvariant())
@@ -187,7 +191,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.AttendanceReport
             sb.Append("<table class=\"sm\">");
             sb.Append("<tr>" + Sum("Total Days", rows.Count) + Sum("Present Days", present) + Sum("Late Days", late) + Sum("Absent Days", absent) + Sum("OT Hour", HourMin(otTotalMin)) + "</tr>");
             sb.Append("<tr>" + Sum("Weekend", wo) + Sum("General Holiday", gh) + Sum("Festival Holiday", fh) + Sum("Casual Leave", cl) + Sum("Sick Leave", sl) + "</tr>");
-            sb.Append("<tr>" + Sum("Maternity Leave", ml) + Sum("Earn Leave", el) + Sum("Special Leave", sp) + Sum("Leave Without Pay", lwp) + "<td></td><td></td><td></td></tr>");
+            sb.Append("<tr>" + Sum("Maternity Leave", ml) + Sum("Earn Leave", el) + Sum("Special Leave", sp) + Sum("Leave Without Pay", lwp) + Sum("Early Out Time", HourMin(earlyTotalMin)) + "</tr>");
             sb.Append("</table>");
 
             sb.Append("</section>");
