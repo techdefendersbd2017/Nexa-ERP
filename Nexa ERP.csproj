@@ -572,6 +572,7 @@ function showNotification%28message%29 {
     <Content Include="MerchandisingMarketing\OrderInformation\StyleInfo.aspx" />
     <Content Include="MerchandisingMarketing\OrderInformation\StyleInformation.aspx" />
     <Content Include="MerchandisingMarketing\OrderInformation\StyleRegistrationSystem.aspx" />
+    <Content Include="Planning\ProductionCalendar.aspx" />
     <Content Include="Planning\ProductionPlanning.aspx" />
     <Content Include="Procurement\ProcurementConsolidation.aspx" />
     <Content Include="Procurement\ProcurementDashboard.aspx" />
@@ -1781,6 +1782,13 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="MerchandisingMarketing\OrderInformation\StyleRegistrationSystem.aspx.designer.cs">
       <DependentUpon>StyleRegistrationSystem.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Planning\ProductionCalendar.aspx.cs">
+      <DependentUpon>ProductionCalendar.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Planning\ProductionCalendar.aspx.designer.cs">
+      <DependentUpon>ProductionCalendar.aspx</DependentUpon>
     </Compile>
     <Compile Include="Planning\ProductionPlanning.aspx.cs">
       <DependentUpon>ProductionPlanning.aspx</DependentUpon>

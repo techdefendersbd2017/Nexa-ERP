@@ -66,6 +66,11 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
         // PDF এর মতো প্রতি পৃষ্ঠায় ১০টি সারি (শেষ পৃষ্ঠায় "মোট" সারিও একটি সারি ধরা হয়)
         const int RowsPerPage = 10;
 
+        // ওভার টাইমের "মোট ঘন্টা" কলাম কিভাবে দেখাবে:
+        //   true  -> ঘন্টা.মিনিট ফরম্যাট (২ ঘন্টা ৩০ মিনিট = ২.৩০)  [পেরোলের প্রচলিত নিয়ম]
+        //   false -> দশমিক ঘন্টা (২ ঘন্টা ৩০ মিনিট = ২.৫০)
+        const bool OtAsHourMin = true;
+
         bool compliance;          // Report Type এর নামে "Compliance" থাকলে Compliance হিসাব
         string reportName = "";   // Report Type এর নাম (rn)
         string payDate = "";      // প্রদানের তারিখ (pdate=yyyy-MM-dd), না দিলে ফাঁকা
@@ -205,11 +210,11 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
                 StackHead = new[] { "ওভার", "প্রতি ঘন্টা", "মোট ঘন্টা", "মোট টাকা" },
                 Val = (r, i) => new[] {
                     H2(D(r, "OT_Rate")),
-                    H2(OtHrs(r, "Extra_OT_Hours", "Extra_OT_Min")),
+                    OtText(OtMin(r, "Extra_OT_Hours", "Extra_OT_Min")),
                     M(D(r, "Extra_OT_Amount")) },
                 Tot = l => new[] {
                     "",
-                    H2(l.Sum(x => OtHrs(x, "Extra_OT_Hours", "Extra_OT_Min"))),
+                    OtText(l.Sum(x => OtMin(x, "Extra_OT_Hours", "Extra_OT_Min"))),
                     P(l.Sum(x => D(x, "Extra_OT_Amount"))) }
             });
 
@@ -269,7 +274,29 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
 
         decimal GrandOf(DataRow r) { return compliance ? D(r, "Complicance_Grand_total") : D(r, "Grand_total"); }
         decimal NetOf(DataRow r) { return compliance ? D(r, "Compliance_Net_Payment") : D(r, "Net_Pay_Amount"); }
-        static decimal OtHrs(DataRow r, string h, string m) { return D(r, h) + D(r, m) / 60m; }
+
+        // ---------- ওভার টাইম হিসাব (সংশোধিত) ----------
+        // Hours কলাম = পূর্ণ ঘন্টা (দশমিক থাকলেও শুধু পূর্ণ অংশ ধরা হয়),
+        // Min কলাম = বাড়তি মিনিট। দুটো মিলিয়ে মোট মিনিট বের করা হয়,
+        // ফলে Min ৬০ এর বেশি হলেও ঠিক থাকে এবং মোট সারির যোগফলও নির্ভুল আসে।
+        static decimal OtMin(DataRow r, string h, string m)
+        {
+            return Math.Truncate(D(r, h)) * 60m + D(r, m);
+        }
+
+        // মোট মিনিট -> প্রদর্শনের লেখা (OtAsHourMin অনুযায়ী)
+        static string OtText(decimal totalMin)
+        {
+            if (OtAsHourMin) return HM(totalMin);
+            return H2(totalMin / 60m);
+        }
+
+        // মোট মিনিট -> "ঘন্টা.মিনিট" (যেমন ১২৫ মিনিট -> ২.০৫, ১৫০ মিনিট -> ২.৩০)
+        static string HM(decimal totalMin)
+        {
+            long t = (long)Math.Round(totalMin, 0, MidpointRounding.AwayFromZero);
+            return Bn((t / 60).ToString(CI) + "." + (t % 60).ToString("00", CI));
+        }
 
         // ================= রিপোর্ট তৈরি =================
         string BuildReport(DataTable dt, DateTime from)
