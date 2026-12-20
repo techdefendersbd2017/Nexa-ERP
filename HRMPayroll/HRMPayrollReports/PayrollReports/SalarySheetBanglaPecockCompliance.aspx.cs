@@ -28,7 +28,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
     //   gb=line         -> লাইন অনুযায়ী
     //   gb=designation  -> পদবী অনুযায়ী
     // একাধিক গ্রুপ হলে একদম শেষে "সর্বমোট" সারি আসে।
-    // কোনো সেকশনে সব কর্মী হলে (gb ছাড়া) ডানে ওপরে সেই সেকশনের নাম দেখায়।
+    // কোনো তালিকার সব কর্মী একই সেকশন / একই বিভাগের হলে ডানে ওপরে সেকশনের নাম ও তার নিচে বিভাগের নাম দেখায়।
     public partial class SalarySheetBanglaPecockCompliance : System.Web.UI.Page
     {
         PayrollDB conn = new PayrollDB();
@@ -352,13 +352,8 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
                     break;
             }
 
-            // গ্রুপ ছাড়া হলে: সবাই একসাথে কোনো সেকশন একটাই হলে সেটির নাম হেডারে দেখাবে, নইলে ফাঁকা
-            string allSec = "";
-            if (gKey == null)
-            {
-                var secs = all.Select(r => Pick(r, "Section_bangla_Name", "Section_Name")).Distinct().ToList();
-                if (secs.Count == 1 && secs[0].Length > 0) allSec = "সেকশনঃ " + secs[0];
-            }
+            // সবাই একই সেকশন / একই বিভাগের হলে সেটির নাম (সেকশন, তার নিচে বিভাগ) হেডারে দেখাবে, নইলে ফাঁকা
+            string allSec = HeadInfo(all);
 
             // ---- পৃষ্ঠা ১: পুরো রিপোর্টের একটি মাত্র সারসংক্ষেপ ----
             pages.Add(SummaryPage(company, address, title, allSec, allPay, all));
@@ -375,8 +370,16 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
                 {
                     var list = groups[gi].ToList();
                     bool last = gi == groups.Count - 1;
+
+                    // গ্রুপের ভেতরের সবাই একই সেকশন/বিভাগের হলে সেটি দেখাবে।
+                    // gb=section বা department হলে গ্রুপ নিজেই সেকশন/বিভাগ, তাই HeadInfo সেটি দেখায়।
+                    // gb=line বা designation হলে আগে লাইন/পদবী, তার নিচে সেকশন ও বিভাগ।
+                    string head = HeadInfo(list);
+                    if (gb == "line" || gb == "designation")
+                        head = gLabel + groups[gi].Key + (head.Length > 0 ? "\n" + head : "");
+
                     // একাধিক গ্রুপ থাকলে শেষ গ্রুপের শেষে সর্বমোট সারি
-                    DetailPages(pages, cols, company, address, title, gLabel + groups[gi].Key, PayLabel(list), list,
+                    DetailPages(pages, cols, company, address, title, head, PayLabel(list), list,
                                 (groups.Count > 1 && last) ? all : null);
                 }
             }
@@ -417,7 +420,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             var sb = new StringBuilder();
             sb.Append("<div class='pg sum'><div class='pnr'>Page @@PG@@ of @@TOT@@</div>");
             sb.Append("<div class='sh'><div class='co'>").Append(H(company)).Append("</div><div class='ad'>").Append(H(address)).Append("</div></div>");
-            sb.Append("<div class='sr'><div><div class='sec'>").Append(H(sec)).Append("</div><div class='pdt'>প্রদানের তারিখ :").Append(H(payDate))
+            sb.Append("<div class='sr'><div><div class='sec'>").Append(HL(sec)).Append("</div><div class='pdt'>প্রদানের তারিখ :").Append(H(payDate))
               .Append("</div></div><div class='tt'>").Append(H(title)).Append("</div></div>");
             sb.Append("<div class='paybox'>").Append(H(pay)).Append("</div>");
             sb.Append("<div class='sumwrap'>").Append(SumCol(left)).Append(SumCol(right)).Append("</div>");
@@ -450,7 +453,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
                 sb.Append("<div class='pg'><div class='box'><div class='ph'>");
                 sb.Append("<div><div class='co'>").Append(H(company)).Append("</div><div class='ad'>").Append(H(address)).Append("</div></div>");
                 sb.Append("<div><div class='pn'>Page @@PG@@ of @@TOT@@</div><div class='pay'>").Append(H(pay)).Append("</div></div>");
-                sb.Append("<div><div class='tt'>").Append(H(title)).Append("</div><div class='sec'>").Append(H(sec)).Append("</div></div>");
+                sb.Append("<div><div class='tt'>").Append(H(title)).Append("</div><div class='sec'>").Append(HL(sec)).Append("</div></div>");
                 sb.Append("</div>");
 
                 sb.Append("<table class='sheet'>").Append(ColGroup(cols)).Append(THead(cols)).Append("<tbody>");
@@ -563,6 +566,20 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             return anyBank ? "ব্যাংক প্রদেয়" : "ক্যাশ প্রদেয়";
         }
 
+        // শিরোনামের ডানে ওপরে: সেকশন ও তার নিচে বিভাগ (তালিকার সবাই একই হলেই দেখায়)
+        static string HeadInfo(List<DataRow> list)
+        {
+            var parts = new List<string>();
+
+            var secs = list.Select(r => Pick(r, "Section_bangla_Name", "Section_Name")).Distinct().ToList();
+            if (secs.Count == 1 && secs[0].Length > 0) parts.Add("সেকশনঃ " + secs[0]);
+
+            var deps = list.Select(r => Pick(r, "Department", "Department_Name")).Distinct().ToList();
+            if (deps.Count == 1 && deps[0].Length > 0) parts.Add("বিভাগঃ " + deps[0]);
+
+            return string.Join("\n", parts);
+        }
+
         // Gender (Male/Female/M/F/1/2 ...) -> বাংলা
         static string GenderBn(string g)
         {
@@ -620,6 +637,9 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
         static string Dy(decimal v) { return Bn(v.ToString("0.##", CI)); }                                                 // দিন/ছুটি
 
         static string H(string s) { return HttpUtility.HtmlEncode(s ?? ""); }
+
+        // HTML encode করে নতুন লাইনকে <br /> বানায়
+        static string HL(string s) { return H(s).Replace("\n", "<br />"); }
 
         // ইংরেজি অঙ্ক → বাংলা অঙ্ক
         static string Bn(string s)

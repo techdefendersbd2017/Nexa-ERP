@@ -1,15 +1,415 @@
-﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="DailySewingTarget.aspx.cs" Inherits="Nexa_ERP.Production.SewingProduction.DailySewingTarget" %>
+﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="DailySewingTarget.aspx.cs" Inherits="Nexa_ERP.Production.SewingProduction.DailySewingTarget" EnableEventValidation="false" %>
 
 <!DOCTYPE html>
 
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head runat="server">
-    <title></title>
+    <title>Daily Sewing Target</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- tailwind css link -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- icon link -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" />
+
+    <style type="text/tailwindcss">
+        .nx-label { @apply text-sm font-medium text-gray-700; }
+        .nx-input { @apply w-full border rounded outline-none border-gray-300 px-2 py-1 bg-white focus:border-[#255C8C] shadow-sm transition duration-200 ease-in-out text-sm; }
+        .nx-ro { @apply bg-gray-200 font-semibold text-center; }
+        .nx-btn { @apply flex items-center gap-1.5 rounded text-white px-4 py-1.5 shadow-sm cursor-pointer transition duration-200 ease-in-out font-medium text-sm no-underline; }
+        .nx-card { @apply bg-[#FBFCFE] p-3 rounded border border-gray-400; }
+        .nx-title { @apply text-sm font-semibold text-[#255C8C] mb-2 flex items-center gap-2; }
+        .nx-grid th { @apply bg-[#255C8C] text-white text-xs font-semibold px-2 py-1.5 text-left whitespace-nowrap; }
+        .nx-grid td { @apply text-sm px-2 py-1 border-t border-gray-200; }
+        .nx-grid tr:nth-child(even) td { @apply bg-gray-50; }
+    </style>
 </head>
-<body>
-    <form id="form1" runat="server">
-        <div>
+<body class="bg-gray-100">
+    <form id="form1" runat="server" class="min-h-screen p-2 mt-2">
+        <div class="max-w-[1320px] w-full m-auto rounded-lg border">
+
+            <%-- header --%>
+            <div class="bg-[#255C8C] flex flex-wrap justify-between items-center rounded-t-lg px-4 py-2 gap-2">
+                <p class="text-white text-xl font-medium"><i class="fa-solid fa-bullseye mr-2"></i>Daily Sewing Target</p>
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="text-white/80">Status:</span>
+                    <asp:Label ID="lblStatus" runat="server" Text="Draft" CssClass="px-3 py-0.5 rounded-full bg-gray-200 text-gray-700 font-semibold"></asp:Label>
+                    <asp:Label ID="lblRevNo" runat="server" Text="Rev: 0" CssClass="px-3 py-0.5 rounded-full bg-white/20 text-white font-semibold"></asp:Label>
+                </div>
+            </div>
+
+            <div class="bg-white shadow-xl rounded-b-lg p-4 space-y-3">
+                <asp:HiddenField ID="hfUserId" runat="server" />
+                <asp:HiddenField ID="hfTargetId" runat="server" />
+                <asp:HiddenField ID="hfDetailId" runat="server" />
+
+                <%-- workflow stepper --%>
+                <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
+                    <span class="px-3 py-1 rounded-full bg-[#255C8C] text-white">1. Draft</span><i class="fa-solid fa-chevron-right text-gray-400"></i>
+                    <span class="px-3 py-1 rounded-full bg-gray-200 text-gray-600">2. Submitted</span><i class="fa-solid fa-chevron-right text-gray-400"></i>
+                    <span class="px-3 py-1 rounded-full bg-gray-200 text-gray-600">3. Approved</span>
+                    <span class="px-3 py-1 rounded-full bg-red-100 text-red-600 ml-2">Rejected</span>
+                    <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-700">Revised</span>
+                </div>
+
+                <%-- summary cards --%>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div class="rounded border-l-4 border-[#255C8C] bg-white shadow-sm p-3"><p class="text-xs text-gray-500">Line Total Target</p><asp:Label ID="lblLineTarget" runat="server" Text="0" CssClass="text-2xl font-bold text-[#255C8C]"></asp:Label><span class="text-xs text-gray-500"> Pcs</span></div>
+                    <div class="rounded border-l-4 border-[#2EB85C] bg-white shadow-sm p-3"><p class="text-xs text-gray-500">Total Manpower</p><asp:Label ID="lblTotalMP" runat="server" Text="0" CssClass="text-2xl font-bold text-[#2EB85C]"></asp:Label></div>
+                    <div class="rounded border-l-4 border-[#E0A800] bg-white shadow-sm p-3"><p class="text-xs text-gray-500">Hourly Distributed</p><span id="lblHourSum" class="text-2xl font-bold text-[#E0A800]">0</span><span class="text-xs text-gray-500"> Pcs</span></div>
+                    <div class="rounded border-l-4 border-red-500 bg-white shadow-sm p-3"><p class="text-xs text-gray-500">Remaining to Distribute</p><span id="lblHourDiff" class="text-2xl font-bold text-red-500">0</span><span class="text-xs text-gray-500"> Pcs</span></div>
+                </div>
+
+                <%-- entry fields --%>
+                <div class="nx-card">
+                    <p class="nx-title"><i class="fa-solid fa-pen-to-square"></i>Target Entry</p>
+                    <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-x-2 gap-y-2">
+                        <div class="flex flex-col gap-0.5">
+                            <label class="nx-label">Target Date</label>
+                            <asp:TextBox ID="txtTargetDate" runat="server" ClientIDMode="Static" placeholder="dd-MMM-yyyy" CssClass="nx-input" TextMode="Date"></asp:TextBox>
+                        </div>
+                        <div class="flex flex-col gap-0.5">
+                            <label class="nx-label">Floor</label>
+                            <asp:DropDownList ID="ddlFloor" runat="server" ClientIDMode="Static" CssClass="nx-input"><asp:ListItem Value="">-- Select Floor --</asp:ListItem></asp:DropDownList>
+                        </div>
+                        <div class="flex flex-col gap-0.5">
+                            <label class="nx-label">Sewing Line</label>
+                            <asp:DropDownList ID="ddlLine" runat="server" ClientIDMode="Static" CssClass="nx-input"><asp:ListItem Value="">-- Select Line --</asp:ListItem></asp:DropDownList>
+                        </div>
+                        <div class="flex flex-col gap-0.5">
+                            <label class="nx-label">Buyer</label>
+                            <asp:DropDownList ID="ddlBuyer" runat="server" ClientIDMode="Static" CssClass="nx-input"><asp:ListItem Value="">-- Select Buyer --</asp:ListItem></asp:DropDownList>
+                        </div>
+                        <div class="flex flex-col gap-0.5">
+                            <label class="nx-label">Style</label>
+                            <asp:DropDownList ID="ddlStyle" runat="server" ClientIDMode="Static" CssClass="nx-input"><asp:ListItem Value="">-- Select Style --</asp:ListItem></asp:DropDownList>
+                        </div>
+                        <div class="flex flex-col gap-0.5">
+                            <label class="nx-label">Order No</label>
+                            <asp:DropDownList ID="ddlOrder" runat="server" ClientIDMode="Static" CssClass="nx-input"><asp:ListItem Value="">-- Select Order --</asp:ListItem></asp:DropDownList>
+                        </div>
+                        <div class="flex flex-col gap-0.5">
+                            <label class="nx-label">Color</label>
+                            <asp:DropDownList ID="ddlColor" runat="server" ClientIDMode="Static" CssClass="nx-input"><asp:ListItem Value="">-- Select Color --</asp:ListItem></asp:DropDownList>
+                        </div>
+                        <div class="flex flex-col gap-0.5">
+                            <label class="nx-label">SMV</label>
+                            <asp:TextBox ID="txtSMV" runat="server" ClientIDMode="Static" placeholder="Auto" CssClass="nx-input nx-ro" ReadOnly="true" ></asp:TextBox>
+                        </div>
+                        <div class="flex flex-col gap-0.5">
+                            <label class="nx-label">Total Manpower</label>
+                            <asp:TextBox ID="txtManpower" runat="server" ClientIDMode="Static" placeholder="0" CssClass="nx-input" onfocus="this.select()"></asp:TextBox>
+                        </div>
+                        <div class="flex flex-col gap-0.5">
+                            <label class="nx-label">Working Hours</label>
+                            <asp:TextBox ID="txtWorkHours" runat="server" ClientIDMode="Static" placeholder="8" CssClass="nx-input" onfocus="this.select()"></asp:TextBox>
+                        </div>
+                        <div class="flex flex-col gap-0.5">
+                            <label class="nx-label">Efficiency (%)</label>
+                            <asp:TextBox ID="txtEfficiency" runat="server" ClientIDMode="Static" placeholder="0" CssClass="nx-input" onfocus="this.select()"></asp:TextBox>
+                        </div>
+                        <div class="flex flex-col gap-0.5">
+                            <label class="nx-label">Calculated Target (Pcs)</label>
+                            <asp:TextBox ID="txtCalcTarget" runat="server" ClientIDMode="Static" placeholder="0" CssClass="nx-input nx-ro" ReadOnly="true" ></asp:TextBox>
+                        </div>
+
+                        <div class="flex flex-col gap-0.5">
+                            <label class="nx-label flex items-center gap-2">Manual Target <asp:CheckBox ID="chkManual" runat="server" ClientIDMode="Static" Text="Override" CssClass="text-xs font-normal" /></label>
+                            <asp:TextBox ID="txtManualTarget" runat="server" ClientIDMode="Static" Text="0" Enabled="false" CssClass="nx-input" onfocus="this.select()"></asp:TextBox>
+                        </div>
+                        <div class="flex flex-col gap-0.5">
+                            <label class="nx-label">Final Daily Target (Pcs)</label>
+                            <asp:TextBox ID="txtDailyTarget" runat="server" ClientIDMode="Static" Text="0" ReadOnly="true" CssClass="nx-input nx-ro text-[#255C8C]"></asp:TextBox>
+                        </div>
+                        <div class="flex flex-col gap-0.5 col-span-2 md:col-span-2 xl:col-span-3">
+                            <label class="nx-label">Remarks</label>
+                            <asp:TextBox ID="txtRemarks" runat="server" placeholder="Remarks" CssClass="nx-input"></asp:TextBox>
+                        </div>
+                        <div class="flex items-end justify-end gap-2 col-span-2 xl:col-span-1">
+                            <asp:LinkButton ID="btnAdd" runat="server" OnClick="btnAdd_Click" CssClass="nx-btn bg-[#2EB85C] hover:bg-[#1E7E34]"><i class="fa-solid fa-plus"></i><span>Add</span></asp:LinkButton>
+                            <asp:LinkButton ID="btnClearRow" runat="server" OnClick="btnClearRow_Click" CssClass="nx-btn bg-gray-500 hover:bg-gray-600"><i class="fa-solid fa-eraser"></i><span>Clear</span></asp:LinkButton>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2"><i class="fa-solid fa-circle-info mr-1"></i>Target = (Manpower × Working Minutes × Efficiency %) ÷ SMV &nbsp;|&nbsp; <span id="lblFormula" class="font-semibold text-[#255C8C]">—</span></p>
+                </div>
+
+                <%-- allocation grid + hourly --%>
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-3">
+
+                    <div class="xl:col-span-2 nx-card">
+                        <p class="nx-title"><i class="fa-solid fa-layer-group"></i>Line Allocation (Style / Order / Color)</p>
+                        <div class="border border-gray-300 bg-white rounded overflow-auto h-72">
+                            <asp:GridView ID="gvDetails" runat="server" AutoGenerateColumns="false" CssClass="nx-grid w-full" GridLines="None" ShowHeaderWhenEmpty="true" OnRowCommand="gvDetails_RowCommand" EmptyDataText="No allocation added yet." EmptyDataRowStyle-CssClass="text-center text-gray-400 p-4">
+                                <Columns>
+                                    <asp:BoundField DataField="BuyerName" HeaderText="Buyer" />
+                                    <asp:BoundField DataField="StyleNo" HeaderText="Style" />
+                                    <asp:BoundField DataField="PONo" HeaderText="Order" />
+                                    <asp:BoundField DataField="ColorCode" HeaderText="Color" />
+                                    <asp:BoundField DataField="SMV" HeaderText="SMV" DataFormatString="{0:N2}" />
+                                    <asp:BoundField DataField="Manpower" HeaderText="MP" />
+                                    <asp:BoundField DataField="WorkHours" HeaderText="Hrs" />
+                                    <asp:BoundField DataField="Efficiency" HeaderText="Eff %" DataFormatString="{0:N1}" />
+                                    <asp:BoundField DataField="DailyTarget" HeaderText="Target" ItemStyle-CssClass="font-semibold text-[#255C8C]" />
+                                    <asp:BoundField DataField="ActualQty" HeaderText="Actual" />
+                                    <asp:BoundField DataField="Achievement" HeaderText="Ach %" DataFormatString="{0:N1}" />
+                                    <asp:TemplateField HeaderText="Action">
+                                        <ItemTemplate>
+                                            <asp:LinkButton ID="lnkEdit" runat="server" CommandName="EditRow" CommandArgument='<%# Container.DataItemIndex %>' CssClass="text-[#255C8C] hover:text-blue-800 mr-2"><i class="fa-solid fa-pen"></i></asp:LinkButton>
+                                            <asp:LinkButton ID="lnkDelete" runat="server" CommandName="DeleteRow" CommandArgument='<%# Container.DataItemIndex %>' CssClass="text-red-500 hover:text-red-700" OnClientClick="return confirm('Remove this allocation?');"><i class="fa-solid fa-trash"></i></asp:LinkButton>
+                                        </ItemTemplate>
+                                    </asp:TemplateField>
+                                </Columns>
+                            </asp:GridView>
+                        </div>
+                    </div>
+
+                    <div class="nx-card">
+                        <div class="flex justify-between items-center">
+                            <p class="nx-title"><i class="fa-regular fa-clock"></i>Hourly Target</p>
+                            <button type="button" id="btnAutoDist" class="nx-btn bg-[#255C8C] hover:bg-[#1c4669] !py-1 text-xs"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Auto Distribute</span></button>
+                        </div>
+                        <div class="border border-gray-300 bg-white rounded overflow-auto">
+                            <table class="nx-grid w-full text-sm">
+                                <thead><tr><th>Time</th><th class="text-center">Work</th><th>Target</th><th class="text-center">Cum.</th><th class="text-center">%</th></tr></thead>
+                                <tbody>
+                                <tr class="hr-row border-t">
+                                    <td class="px-2 py-1 font-medium whitespace-nowrap">08:00 – 09:00</td>
+                                    <td class="px-2 py-1 text-center"><asp:CheckBox ID="chkH1" runat="server" Checked="true" ClientIDMode="Static" CssClass="hr-chk" /></td>
+                                    <td class="px-2 py-1"><asp:TextBox ID="txtH1" runat="server" Text="0" ClientIDMode="Static" CssClass="nx-input hr-val text-center" onfocus="this.select()"></asp:TextBox></td>
+                                    <td class="px-2 py-1 text-center text-gray-500"><span class="hr-cum">0</span></td>
+                                    <td class="px-2 py-1 text-center text-gray-500"><span class="hr-pct">0%</span></td>
+                                </tr>
+                                <tr class="hr-row border-t">
+                                    <td class="px-2 py-1 font-medium whitespace-nowrap">09:00 – 10:00</td>
+                                    <td class="px-2 py-1 text-center"><asp:CheckBox ID="chkH2" runat="server" Checked="true" ClientIDMode="Static" CssClass="hr-chk" /></td>
+                                    <td class="px-2 py-1"><asp:TextBox ID="txtH2" runat="server" Text="0" ClientIDMode="Static" CssClass="nx-input hr-val text-center" onfocus="this.select()"></asp:TextBox></td>
+                                    <td class="px-2 py-1 text-center text-gray-500"><span class="hr-cum">0</span></td>
+                                    <td class="px-2 py-1 text-center text-gray-500"><span class="hr-pct">0%</span></td>
+                                </tr>
+                                <tr class="hr-row border-t">
+                                    <td class="px-2 py-1 font-medium whitespace-nowrap">10:00 – 11:00</td>
+                                    <td class="px-2 py-1 text-center"><asp:CheckBox ID="chkH3" runat="server" Checked="true" ClientIDMode="Static" CssClass="hr-chk" /></td>
+                                    <td class="px-2 py-1"><asp:TextBox ID="txtH3" runat="server" Text="0" ClientIDMode="Static" CssClass="nx-input hr-val text-center" onfocus="this.select()"></asp:TextBox></td>
+                                    <td class="px-2 py-1 text-center text-gray-500"><span class="hr-cum">0</span></td>
+                                    <td class="px-2 py-1 text-center text-gray-500"><span class="hr-pct">0%</span></td>
+                                </tr>
+                                <tr class="hr-row border-t">
+                                    <td class="px-2 py-1 font-medium whitespace-nowrap">11:00 – 12:00</td>
+                                    <td class="px-2 py-1 text-center"><asp:CheckBox ID="chkH4" runat="server" Checked="true" ClientIDMode="Static" CssClass="hr-chk" /></td>
+                                    <td class="px-2 py-1"><asp:TextBox ID="txtH4" runat="server" Text="0" ClientIDMode="Static" CssClass="nx-input hr-val text-center" onfocus="this.select()"></asp:TextBox></td>
+                                    <td class="px-2 py-1 text-center text-gray-500"><span class="hr-cum">0</span></td>
+                                    <td class="px-2 py-1 text-center text-gray-500"><span class="hr-pct">0%</span></td>
+                                </tr>
+                                <tr class="bg-amber-50 text-amber-700"><td class="px-2 py-1 font-medium">12:00 – 01:00</td><td class="px-2 py-1 text-center" colspan="4"><i class="fa-solid fa-utensils mr-1"></i>Lunch Break</td></tr>
+                                <tr class="hr-row border-t">
+                                    <td class="px-2 py-1 font-medium whitespace-nowrap">01:00 – 02:00</td>
+                                    <td class="px-2 py-1 text-center"><asp:CheckBox ID="chkH5" runat="server" Checked="true" ClientIDMode="Static" CssClass="hr-chk" /></td>
+                                    <td class="px-2 py-1"><asp:TextBox ID="txtH5" runat="server" Text="0" ClientIDMode="Static" CssClass="nx-input hr-val text-center" onfocus="this.select()"></asp:TextBox></td>
+                                    <td class="px-2 py-1 text-center text-gray-500"><span class="hr-cum">0</span></td>
+                                    <td class="px-2 py-1 text-center text-gray-500"><span class="hr-pct">0%</span></td>
+                                </tr>
+                                <tr class="hr-row border-t">
+                                    <td class="px-2 py-1 font-medium whitespace-nowrap">02:00 – 03:00</td>
+                                    <td class="px-2 py-1 text-center"><asp:CheckBox ID="chkH6" runat="server" Checked="true" ClientIDMode="Static" CssClass="hr-chk" /></td>
+                                    <td class="px-2 py-1"><asp:TextBox ID="txtH6" runat="server" Text="0" ClientIDMode="Static" CssClass="nx-input hr-val text-center" onfocus="this.select()"></asp:TextBox></td>
+                                    <td class="px-2 py-1 text-center text-gray-500"><span class="hr-cum">0</span></td>
+                                    <td class="px-2 py-1 text-center text-gray-500"><span class="hr-pct">0%</span></td>
+                                </tr>
+                                <tr class="hr-row border-t">
+                                    <td class="px-2 py-1 font-medium whitespace-nowrap">03:00 – 04:00</td>
+                                    <td class="px-2 py-1 text-center"><asp:CheckBox ID="chkH7" runat="server" Checked="true" ClientIDMode="Static" CssClass="hr-chk" /></td>
+                                    <td class="px-2 py-1"><asp:TextBox ID="txtH7" runat="server" Text="0" ClientIDMode="Static" CssClass="nx-input hr-val text-center" onfocus="this.select()"></asp:TextBox></td>
+                                    <td class="px-2 py-1 text-center text-gray-500"><span class="hr-cum">0</span></td>
+                                    <td class="px-2 py-1 text-center text-gray-500"><span class="hr-pct">0%</span></td>
+                                </tr>
+                                <tr class="hr-row border-t">
+                                    <td class="px-2 py-1 font-medium whitespace-nowrap">04:00 – 05:00</td>
+                                    <td class="px-2 py-1 text-center"><asp:CheckBox ID="chkH8" runat="server" Checked="true" ClientIDMode="Static" CssClass="hr-chk" /></td>
+                                    <td class="px-2 py-1"><asp:TextBox ID="txtH8" runat="server" Text="0" ClientIDMode="Static" CssClass="nx-input hr-val text-center" onfocus="this.select()"></asp:TextBox></td>
+                                    <td class="px-2 py-1 text-center text-gray-500"><span class="hr-cum">0</span></td>
+                                    <td class="px-2 py-1 text-center text-gray-500"><span class="hr-pct">0%</span></td>
+                                </tr>
+                                </tbody>
+                                <tfoot><tr class="border-t-2 font-semibold"><td class="px-2 py-1" colspan="2">Total</td><td class="px-2 py-1 text-center" id="tdHourTotal">0</td><td class="px-2 py-1 text-center" colspan="2"><span id="badgeHour" class="px-2 py-0.5 rounded-full text-xs bg-gray-200">—</span></td></tr></tfoot>
+                            </table>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Sum of hourly targets must equal the daily target.</p>
+                    </div>
+                </div>
+
+                <%-- approval / revision --%>
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-3">
+                    <div class="nx-card">
+                        <p class="nx-title"><i class="fa-solid fa-stamp"></i>Approval / Revision</p>
+                        <label class="nx-label">Reason (required for Reject / Revise)</label>
+                        <asp:TextBox ID="txtRevisionReason" runat="server" TextMode="MultiLine" Rows="3" placeholder="Modification / rejection reason" CssClass="nx-input"></asp:TextBox>
+                        <asp:CheckBox ID="chkCapOverride" runat="server" Text="Allow capacity override (authorised users)" CssClass="text-xs mt-2 block" />
+                    </div>
+                    <div class="xl:col-span-2 nx-card">
+                        <p class="nx-title"><i class="fa-solid fa-clock-rotate-left"></i>Revision History</p>
+                        <div class="border border-gray-300 bg-white rounded overflow-auto h-32">
+                            <asp:GridView ID="gvHistory" runat="server" AutoGenerateColumns="false" CssClass="nx-grid w-full" GridLines="None" ShowHeaderWhenEmpty="true" EmptyDataText="No revision history.">
+                                <Columns>
+                                    <asp:BoundField DataField="RevisionNo" HeaderText="Rev" />
+                                    <asp:BoundField DataField="PreviousTarget" HeaderText="Previous" />
+                                    <asp:BoundField DataField="RevisedTarget" HeaderText="Revised" />
+                                    <asp:BoundField DataField="ModifiedBy" HeaderText="Modified By" />
+                                    <asp:BoundField DataField="ModifiedDate" HeaderText="Date" DataFormatString="{0:dd-MMM-yyyy HH:mm}" />
+                                    <asp:BoundField DataField="Reason" HeaderText="Reason" />
+                                </Columns>
+                            </asp:GridView>
+                        </div>
+                    </div>
+                </div>
+
+
+                <%-- existing targets --%>
+                <div class="nx-card">
+                    <p class="nx-title"><i class="fa-solid fa-list"></i>Existing Targets</p>
+                    <div class="flex flex-wrap items-end gap-2 mb-2">
+                        <div class="flex flex-col gap-0.5"><label class="nx-label">From</label><asp:TextBox ID="txtFromDate" runat="server" TextMode="Date" CssClass="nx-input"></asp:TextBox></div>
+                        <div class="flex flex-col gap-0.5"><label class="nx-label">To</label><asp:TextBox ID="txtToDate" runat="server" TextMode="Date" CssClass="nx-input"></asp:TextBox></div>
+                        <asp:LinkButton ID="btnSearch" runat="server" OnClick="btnSearch_Click" CssClass="nx-btn bg-[#255C8C] hover:bg-[#1c4669]"><i class="fa-solid fa-magnifying-glass"></i><span>Search</span></asp:LinkButton>
+                    </div>
+                    <div class="border border-gray-300 bg-white rounded overflow-auto max-h-56">
+                        <asp:GridView ID="gvList" runat="server" AutoGenerateColumns="false" DataKeyNames="TargetId" CssClass="nx-grid w-full" GridLines="None" ShowHeaderWhenEmpty="true" EmptyDataText="No targets found." OnSelectedIndexChanged="gvList_SelectedIndexChanged">
+                            <Columns>
+                                <asp:BoundField DataField="TargetDate" HeaderText="Date" DataFormatString="{0:dd-MMM-yyyy}" />
+                                <asp:BoundField DataField="FloorName" HeaderText="Floor" />
+                                <asp:BoundField DataField="LineName" HeaderText="Line" />
+                                <asp:BoundField DataField="TotalTarget" HeaderText="Target" />
+                                <asp:BoundField DataField="Status" HeaderText="Status" />
+                                <asp:BoundField DataField="RevisionNo" HeaderText="Rev" />
+                                <asp:CommandField ShowSelectButton="true" SelectText="Open" ControlStyle-CssClass="text-[#255C8C] font-medium" />
+                            </Columns>
+                        </asp:GridView>
+                    </div>
+                </div>
+
+                <%-- action buttons --%>
+                <div class="flex flex-wrap justify-between items-center gap-2 pt-1">
+                    <div class="flex flex-wrap gap-2">
+                        <asp:LinkButton ID="btnSave" runat="server" OnClick="btnSave_Click" CssClass="nx-btn bg-[#2EB85C] hover:bg-[#1E7E34]"><i class="fa-solid fa-save"></i><span>Save Draft</span></asp:LinkButton>
+                        <asp:LinkButton ID="btnSubmit" runat="server" OnClick="btnSubmit_Click" CssClass="nx-btn bg-[#255C8C] hover:bg-[#1c4669]"><i class="fa-solid fa-paper-plane"></i><span>Submit</span></asp:LinkButton>
+                        <asp:LinkButton ID="btnApprove" runat="server" OnClick="btnApprove_Click" CssClass="nx-btn bg-emerald-600 hover:bg-emerald-700"><i class="fa-solid fa-circle-check"></i><span>Approve</span></asp:LinkButton>
+                        <asp:LinkButton ID="btnReject" runat="server" OnClick="btnReject_Click" CssClass="nx-btn bg-red-500 hover:bg-red-600"><i class="fa-solid fa-circle-xmark"></i><span>Reject</span></asp:LinkButton>
+                        <asp:LinkButton ID="btnRevise" runat="server" OnClick="btnRevise_Click" CssClass="nx-btn bg-[#E0A800] hover:bg-[#c69500]"><i class="fa-solid fa-rotate"></i><span>Revise</span></asp:LinkButton>
+                        <asp:LinkButton ID="btnClear" runat="server" OnClick="btnClear_Click" CssClass="nx-btn bg-gray-500 hover:bg-gray-600"><i class="fa-solid fa-eraser"></i><span>Clear</span></asp:LinkButton>
+                        <asp:LinkButton ID="btnPrint" runat="server" OnClientClick="window.print();return false;" CssClass="nx-btn bg-slate-600 hover:bg-slate-700"><i class="fa-solid fa-print"></i><span>Print</span></asp:LinkButton>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="text-sm font-semibold">Total Line Target</label>
+                        <asp:TextBox ID="txtTotalTarget" runat="server" ReadOnly="true" Text="0" CssClass="w-24 border rounded border-gray-300 bg-gray-200 px-2 py-1 text-center font-semibold shadow-sm"></asp:TextBox>
+                    </div>
+                </div>
+            </div>
         </div>
     </form>
+
+    <script>
+        (function () {
+            var $ = function (id) { return document.getElementById(id); };
+            var num = function (id) { return parseFloat($(id).value) || 0; };
+
+            function calcTarget() {
+                var mp = num('txtManpower'), hrs = num('txtWorkHours'), eff = num('txtEfficiency'), smv = num('txtSMV');
+                var mins = hrs * 60;
+                var t = smv > 0 ? Math.round((mp * mins * (eff / 100)) / smv) : 0;
+                $('txtCalcTarget').value = t;
+                $('lblFormula').textContent = smv > 0 ? '(' + mp + ' × ' + mins + ' × ' + eff + '%) ÷ ' + smv + ' = ' + t : '—';
+                finalTarget();
+            }
+            function finalTarget() {
+                var manual = $('chkManual').checked;
+                $('txtManualTarget').disabled = !manual;
+                $('txtDailyTarget').value = manual ? num('txtManualTarget') : num('txtCalcTarget');
+                hourSum();
+            }
+            function rows() { return Array.prototype.slice.call(document.querySelectorAll('.hr-row')); }
+            function hourSum() {
+                var daily = num('txtDailyTarget'), sum = 0;
+                rows().forEach(function (r) {
+                    var v = parseFloat(r.querySelector('.hr-val').value) || 0; sum += v;
+                    r.querySelector('.hr-cum').textContent = sum;
+                    r.querySelector('.hr-pct').textContent = daily > 0 ? Math.round(sum * 100 / daily) + '%' : '0%';
+                });
+                var diff = daily - sum;
+                $('tdHourTotal').textContent = sum; $('lblHourSum').textContent = sum; $('lblHourDiff').textContent = diff;
+                var b = $('badgeHour');
+                if (daily === 0) { b.textContent = '—'; b.className = 'px-2 py-0.5 rounded-full text-xs bg-gray-200'; }
+                else if (diff === 0) { b.textContent = 'Matched'; b.className = 'px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-700'; }
+                else if (diff < 0) { b.textContent = 'Exceeds ' + (-diff); b.className = 'px-2 py-0.5 rounded-full text-xs bg-red-100 text-red-600'; }
+                else { b.textContent = 'Short ' + diff; b.className = 'px-2 py-0.5 rounded-full text-xs bg-amber-100 text-amber-700'; }
+                $('lblHourDiff').className = 'text-2xl font-bold ' + (diff === 0 ? 'text-green-600' : 'text-red-500');
+            }
+            function autoDist() {
+                var daily = Math.round(num('txtDailyTarget'));
+                var act = rows().filter(function (r) { return r.querySelector('.hr-chk input').checked; });
+                rows().forEach(function (r) { r.querySelector('.hr-val').value = 0; });
+                if (!act.length) { hourSum(); return; }
+                var base = Math.floor(daily / act.length), rem = daily - base * act.length;
+                act.forEach(function (r, i) { r.querySelector('.hr-val').value = base + (i === act.length - 1 ? rem : 0); });
+                hourSum();
+            }
+
+            ['txtManpower', 'txtWorkHours', 'txtEfficiency', 'txtSMV'].forEach(function (id) { $(id).addEventListener('input', calcTarget); });
+            $('txtManualTarget').addEventListener('input', finalTarget);
+            $('chkManual').addEventListener('change', finalTarget);
+            $('btnAutoDist').addEventListener('click', autoDist);
+            rows().forEach(function (r) {
+                r.querySelector('.hr-val').addEventListener('input', hourSum);
+                r.querySelector('.hr-chk input').addEventListener('change', autoDist);
+            });
+            window.nxCalc = calcTarget;
+            calcTarget();
+        })();
+    </script>
+    <script>
+// AJAX dependent dropdowns -> [WebMethod] static methods in DailySewingTarget.aspx.cs
+(function () {
+    var $ = function (id) { return document.getElementById(id); };
+    function call(m, data) {
+        return fetch(location.pathname + '/' + m, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify(data || {})
+        }).then(function (r) { if (!r.ok) throw new Error('Request failed: ' + m); return r.json(); })
+            .then(function (j) { return j.d; })
+            .catch(function (e) { alert(e.message); return []; });
+    }
+    function fill(id, items, ph) {
+        var s = $(id); s.innerHTML = '';
+        var o = document.createElement('option'); o.value = ''; o.textContent = ph; s.appendChild(o);
+        (items || []).forEach(function (i) { var x = document.createElement('option'); x.value = i.Value; x.textContent = i.Text; s.appendChild(x); });
+    }
+    function reset(list) {
+        var ph = { ddlLine: '-- Select Line --', ddlBuyer: '-- Select Buyer --', ddlStyle: '-- Select Style --', ddlOrder: '-- Select Order --', ddlColor: '-- Select Color --' };
+        list.forEach(function (id) { fill(id, [], ph[id]); });
+    }
+    $('ddlFloor').addEventListener('change', function () {
+        reset(['ddlLine', 'ddlBuyer', 'ddlStyle', 'ddlOrder', 'ddlColor']);
+        if (this.value) call('GetLines', { floorId: +this.value }).then(function (d) { fill('ddlLine', d, '-- Select Line --'); });
+    });
+    $('ddlLine').addEventListener('change', function () {
+        reset(['ddlBuyer', 'ddlStyle', 'ddlOrder', 'ddlColor']);
+        if (this.value) call('GetBuyers', { lineId: +this.value }).then(function (d) { fill('ddlBuyer', d, '-- Select Buyer --'); });
+    });
+    $('ddlBuyer').addEventListener('change', function () {
+        reset(['ddlStyle', 'ddlOrder', 'ddlColor']);
+        if (this.value && $('ddlLine').value) call('GetStyles', { lineId: +$('ddlLine').value, buyerId: +this.value }).then(function (d) { fill('ddlStyle', d, '-- Select Style --'); });
+    });
+    $('ddlStyle').addEventListener('change', function () {
+        reset(['ddlOrder', 'ddlColor']);
+        $('txtSMV').value = '';
+        if (window.nxCalc) window.nxCalc();
+        if (!this.value) return;
+        call('GetOrders', { lineId: +$('ddlLine').value, styleId: +this.value }).then(function (d) { fill('ddlOrder', d, '-- Select Order --'); });
+        call('GetSMV', { styleId: +this.value }).then(function (v) { $('txtSMV').value = v || ''; if (window.nxCalc) window.nxCalc(); });
+    });
+    $('ddlOrder').addEventListener('change', function () {
+        reset(['ddlColor']);
+        if (this.value) call('GetColors', { poId: +this.value }).then(function (d) { fill('ddlColor', d, '-- Select Color --'); });
+    });
+})();
+</script>
 </body>
 </html>
