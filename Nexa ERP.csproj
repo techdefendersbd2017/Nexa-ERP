@@ -612,6 +612,7 @@ function showNotification%28message%29 {
     <Content Include="Production\Finishing\shortShipmentReasonStatusReport.aspx" />
     <Content Include="Production\ProductionReports\CuttingReports.aspx" />
     <Content Include="Production\ProductionReports\DailyCutting_Reports.aspx" />
+    <Content Include="Production\SewingProduction\DailySewingTarget.aspx" />
     <Content Include="Shipment\DeemedExportLC.aspx" />
     <Content Include="Shipment\DeliveryBill.aspx" />
     <Content Include="Shipment\DeliveryChallanAndBill.aspx" />
@@ -2063,6 +2064,13 @@ function showNotification%28message%29 {
     <Compile Include="Production\ProductionReports\DailyCutting_Reports.aspx.designer.cs">
       <DependentUpon>DailyCutting_Reports.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Production\SewingProduction\DailySewingTarget.aspx.cs">
+      <DependentUpon>DailySewingTarget.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Production\SewingProduction\DailySewingTarget.aspx.designer.cs">
+      <DependentUpon>DailySewingTarget.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Security\PermissionHelper.cs" />
     <Compile Include="Security\ReportPermissionHelper.cs" />
@@ -2302,7 +2310,6 @@ function showNotification%28message%29 {
     <Folder Include="HRMPayroll\HRConfiguration\LockAndOthers\" />
     <Folder Include="Production\Embellishments\PrintandOthers\" />
     <Folder Include="Production\Embellishments\Wash\" />
-    <Folder Include="Production\SewingProduction\" />
   </ItemGroup>
   <PropertyGroup>
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>
