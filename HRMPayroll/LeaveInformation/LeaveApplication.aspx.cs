@@ -13,24 +13,15 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
     public partial class LeaveApplication : Page
     {
         PayrollDB conn = new PayrollDB();
-
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-
-        // TODO: আপনার রিপোর্ট পেজের নাম/পথ দিন (Application বাটন এই পেজ নতুন ট্যাবে খোলে)
         const string ReportPage = "~/HRMPayroll/LeaveInformation/LeaveReports/LeaveApplicationReport.aspx";
-
-        // stored procedure এ তারিখ যে ফরম্যাটে যাবে (Desktop এ "10-Oct-26" ধরনের টেক্সট যেত)
         const string DbDateFmt = "dd-MMM-yyyy";
 
-        // ---- ঠিকানার কলাম (Desktop এর checkBox1 / checkBox2 হুবহু) ----
-        // chkPermanent = Desktop এর checkBox1, chkPresent = checkBox2
-        // উল্টো হলে শুধু এই দুটি সেট অদলবদল করুন
         static readonly string[] AddrSetA_Worker = { "B_Village", "B_Post", "B_Thana", "B_District" };
         static readonly string[] AddrSetA_Other = { "Village", "Post", "Thana", "District" };
         static readonly string[] AddrSetB_Worker = { "B_P_Village", "B_P_Post", "B_P_Thana", "B_P_District" };
         static readonly string[] AddrSetB_Other = { "P_Village", "P_Post", "P_Thana", "P_District" };
 
-        // ---------- মডেল ----------
         public class LeaveRow
         {
             public string ApplyNo { get; set; }
@@ -41,19 +32,13 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             public string Days { get; set; }
         }
 
-        // ---------- ViewState ----------
-        string EmpNo { get { return (ViewState["EmpNo"] as string) ?? ""; } set { ViewState["EmpNo"] = value; } }          // Desktop textBox10
-        string Category { get { return (ViewState["Cat"] as string) ?? ""; } set { ViewState["Cat"] = value; } }          // Desktop label18
-        string JoinStatus { get { return (ViewState["JStat"] as string) ?? ""; } set { ViewState["JStat"] = value; } }    // Desktop textBox3
-        string SepDate { get { return (ViewState["Sep"] as string) ?? ""; } set { ViewState["Sep"] = value; } }           // Desktop dateTimePicker1
+        string EmpNo { get { return (ViewState["EmpNo"] as string) ?? ""; } set { ViewState["EmpNo"] = value; } }
+        string Category { get { return (ViewState["Cat"] as string) ?? ""; } set { ViewState["Cat"] = value; } }
+        string JoinStatus { get { return (ViewState["JStat"] as string) ?? ""; } set { ViewState["JStat"] = value; } }
+        string SepDate { get { return (ViewState["Sep"] as string) ?? ""; } set { ViewState["Sep"] = value; } }
         bool FromList { get { return ViewState["FromList"] != null && (bool)ViewState["FromList"]; } set { ViewState["FromList"] = value; } }
+        bool IsWorker { get { return Category == "Worker" || Category == "Non Management" || Category == "Finishing Iron"; } }
 
-        bool IsWorker
-        {
-            get { return Category == "Worker" || Category == "Non Management" || Category == "Finishing Iron"; }
-        }
-
-        // ================= Page Load =================
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!IsPostBack)
@@ -66,11 +51,9 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
 
         protected void Page_PreRender(object sender, EventArgs e)
         {
-            // Custom না হলে Address শুধু পড়া যাবে (Desktop এর মতো)
             if (chkCustom.Checked) txtAddress.Attributes.Remove("readonly");
             else txtAddress.Attributes["readonly"] = "readonly";
 
-            // Worker হলে Bangla (SutonnyMJ) ফন্ট
             if (IsWorker)
             {
                 txtPurpose.Style["font-family"] = "SutonnyMJ";
@@ -83,7 +66,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             }
         }
 
-        // ================= Employee ID =================
+        // ===== Employee =====
         protected void txtEmployeeId_TextChanged(object sender, EventArgs e)
         {
             try { LoadEmployee(txtEmployeeId.Text.Trim()); }
@@ -93,7 +76,6 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
         void LoadEmployee(string id)
         {
             ClearEntry(false);
-
             if (id == "") { ClearEmployee(); return; }
 
             DataTable dt = Fill("SELECT * FROM Employee_View_new WHERE ID_no=@id", Sp("@id", id));
@@ -105,16 +87,20 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             }
 
             DataRow r = dt.Rows[0];
-            EmpNo = S(r[0]);
             txtEmployeeId.Text = S(r[1]);
             txtName.Text = S(r[2]);
             txtDesignation.Text = S(r[13]);
+            SetEmployeeState(r);
+            RefreshRemaining();
+        }
+
+        void SetEmployeeState(DataRow r)
+        {
+            EmpNo = S(r[0]);
             JoinStatus = S(r[6]);
             DateTime sep;
             SepDate = DateTime.TryParse(S(r[7]), out sep) ? sep.ToString("yyyy-MM-dd") : "";
             Category = S(r[14]);
-
-            RefreshRemaining();
         }
 
         void ClearEmployee()
@@ -123,7 +109,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             EmpNo = Category = JoinStatus = SepDate = "";
         }
 
-        // ================= Leave Type / Date =================
+        // ===== Leave Type / Date =====
         void FillLeaveTypes()
         {
             ddlLeaveType.Items.Clear();
@@ -151,12 +137,11 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
         {
             DateTime f, t;
             if (TryDate(txtFromDate.Text, out f) && (!TryDate(txtTillDate.Text, out t) || t < f))
-                txtTillDate.Text = f.ToString("yyyy-MM-dd");   // Till কখনো From এর আগে নয়
+                txtTillDate.Text = f.ToString("yyyy-MM-dd");
             try { RefreshRemaining(); }
             catch (Exception ex) { Toast("Error: " + ex.Message); }
         }
 
-        // From Date এর বছর অনুযায়ী অবশিষ্ট ছুটি
         void RefreshRemaining()
         {
             if (EmpNo == "" || ddlLeaveType.SelectedValue == "")
@@ -176,29 +161,18 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             return dt.Rows.Count > 0 ? S(dt.Rows[0][4]) : "0";
         }
 
-        // নতুন এন্ট্রির সময় ছুটির ধরন অনুযায়ী ডিফল্ট Purpose
         void SetDefaultPurpose()
         {
             if (FromList) return;
-            string t = ddlLeaveType.SelectedItem != null ? ddlLeaveType.SelectedItem.Text : "";
+            string t = LeaveTypeText();
             string p = "";
-
-            if (IsWorker)
-            {
-                if (t == "Casual Leave") p = "cvwievwiK mgm¨vi Kvi‡b|";
-                else if (t == "Sick Leave") p = "kvwiwiK Amy¯’Zvi Kvi‡b|";
-                else if (t == "Maternity Leave") p = "gvZ…Z¡ Kvjxb QzwU |";
-            }
-            else
-            {
-                if (t == "Casual Leave") p = "Due to Family Problem.";
-                else if (t == "Sick Leave") p = "Due to physical illness.";
-                else if (t == "Maternity Leave") p = "Due to Maternity Problem";
-            }
+            if (t == "Casual Leave") p = IsWorker ? "পারিবারিক সমস্যার কারনে" : "Due to Family Problem.";
+            else if (t == "Sick Leave") p = IsWorker ? "অসুস্থতার কারনে" : "Due to physical illness.";
+            else if (t == "Maternity Leave") p = IsWorker ? "মাতৃত্বের কারনে" : "Due to Maternity Problem";
             txtPurpose.Text = p;
         }
 
-        // ================= Address চেকবক্স =================
+        // ===== Address =====
         protected void chkPermanent_CheckedChanged(object sender, EventArgs e)
         {
             if (!chkPermanent.Checked) return;
@@ -228,7 +202,6 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
 
             try
             {
-                // কলামের নাম উপরের ধ্রুবক থেকে, ইউজার ইনপুট থেকে নয়
                 DataTable dt = Fill("SELECT " + string.Join(",", cols) + " FROM Employee_Personal_Information_new WHERE ID_No=@id", Sp("@id", id));
                 if (dt.Rows.Count == 0) return;
 
@@ -241,7 +214,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             catch (Exception ex) { Toast("Address load error: " + ex.Message); }
         }
 
-        // ================= তালিকা =================
+        // ===== List =====
         void BindList()
         {
             var list = new List<LeaveRow>();
@@ -249,7 +222,6 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             {
                 DataTable dt = Fill("SELECT * FROM View_Leave_Application_For_List_View WHERE Status=1 ORDER BY ID_no ASC");
                 foreach (DataRow r in dt.Rows)
-                {
                     list.Add(new LeaveRow
                     {
                         ApplyNo = S(r[0]),
@@ -259,7 +231,6 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
                         TillDate = FmtDate(r[6]),
                         Days = S(r[12])
                     });
-                }
             }
             catch (Exception ex) { Toast("List load error: " + ex.Message); }
 
@@ -272,14 +243,13 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
                 : "Showing <span class=\"font-medium text-slate-700\">" + list.Count + "</span> entries";
         }
 
-        // তালিকার সারিতে ক্লিক = ফর্মে লোড
         protected void rptApplications_ItemCommand(object source, RepeaterCommandEventArgs e)
         {
             if (e.CommandName != "pick") return;
             try
             {
                 LoadApplication(Server.HtmlDecode(Convert.ToString(e.CommandArgument)));
-                BindList();   // নির্বাচিত সারি হাইলাইট
+                BindList();
             }
             catch (Exception ex) { Toast("Error: " + ex.Message); }
         }
@@ -294,15 +264,18 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             hfApplyNo.Value = applyNo;
             FromList = true;
 
-            txtEmployeeId.Text = S(r[1]);
+            txtEmployeeId.Text = S(r[1]).Trim();
             txtName.Text = S(r[2]);
             txtDesignation.Text = S(r[3]);
 
+            // DB কলামে বাড়তি space থাকতে পারে, তাই Trim করে মিলানো
             ddlLeaveType.ClearSelection();
-            string lt = S(r[4]);
-            ListItem li = ddlLeaveType.Items.FindByText(lt);
-            if (li == null) { li = new ListItem(lt, ""); ddlLeaveType.Items.Add(li); }
-            li.Selected = true;
+            string lt = S(r[4]).Trim();
+            ListItem li = null;
+            foreach (ListItem x in ddlLeaveType.Items)
+                if (string.Equals(x.Text.Trim(), lt, StringComparison.OrdinalIgnoreCase)) { li = x; break; }
+            if (li != null) li.Selected = true;
+            else Toast("Leave type '" + lt + "' not found. Please select it again.");
 
             DateTime d;
             txtFromDate.Text = DateTime.TryParse(S(r[5]), out d) ? d.ToString("yyyy-MM-dd") : "";
@@ -312,22 +285,14 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             txtAddress.Text = S(r[9]);
             txtAlternate.Text = S(r[10]);
 
-            // কর্মচারীর Emp No ও Category
-            DataTable em = Fill("SELECT * FROM Employee_View_new WHERE ID_no=@id", Sp("@id", txtEmployeeId.Text.Trim()));
-            if (em.Rows.Count > 0)
-            {
-                EmpNo = S(em.Rows[0][0]);
-                Category = S(em.Rows[0][14]);
-                JoinStatus = S(em.Rows[0][6]);
-                DateTime sep;
-                SepDate = DateTime.TryParse(S(em.Rows[0][7]), out sep) ? sep.ToString("yyyy-MM-dd") : "";
-            }
-            else { EmpNo = Category = JoinStatus = SepDate = ""; }
+            DataTable em = Fill("SELECT * FROM Employee_View_new WHERE ID_no=@id", Sp("@id", txtEmployeeId.Text));
+            if (em.Rows.Count > 0) SetEmployeeState(em.Rows[0]);
+            else EmpNo = Category = JoinStatus = SepDate = "";
 
             RefreshRemaining();
         }
 
-        // ================= বাটন ইভেন্ট =================
+        // ===== Buttons =====
         protected void btnSave_Click(object sender, EventArgs e)
         {
             try
@@ -350,20 +315,43 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
         {
             try
             {
-                if (hfApplyNo.Value == "") { Toast("Select an application from the list first."); return; }
+                string applyNo = hfApplyNo.Value;
+                if (applyNo == "") { Toast("Select an application from the list first."); return; }
 
                 DateTime from, till;
                 string err = CheckEntry(false, out from, out till);
                 if (err != null) { Toast(err); return; }
 
-                RunSaveProc("Pro_Leave_Appliction_Update", hfApplyNo.Value, from, till);
+                RunSaveProc("Pro_Leave_Appliction_Update", applyNo, from, till);
+
+                string notSaved = UnsavedFields(applyNo, from, till);
+                BindList();
+                if (notSaved != "") { Toast("Update failed. Not changed: " + notSaved); return; }
 
                 hfApplyNo.Value = "";
                 FromList = false;
-                BindList();
                 Toast("Leave application updated successfully.");
             }
             catch (Exception ex) { Toast("Error: " + ex.Message); }
+        }
+
+        // Update এর পর ডাটাবেসের মান ফর্মের সাথে মিলিয়ে দেখে
+        string UnsavedFields(string applyNo, DateTime from, DateTime till)
+        {
+            DataTable dt = Fill("SELECT * FROM View_Leave_Application_For_List_View WHERE Apply_No=@a", Sp("@a", applyNo));
+            if (dt.Rows.Count == 0) return "application not found";
+
+            DataRow r = dt.Rows[0];
+            var bad = new List<string>();
+            DateTime d;
+            if (!string.Equals(S(r[4]).Trim(), LeaveTypeText().Trim(), StringComparison.OrdinalIgnoreCase)) bad.Add("Leave Type");
+            if (!DateTime.TryParse(S(r[5]), out d) || d.Date != from) bad.Add("From Date");
+            if (!DateTime.TryParse(S(r[6]), out d) || d.Date != till) bad.Add("Till Date");
+            if (Norm(S(r[7])) != Norm(txtPurpose.Text)) bad.Add("Purpose");
+            if (Norm(S(r[8])) != Norm(txtPhone.Text)) bad.Add("Phone");
+            if (Norm(S(r[9])) != Norm(txtAddress.Text)) bad.Add("Address");
+            if (Norm(S(r[10])) != Norm(txtAlternate.Text)) bad.Add("Alternate Person");
+            return string.Join(", ", bad);
         }
 
         protected void btnDelete_Click(object sender, EventArgs e)
@@ -373,18 +361,10 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
                 if (hfApplyNo.Value == "") { Toast("Select an application from the list first."); return; }
 
                 DataTable dt = Fill("SELECT * FROM View_Leave_Application_For_List_View WHERE Apply_No=@a", Sp("@a", hfApplyNo.Value));
-                if (dt.Rows.Count == 0 || S(dt.Rows[0][11]) != "1")
-                {
-                    Toast("Only open applications can be deleted.");
-                    return;
-                }
+                if (dt.Rows.Count == 0 || S(dt.Rows[0][11]) != "1") { Toast("Only open applications can be deleted."); return; }
 
                 DateTime from, till;
-                if (!TryDate(txtFromDate.Text, out from) || !TryDate(txtTillDate.Text, out till))
-                {
-                    Toast("Invalid date.");
-                    return;
-                }
+                if (!TryDate(txtFromDate.Text, out from) || !TryDate(txtTillDate.Text, out till)) { Toast("Invalid date."); return; }
 
                 ExecProc("Pro_Leave_Appliction_Delete",
                     Sp("@Application_Code", hfApplyNo.Value),
@@ -400,7 +380,6 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             catch (Exception ex) { Toast("Error: " + ex.Message); }
         }
 
-        // রিপোর্ট: নাম ও শর্ত Session এ রেখে রিপোর্ট পেজে পাঠায় (নতুন ট্যাবে খোলে)
         protected void btnApplication_Click(object sender, EventArgs e)
         {
             DateTime from, till;
@@ -410,14 +389,11 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
                 return;
             }
 
-            string reportName = IsWorker ? "Leave_Application_RPT" : "Leave_Application_RPT_English";
-            string prm = " and Employee_information_new.ID_no='" + Esc(txtEmployeeId.Text.Trim()) + "'" +
-                         " and Years ='" + from.Year + "' and Status=1" +
-                         " and [From_Date]='" + from.ToString(DbDateFmt, Inv) + "'" +
-                         " and Till_Date='" + till.ToString(DbDateFmt, Inv) + "'";
-
-            Session["LeaveRpt_Name"] = reportName;
-            Session["LeaveRpt_Prm"] = prm;
+            Session["LeaveRpt_Name"] = IsWorker ? "Leave_Application_RPT" : "Leave_Application_RPT_English";
+            Session["LeaveRpt_Prm"] = " and Employee_information_new.ID_no='" + Esc(txtEmployeeId.Text.Trim()) + "'" +
+                                      " and Years ='" + from.Year + "' and Status=1" +
+                                      " and [From_Date]='" + from.ToString(DbDateFmt, Inv) + "'" +
+                                      " and Till_Date='" + till.ToString(DbDateFmt, Inv) + "'";
 
             Response.Redirect(ReportPage, false);
             Context.ApplicationInstance.CompleteRequest();
@@ -430,8 +406,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             Toast("Form cleared.");
         }
 
-        // ================= যাচাই (Desktop এর নিয়মগুলো) =================
-        // isNew=true: Save, false: Update। সমস্যা থাকলে বার্তা ফেরত দেয়, নাহলে null।
+        // ===== Validation =====
         string CheckEntry(bool isNew, out DateTime from, out DateTime till)
         {
             from = till = DateTime.MinValue;
@@ -441,31 +416,26 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             if (!TryDate(txtFromDate.Text, out from) || !TryDate(txtTillDate.Text, out till)) return "Invalid date.";
             if (from > till) return "Date range wrong.";
 
-            // মাস লক
             DataTable lk = Fill("SELECT * FROM Lock_Months WHERE DATEPART(MONTH,Lock_Month)=@m AND DATEPART(YEAR,Lock_Month)=@y",
                                 Sp("@m", from.Month), Sp("@y", from.Year));
             foreach (DataRow r in lk.Rows)
                 if (S(r[6]) == "Lock") return "This month is locked.";
 
-            // ছুটির ব্যালেন্স (শুধু নতুন আবেদনে)
             if (isNew)
             {
                 decimal bal;
                 if (!decimal.TryParse(BalanceText(from.Year), NumberStyles.Any, Inv, out bal) || bal <= 0)
                     return "Your '" + LeaveTypeText() + "' leave balance is zero.";
 
-                // চাকরি ছেড়ে গেছে কিনা
                 DateTime sep;
                 if (JoinStatus != "Active" && DateTime.TryParse(SepDate, out sep) && sep < till)
                     return "This employee separated.";
             }
 
-            // উপস্থিত/Late থাকলে আবেদন নয়
             DataTable at = Fill("SELECT att_status FROM emp_Attendance WHERE EMP_NO=@e AND Work_date BETWEEN @f AND @t AND att_status IN ('Present','Late')",
                                 Sp("@e", EmpNo), Sp("@f", from), Sp("@t", till));
             if (at.Rows.Count > 0) return "Application entry denied: employee is '" + S(at.Rows[0][0]) + "' in this date range.";
 
-            // একই তারিখে খোলা আবেদন আছে কিনা (শুধু নতুনে)
             if (isNew)
             {
                 DataTable ap = Fill("SELECT * FROM Leave_Application WHERE ID_no=@id AND @f BETWEEN From_Date AND Till_Date",
@@ -473,7 +443,6 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
                 if (ap.Rows.Count > 0) return "Already application exists. Please wait for confirmation.";
             }
 
-            // নিশ্চিত হওয়া ছুটি আছে কিনা
             DataTable cf = Fill("SELECT * FROM Leave_Application_Confirm WHERE [Status]=2 AND ID_no=@id AND (Apply_Date BETWEEN @f AND @t)",
                                 Sp("@id", txtEmployeeId.Text.Trim()), Sp("@f", from), Sp("@t", till));
             if (cf.Rows.Count > 0) return "Leave application already exists on this date.";
@@ -497,7 +466,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
                 Sp("@Alternate_Person", txtAlternate.Text));
         }
 
-        // ================= সাহায্যকারী =================
+        // ===== Helpers =====
         void ClearEntry(bool clearEmployee)
         {
             hfApplyNo.Value = "";
@@ -519,10 +488,9 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             return ddlLeaveType.SelectedItem != null ? ddlLeaveType.SelectedItem.Text : "";
         }
 
-        static string S(object o)
-        {
-            return o == null || o == DBNull.Value ? "" : Convert.ToString(o);
-        }
+        static string Norm(string s) { return (s ?? "").Replace("\r\n", "\n").Trim(); }
+
+        static string S(object o) { return o == null || o == DBNull.Value ? "" : Convert.ToString(o); }
 
         static string FmtDate(object o)
         {
@@ -537,10 +505,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
 
         static string Esc(string s) { return (s ?? "").Replace("'", "''"); }
 
-        static SqlParameter Sp(string name, object value)
-        {
-            return new SqlParameter(name, value ?? DBNull.Value);
-        }
+        static SqlParameter Sp(string name, object value) { return new SqlParameter(name, value ?? DBNull.Value); }
 
         DataTable Fill(string sql, params SqlParameter[] ps)
         {
