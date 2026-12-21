@@ -7,63 +7,41 @@ using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-using System.Web;
-using System.Web.UI;
-using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.HRMPayroll
 {
     public partial class HRMDashboard : System.Web.UI.Page
     {
-        // আপনার HRMReports এর মতোই একই কানেকশন ক্লাস
         PayrollDB conn = new PayrollDB();
 
-        // কার্ডে ক্লিক করলে যে রিপোর্ট পেজ খুলবে (ফোল্ডার ভিন্ন হলে এখানে বদলান)
         const string AttendancePage = "~/HRMPayroll/HRMPayrollReports/AttendanceReport/AttendanceReportView.aspx";
         const string EmployeeListPage = "~/HRMPayroll/HRMPayrollReports/HRReports/ActiveEmployeeListReport.aspx";
         const string IncrementPage = "~/HRMPayroll/HRMPayrollReports/HRReports/ActiveEmployeeListLastIncrement.aspx";
 
-        // =====================================================================
-        // কোন কার্ডের ডাটা কোথা থেকে আসছে
-        //  ✔ নিশ্চিত  : View_Emp + Resign_Status (আপনার HRMReports এ ব্যবহৃত)
-        //  ? অনুমান   : নিচে ? চিহ্নিত Table/Column — আপনার ডাটাবেস অনুযায়ী বদলান
-        // @Today = আজ, @MonthStart = মাসের ১ তারিখ, @MonthEnd = পরের মাসের ১ তারিখ
-        // =====================================================================
+        // @Today = নির্বাচিত তারিখ, @MonthStart / @MonthEnd = ঐ মাসের সীমা
+        const string ActiveOnDate =
+            "(Joining_Date IS NULL OR Joining_Date < DATEADD(day,1,@Today)) " +
+            "AND (Resign_Status = 'Active' OR Resign_Date >= DATEADD(day,1,@Today))";
+        const string SqlTotalEmployee = "SELECT COUNT(*) FROM Employee_information_new WHERE " + ActiveOnDate;
 
-        // 1. Total Employee ✔
-        const string SqlTotalEmployee = "SELECT COUNT(*) FROM Employee_information_new WHERE Resign_Status = 'Active'";
-
-        // 2-4. Present / Late / Absent (AttendanceReportView এর একই শর্ত, যাতে সংখ্যা মেলে)
         const string NotHoliday =
             "ISNULL(LTRIM(RTRIM(CAST(a.Holiday AS nvarchar(50)))),'') IN ('','0','No','N/A','--')";
-
         const string SqlPresent =
             "SELECT COUNT(DISTINCT a.EMP_NO) FROM emp_Attendance a " +
             "WHERE CAST(a.Work_date AS date) = @Today AND a.att_status = 'Present' AND " + NotHoliday;
-        const string SqlLate =
-            "SELECT COUNT(DISTINCT a.EMP_NO) FROM emp_Attendance a " +
-            "WHERE CAST(a.Work_date AS date) = @Today AND a.att_status = 'Present' AND " + NotHoliday +
-            " AND ISNULL(TRY_CAST(a.Late_min AS decimal(18,2)), 0) > 0";
+        const string SqlLate = SqlPresent + " AND ISNULL(TRY_CAST(a.Late_min AS decimal(18,2)), 0) > 0";
         const string SqlAbsent =
             "SELECT COUNT(DISTINCT a.EMP_NO) FROM emp_Attendance a " +
             "WHERE CAST(a.Work_date AS date) = @Today AND a.att_status = 'Absent' AND " + NotHoliday;
-
-        // 5. Holiday ? (এই মাসের ছুটির দিন)
         const string SqlHoliday =
             "SELECT COUNT(DISTINCT ID_no) FROM emp_Attendance " +
-            "WHERE CAST(Work_date AS date) = @Today AND att_status in('WO','FH','GH')";
-
-        // 6. This Month Increment (এই মাসে Confirm হওয়া ইনক্রিমেন্ট)
+            "WHERE CAST(Work_date AS date) = @Today AND att_status IN ('WO','FH','GH')";
+        const string SqlLeave =
+            "SELECT COUNT(DISTINCT ID_no) FROM emp_Attendance " +
+            "WHERE CAST(Work_date AS date) = @Today AND att_status IN ('CL','SL','EL')";
         const string SqlIncrement =
             "SELECT COUNT(DISTINCT ID_No) FROM View_Increment_History WHERE Status_Name = 'Confirm' " +
             "AND Efective_Date >= @MonthStart AND Efective_Date < @MonthEnd";
-
-        // 7. Total Leave ? (আজ ছুটিতে থাকা)
-        const string SqlLeave =
-            "SELECT COUNT(DISTINCT ID_no) FROM emp_Attendance " +
-            "WHERE CAST(Work_date AS date) = @Today AND att_status in('CL','SL','EL')";
-
-        // 8-10. New Join / Resign / Lefty ✔ স্ট্যাটাস, ? তারিখের কলাম (View_Emp এ থাকলে)
         const string SqlNewJoin =
             "SELECT COUNT(*) FROM Employee_information_new " +
             "WHERE Joining_Date >= @MonthStart AND Joining_Date < @MonthEnd";
@@ -74,17 +52,10 @@ namespace Nexa_ERP.HRMPayroll
             "SELECT COUNT(*) FROM Employee_information_new WHERE Resign_Status = 'Left' " +
             "AND Resign_Date >= @MonthStart AND Resign_Date < @MonthEnd";
 
-        // =====================================================================
-        // নতুন যোগ: কার্ভ/চার্টের SQL (আগের Table/Column ই ব্যবহার হয়েছে)
-        // =====================================================================
-
-        // শেষ ৭ দিনের হাজিরা (Present + Late) — দিন অনুযায়ী
         const string SqlAtt7 =
             "SELECT CAST(Work_date AS date) AS d, att_status, COUNT(DISTINCT ID_no) AS c FROM emp_Attendance " +
             "WHERE Work_date >= @From AND Work_date < @To AND att_status IN ('Present','Late','Absent') " +
             "GROUP BY CAST(Work_date AS date), att_status";
-
-        // শেষ ৬ মাস — মাস অনুযায়ী (Year, Month, Count)
         const string SqlJoin6 =
             "SELECT YEAR(Joining_Date), MONTH(Joining_Date), COUNT(*) FROM Employee_information_new " +
             "WHERE Joining_Date >= @From AND Joining_Date < @To " +
@@ -98,24 +69,44 @@ namespace Nexa_ERP.HRMPayroll
             "WHERE Resign_Status = 'Left' AND Resign_Date >= @From AND Resign_Date < @To " +
             "GROUP BY YEAR(Resign_Date), MONTH(Resign_Date)";
 
-        // .aspx এর <script> এ এই ভ্যালুগুলো বসে (JSON array)
         public string AttLabels = "[]";
-        public string AttData = "[]";        // Present
-        public string AttLateData = "[]";    // Late
-        public string AttAbsentData = "[]";  // Absent
+        public string AttData = "[]";
+        public string AttLateData = "[]";
+        public string AttAbsentData = "[]";
         public string MonLabels = "[]";
         public string JoinData = "[]";
         public string ResignData = "[]";
         public string LeftyData = "[]";
 
-        // ---------------------------------------------------------------------
         readonly StringBuilder errors = new StringBuilder();
+
+        // ---------- তারিখ ----------
+        static bool TryDate(string s, out DateTime d)
+        {
+            return DateTime.TryParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)
+                   && d.Year >= 1900 && d.Year <= 9000;
+        }
+
+        static string Iso(DateTime d)
+        {
+            return d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+
+        DateTime SelectedDate
+        {
+            get { DateTime d; return TryDate(txtDate.Text, out d) ? d : DateTime.Today; }
+        }
+
+        public string DateKey { get { return Iso(SelectedDate); } }
 
         protected void Page_Load(object sender, EventArgs e)
         {
             if (IsPostBack) return;
 
-            // কার্ডে ক্লিক করলে URL এ ?open=কার্ডের নাম আসে
+            DateTime d;
+            if (!TryDate(Request.QueryString["date"], out d)) d = DateTime.Today;
+            txtDate.Text = Iso(d);
+
             CardReport card;
             if (Cards.TryGetValue(Request.QueryString["open"] ?? "", out card) && OpenReport(card))
                 return;
@@ -123,22 +114,26 @@ namespace Nexa_ERP.HRMPayroll
             LoadDashboard();
         }
 
-        protected void btnRefresh_Click(object sender, EventArgs e)
+        protected void txtDate_TextChanged(object sender, EventArgs e)
         {
+            txtDate.Text = DateKey;
             LoadDashboard();
         }
 
-        // =====================================================================
-        // কার্ড -> রিপোর্ট
-        // =====================================================================
-        class CardReport
+        protected void btnRefresh_Click(object sender, EventArgs e)
         {
-            public int Rc;          // প্রতিটি কার্ডের আলাদা ব্যাচ নম্বর, যাতে এক ট্যাব অন্যটির ডাটা না মোছে
-            public string Ids;      // রিপোর্টে কোন কোন কর্মচারী যাবে (কার্ডের সংখ্যার একই শর্ত)
-            public string Url;      // কোন পেজ খুলবে
+            txtDate.Text = Iso(DateTime.Today);
+            LoadDashboard();
         }
 
-        // হাজিরা থেকে আজকের কর্মচারী
+        // ---------- কার্ড -> রিপোর্ট ----------
+        class CardReport
+        {
+            public int Rc;
+            public string Ids;
+            public string Url;
+        }
+
         const string AttIds =
             "SELECT e.ID_no FROM dbo.emp_Attendance a " +
             "INNER JOIN dbo.Employee_information_new e ON a.EMP_NO = e.Emp_no " +
@@ -152,14 +147,21 @@ namespace Nexa_ERP.HRMPayroll
             { "Absent",    new CardReport { Rc = 900003, Ids = AttIds, Url = AttendancePage + "?report=Absent" } },
             { "Holiday",   new CardReport { Rc = 900004, Ids = AttIds + " AND a.att_status IN ('WO','FH','GH')", Url = AttendancePage + "?report=AllStatus" } },
             { "Leave",     new CardReport { Rc = 900005, Ids = AttIds + " AND a.att_status IN ('CL','SL','EL')", Url = AttendancePage + "?report=AllStatus" } },
-            { "TotalEmp",  new CardReport { Rc = 900006, Ids = EmpIds + "Resign_Status = 'Active'", Url = EmployeeListPage + "?rpt=active" } },
+            { "TotalEmp",  new CardReport { Rc = 900006, Ids = EmpIds + ActiveOnDate, Url = EmployeeListPage + "?rpt=active" } },
             { "NewJoin",   new CardReport { Rc = 900007, Ids = EmpIds + "Joining_Date >= @MonthStart AND Joining_Date < @MonthEnd", Url = EmployeeListPage + "?rpt=newjoin" } },
             { "Resign",    new CardReport { Rc = 900008, Ids = EmpIds + "Resign_Status = 'Resign' AND Resign_Date >= @MonthStart AND Resign_Date < @MonthEnd", Url = EmployeeListPage + "?rpt=separation" } },
             { "Lefty",     new CardReport { Rc = 900009, Ids = EmpIds + "Resign_Status = 'Left' AND Resign_Date >= @MonthStart AND Resign_Date < @MonthEnd", Url = EmployeeListPage + "?rpt=separation" } },
             { "Increment", new CardReport { Rc = 900010, Ids = "SELECT ID_No AS ID_no FROM dbo.View_Increment_History WHERE Status_Name = 'Confirm' AND Efective_Date >= @MonthStart AND Efective_Date < @MonthEnd", Url = IncrementPage + "?type=increment" } }
         };
 
-        // কর্মচারীদের ID z_Test_ID তে রেখে রিপোর্ট পেজ খোলে
+        static void AddDates(SqlCommand cmd, DateTime date)
+        {
+            DateTime monthStart = new DateTime(date.Year, date.Month, 1);
+            cmd.Parameters.Add("@Today", SqlDbType.Date).Value = date;
+            cmd.Parameters.Add("@MonthStart", SqlDbType.Date).Value = monthStart;
+            cmd.Parameters.Add("@MonthEnd", SqlDbType.Date).Value = monthStart.AddMonths(1);
+        }
+
         bool OpenReport(CardReport card)
         {
             long user = HRFilters.UserCode;
@@ -169,10 +171,7 @@ namespace Nexa_ERP.HRMPayroll
                 return false;
             }
 
-            DateTime today = DateTime.Today;
-            DateTime monthStart = new DateTime(today.Year, today.Month, 1);
-            DateTime monthEnd = monthStart.AddMonths(1);
-
+            DateTime date = SelectedDate;
             string sql =
                 "SET XACT_ABORT ON; BEGIN TRAN; " +
                 "DELETE FROM dbo.z_Test_ID WHERE User_ID = @u AND From_Code = @rc; " +
@@ -190,9 +189,7 @@ namespace Nexa_ERP.HRMPayroll
                         cmd.CommandTimeout = 60;
                         cmd.Parameters.Add("@u", SqlDbType.BigInt).Value = user;
                         cmd.Parameters.Add("@rc", SqlDbType.BigInt).Value = card.Rc;
-                        cmd.Parameters.Add("@Today", SqlDbType.Date).Value = today;
-                        cmd.Parameters.Add("@MonthStart", SqlDbType.Date).Value = monthStart;
-                        cmd.Parameters.Add("@MonthEnd", SqlDbType.Date).Value = monthEnd;
+                        AddDates(cmd, date);
                         cmd.ExecuteNonQuery();
                     }
                 }
@@ -203,24 +200,20 @@ namespace Nexa_ERP.HRMPayroll
                 return false;
             }
 
-            // from/till = হাজিরা রিপোর্টের তারিখ, jf/jt = New Join রিপোর্টের তারিখ
-            var ci = CultureInfo.InvariantCulture;
-            string day = today.ToString("yyyy-MM-dd", ci);
+            DateTime monthStart = new DateTime(date.Year, date.Month, 1);
             Response.Redirect(card.Url + "&rc=" + card.Rc +
-                              "&from=" + day + "&till=" + day +
-                              "&jf=" + monthStart.ToString("yyyy-MM-dd", ci) +
-                              "&jt=" + monthEnd.AddDays(-1).ToString("yyyy-MM-dd", ci));
+                              "&from=" + Iso(date) + "&till=" + Iso(date) +
+                              "&jf=" + Iso(monthStart) +
+                              "&jt=" + Iso(monthStart.AddMonths(1).AddDays(-1)));
             return true;
         }
 
+        // ---------- ড্যাশবোর্ড ----------
         void LoadDashboard()
         {
-            DateTime today = DateTime.Today;
-            DateTime monthStart = new DateTime(today.Year, today.Month, 1);
-            DateTime monthEnd = monthStart.AddMonths(1);
-
-            lblToday.Text = today.ToString("dd MMM yyyy");
-            lblMonth.Text = today.ToString("MMMM yyyy");
+            DateTime date = SelectedDate;
+            lblToday.Text = date.ToString("dd MMM yyyy");
+            lblMonth.Text = date.ToString("MMMM yyyy");
 
             try
             {
@@ -228,19 +221,18 @@ namespace Nexa_ERP.HRMPayroll
                 {
                     if (con.State != ConnectionState.Open) con.Open();
 
-                    lblTotalEmp.Text = Count(con, "Total Employee", SqlTotalEmployee, today, monthStart, monthEnd);
-                    lblPresent.Text = Count(con, "Total Present", SqlPresent, today, monthStart, monthEnd);
-                    lblLate.Text = Count(con, "Total Late", SqlLate, today, monthStart, monthEnd);
-                    lblAbsent.Text = Count(con, "Total Absent", SqlAbsent, today, monthStart, monthEnd);
-                    lblHoliday.Text = Count(con, "Total Holiday", SqlHoliday, today, monthStart, monthEnd);
-                    lblIncrement.Text = Count(con, "Increment", SqlIncrement, today, monthStart, monthEnd);
-                    lblLeave.Text = Count(con, "Total Leave", SqlLeave, today, monthStart, monthEnd);
-                    lblNewJoin.Text = Count(con, "New Join", SqlNewJoin, today, monthStart, monthEnd);
-                    lblResign.Text = Count(con, "Total Resign", SqlResign, today, monthStart, monthEnd);
-                    lblLefty.Text = Count(con, "Total Lefty", SqlLefty, today, monthStart, monthEnd);
+                    lblTotalEmp.Text = Count(con, "Total Employee", SqlTotalEmployee, date);
+                    lblPresent.Text = Count(con, "Total Present", SqlPresent, date);
+                    lblLate.Text = Count(con, "Total Late", SqlLate, date);
+                    lblAbsent.Text = Count(con, "Total Absent", SqlAbsent, date);
+                    lblHoliday.Text = Count(con, "Total Holiday", SqlHoliday, date);
+                    lblIncrement.Text = Count(con, "Increment", SqlIncrement, date);
+                    lblLeave.Text = Count(con, "Total Leave", SqlLeave, date);
+                    lblNewJoin.Text = Count(con, "New Join", SqlNewJoin, date);
+                    lblResign.Text = Count(con, "Total Resign", SqlResign, date);
+                    lblLefty.Text = Count(con, "Total Lefty", SqlLefty, date);
 
-                    // ---- নতুন যোগ: চার্ট ডাটা ----
-                    LoadCharts(con, today, monthStart);
+                    LoadCharts(con, date);
                 }
             }
             catch (Exception ex)
@@ -255,17 +247,14 @@ namespace Nexa_ERP.HRMPayroll
             }
         }
 
-        // একটি কার্ড ব্যর্থ হলে বাকিগুলো চলবে; ওই কার্ডে 0 দেখাবে
-        string Count(SqlConnection con, string title, string sql, DateTime today, DateTime monthStart, DateTime monthEnd)
+        string Count(SqlConnection con, string title, string sql, DateTime date)
         {
             try
             {
                 using (var cmd = new SqlCommand(sql, con))
                 {
                     cmd.CommandTimeout = 60;
-                    cmd.Parameters.Add("@Today", SqlDbType.Date).Value = today;
-                    cmd.Parameters.Add("@MonthStart", SqlDbType.Date).Value = monthStart;
-                    cmd.Parameters.Add("@MonthEnd", SqlDbType.Date).Value = monthEnd;
+                    AddDates(cmd, date);
                     object r = cmd.ExecuteScalar();
                     return (r == null || r == DBNull.Value) ? "0" : Convert.ToInt32(r).ToString("N0");
                 }
@@ -277,16 +266,11 @@ namespace Nexa_ERP.HRMPayroll
             }
         }
 
-        // =====================================================================
-        // নতুন যোগ: চার্টের মেথডগুলো
-        // =====================================================================
-        void LoadCharts(SqlConnection con, DateTime today, DateTime monthStart)
+        // ---------- চার্ট (নির্বাচিত তারিখ পর্যন্ত) ----------
+        void LoadCharts(SqlConnection con, DateTime date)
         {
             var ci = CultureInfo.InvariantCulture;
-
-            // ---- শেষ ৭ দিন (আজ সহ) ----
-            DateTime attFrom = today.AddDays(-6);
-            DateTime attTo = today.AddDays(1);
+            DateTime attFrom = date.AddDays(-6);
             var attMap = new Dictionary<string, int>();
             try
             {
@@ -294,7 +278,7 @@ namespace Nexa_ERP.HRMPayroll
                 {
                     cmd.CommandTimeout = 60;
                     cmd.Parameters.Add("@From", SqlDbType.Date).Value = attFrom;
-                    cmd.Parameters.Add("@To", SqlDbType.Date).Value = attTo;
+                    cmd.Parameters.Add("@To", SqlDbType.Date).Value = date.AddDays(1);
                     using (var rd = cmd.ExecuteReader())
                         while (rd.Read())
                             attMap[Convert.ToDateTime(rd[0]).ToString("yyyyMMdd") + "|" + Convert.ToString(rd[1]).Trim().ToLowerInvariant()] = Convert.ToInt32(rd[2]);
@@ -305,39 +289,28 @@ namespace Nexa_ERP.HRMPayroll
                 errors.Append("• Attendance 7 Days: ").Append(Server.HtmlEncode(ex.Message)).Append("<br/>");
             }
 
-            var attLabels = new List<string>();
-            var attPresent = new List<int>();
-            var attLate = new List<int>();
-            var attAbsent = new List<int>();
-            for (int i = 0; i < 7; i++)
+            var days = Enumerable.Range(0, 7).Select(i => attFrom.AddDays(i)).ToList();
+            Func<string, List<int>> series = status => days.Select(d =>
             {
-                DateTime d = attFrom.AddDays(i);
-                string k = d.ToString("yyyyMMdd");
-                attLabels.Add(d.ToString("dd MMM", ci));
-                attPresent.Add(attMap.ContainsKey(k + "|present") ? attMap[k + "|present"] : 0);
-                attLate.Add(attMap.ContainsKey(k + "|late") ? attMap[k + "|late"] : 0);
-                attAbsent.Add(attMap.ContainsKey(k + "|absent") ? attMap[k + "|absent"] : 0);
-            }
-            AttLabels = ToJson(attLabels);
-            AttData = ToJson(attPresent);
-            AttLateData = ToJson(attLate);
-            AttAbsentData = ToJson(attAbsent);
+                int v;
+                return attMap.TryGetValue(d.ToString("yyyyMMdd") + "|" + status, out v) ? v : 0;
+            }).ToList();
 
-            // ---- শেষ ৬ মাস (চলতি মাস সহ) ----
+            AttLabels = ToJson(days.Select(d => d.ToString("dd MMM", ci)));
+            AttData = ToJson(series("present"));
+            AttLateData = ToJson(series("late"));
+            AttAbsentData = ToJson(series("absent"));
+
+            DateTime monthStart = new DateTime(date.Year, date.Month, 1);
             DateTime monFrom = monthStart.AddMonths(-5);
             DateTime monTo = monthStart.AddMonths(1);
-
-            var monLabels = new List<string>();
-            for (int i = 0; i < 6; i++)
-                monLabels.Add(monFrom.AddMonths(i).ToString("MMM yy", ci));
-            MonLabels = ToJson(monLabels);
+            MonLabels = ToJson(Enumerable.Range(0, 6).Select(i => monFrom.AddMonths(i).ToString("MMM yy", ci)));
 
             JoinData = ToJson(MonthlySeries(con, "Join 6 Months", SqlJoin6, monFrom, monTo));
             ResignData = ToJson(MonthlySeries(con, "Resign 6 Months", SqlResign6, monFrom, monTo));
             LeftyData = ToJson(MonthlySeries(con, "Lefty 6 Months", SqlLefty6, monFrom, monTo));
         }
 
-        // ৬টি মাসের সংখ্যা ফেরত দেয়; ব্যর্থ হলে সব 0
         List<int> MonthlySeries(SqlConnection con, string title, string sql, DateTime from, DateTime to)
         {
             var map = new Dictionary<int, int>();
@@ -362,8 +335,8 @@ namespace Nexa_ERP.HRMPayroll
             for (int i = 0; i < 6; i++)
             {
                 DateTime m = from.AddMonths(i);
-                int key = m.Year * 100 + m.Month;
-                result.Add(map.ContainsKey(key) ? map[key] : 0);
+                int v;
+                result.Add(map.TryGetValue(m.Year * 100 + m.Month, out v) ? v : 0);
             }
             return result;
         }

@@ -14,8 +14,8 @@ namespace Nexa_ERP.Production.SewingProduction
 {
     public partial class DailySewingTarget : System.Web.UI.Page
     {
-        private const decimal ShiftHours = 8m;                                 // must match SP @ShiftHours
-        private static readonly int[] SlotStartHour = { 8, 9, 10, 11, 13, 14, 15, 16 };   // 12-1 is lunch
+        // 1-2 PM is lunch (the saved slot times are set in usp_SewingTarget_Save). Only the slot clock times live here; every calculation is in the stored procedures.
+        private static readonly int[] SlotStartHour = { 8, 9, 10, 11, 12, 14, 15, 16 };
 
         #region Helpers / DTOs
 
@@ -52,6 +52,25 @@ namespace Nexa_ERP.Production.SewingProduction
 
         public class LookupItem { public string Value; public string Text; }
 
+        /// <summary>Result of dbo.usp_SewingTarget_CalcRow (all numbers are calculated in SQL).</summary>
+        public class CalcResult
+        {
+            public decimal SMV;
+            public int CalcTarget;
+            public int DailyTarget;
+            public bool IsManual;
+            public string Formula;
+            public string Message;
+            public int[] Hourly = new int[8];
+            public bool[] Work = new bool[8];
+            public int[] Cum = new int[8];
+            public int[] Pct = new int[8];
+            public int HourTotal;
+            public int Remaining;
+            public string Badge;
+            public string BadgeKey;
+        }
+
         private class Rights { public bool CanApprove, CanRevise, CanOverride; }
         private Rights R = new Rights();
 
@@ -67,7 +86,14 @@ namespace Nexa_ERP.Production.SewingProduction
         private int? EditIdx { get { return ViewState["EditIdx"] as int?; } set { ViewState["EditIdx"] = value; } }
         private string CurStatus { get { return ViewState["Status"] as string ?? "New"; } set { ViewState["Status"] = value; } }
         private int CurTargetId { get { int i; return int.TryParse(hfTargetId.Value, out i) ? i : 0; } set { hfTargetId.Value = value > 0 ? value.ToString() : ""; } }
-        private int UserId { get { int i; return Session["UserId"] != null && int.TryParse(Session["UserId"].ToString(), out i) ? i : 0; } }
+        private int UserId { get { return CurUser(); } }
+
+        private static int CurUser()
+        {
+            var s = HttpContext.Current != null ? HttpContext.Current.Session : null;
+            int i;
+            return s != null && s["UserId"] != null && int.TryParse(s["UserId"].ToString(), out i) ? i : 0;
+        }
 
         private static DataSet Run(string sp, params SqlParameter[] p)
         {
@@ -82,6 +108,10 @@ namespace Nexa_ERP.Production.SewingProduction
             }
         }
         private static SqlParameter P(string n, object v) { return new SqlParameter(n, v ?? DBNull.Value); }
+        private static SqlParameter Dec(string n, byte precision, byte scale, decimal v)
+        {
+            return new SqlParameter(n, SqlDbType.Decimal) { Precision = precision, Scale = scale, Value = v };
+        }
         private static List<LookupItem> ToItems(DataTable dt, string val, string txt)
         {
             return dt.Rows.Cast<DataRow>().Select(r => new LookupItem { Value = r[val].ToString(), Text = r[txt].ToString() }).ToList();
@@ -92,9 +122,49 @@ namespace Nexa_ERP.Production.SewingProduction
                 throw new UnauthorizedAccessException("Session expired. Please login again.");
         }
 
+        /// <summary>Calls dbo.usp_SewingTarget_CalcRow. No calculation is done in C#.</summary>
+        private static CalcResult CallCalc(int lineId, int buyerId, int styleId, int poId, string color, int manpower, decimal workHours,
+                                           decimal efficiency, bool isManual, int manualTarget, int[] hourly, bool[] work, bool autoDist, bool fromHours, bool validate)
+        {
+            var slots = new DataTable();
+            slots.Columns.Add("SlotNo", typeof(byte)); slots.Columns.Add("IsWork", typeof(bool)); slots.Columns.Add("TargetQty", typeof(int));
+            for (int i = 0; i < 8; i++)
+                slots.Rows.Add((byte)(i + 1), work == null || i >= work.Length ? true : work[i], hourly == null || i >= hourly.Length ? 0 : hourly[i]);
+
+            var ps = new SqlParameter("@Slots", SqlDbType.Structured) { TypeName = "dbo.SewingSlotInputType", Value = slots };
+            DataSet ds = Run("dbo.usp_SewingTarget_CalcRow",
+                P("@LineId", lineId), P("@BuyerId", buyerId), P("@StyleId", styleId), P("@PoId", poId), P("@ColorCode", color),
+                P("@Manpower", manpower), Dec("@WorkingHours", 5, 2, workHours), Dec("@Efficiency", 6, 2, efficiency),
+                P("@IsManual", isManual), P("@ManualTarget", manualTarget), P("@UserId", CurUser()),
+                P("@AutoDistribute", autoDist), P("@FromHours", fromHours), P("@Validate", validate), ps);
+
+            var r = new CalcResult();
+            DataRow m = ds.Tables[0].Rows[0];
+            r.SMV = Convert.ToDecimal(m["SMV"]);
+            r.CalcTarget = Convert.ToInt32(m["CalcTarget"]);
+            r.DailyTarget = Convert.ToInt32(m["DailyTarget"]);
+            r.IsManual = Convert.ToBoolean(m["IsManual"]);
+            r.Formula = m["Formula"].ToString();
+            r.Message = m["ErrMsg"].ToString();
+            foreach (DataRow s in ds.Tables[1].Rows)
+            {
+                int k = Convert.ToInt32(s["SlotNo"]) - 1;
+                r.Hourly[k] = Convert.ToInt32(s["TargetQty"]);
+                r.Work[k] = Convert.ToBoolean(s["IsWork"]);
+                r.Cum[k] = Convert.ToInt32(s["CumQty"]);
+                r.Pct[k] = Convert.ToInt32(s["CumPct"]);
+            }
+            DataRow t = ds.Tables[2].Rows[0];
+            r.HourTotal = Convert.ToInt32(t["HourTotal"]);
+            r.Remaining = Convert.ToInt32(t["Remaining"]);
+            r.Badge = t["Badge"].ToString();
+            r.BadgeKey = t["BadgeKey"].ToString();
+            return r;
+        }
+
         #endregion
 
-        #region AJAX page methods (dependent dropdowns)
+        #region AJAX page methods (dependent dropdowns + live calculation)
 
         [WebMethod] public static List<LookupItem> GetLines(int floorId) { RequireLogin(); return ToItems(Run("dbo.usp_SewingTarget_GetLines", P("@FloorId", floorId)).Tables[0], "LineId", "LineName"); }
         [WebMethod] public static List<LookupItem> GetBuyers(int lineId) { RequireLogin(); return ToItems(Run("dbo.usp_SewingTarget_GetBuyers", P("@LineId", lineId)).Tables[0], "BuyerId", "BuyerName"); }
@@ -107,6 +177,15 @@ namespace Nexa_ERP.Production.SewingProduction
             RequireLogin();
             var dt = Run("dbo.usp_SewingTarget_GetSMV", P("@StyleId", styleId)).Tables[0];
             return dt.Rows.Count == 0 ? 0m : Convert.ToDecimal(dt.Rows[0][0]);
+        }
+
+        /// <summary>Live preview for the entry panel: SMV, target, hourly cumulative/%, totals - all from the stored procedure.</summary>
+        [WebMethod]
+        public static CalcResult CalcRow(int lineId, int buyerId, int styleId, int poId, string colorCode, int manpower, decimal workHours,
+                                         decimal efficiency, bool isManual, int manualTarget, int[] hourly, bool[] work, bool autoDist, bool fromHours)
+        {
+            RequireLogin();
+            return CallCalc(lineId, buyerId, styleId, poId, colorCode, manpower, workHours, efficiency, isManual, manualTarget, hourly, work, autoDist, fromHours, false);
         }
 
         #endregion
@@ -154,11 +233,22 @@ namespace Nexa_ERP.Production.SewingProduction
                          : s == "Rejected" ? "bg-red-100 text-red-600" : s == "Revised" ? "bg-amber-100 text-amber-700" : "bg-gray-200 text-gray-700";
             lblStatus.CssClass = "px-3 py-0.5 rounded-full font-semibold " + color;
 
-            int sum = Items.Sum(i => i.DailyTarget);
-            decimal manHours = Items.Sum(i => i.Manpower * i.WorkHours);
-            lblLineTarget.Text = sum.ToString();
-            txtTotalTarget.Text = sum.ToString();
-            lblTotalMP.Text = Math.Round(manHours / ShiftHours, 0).ToString();   // equivalent manpower - no double counting
+            // totals come from the stored procedure
+            int lineTarget = 0, totalMP = 0;
+            try
+            {
+                var dt = new DataTable();
+                dt.Columns.Add("Manpower", typeof(int)); dt.Columns.Add("WorkingHours", typeof(decimal)); dt.Columns.Add("DailyTarget", typeof(int));
+                foreach (var i in Items) dt.Rows.Add(i.Manpower, i.WorkHours, i.DailyTarget);
+                var p = new SqlParameter("@Items", SqlDbType.Structured) { TypeName = "dbo.SewingSummaryRowType", Value = dt };
+                DataRow r = Run("dbo.usp_SewingTarget_CalcSummary", p).Tables[0].Rows[0];
+                lineTarget = Convert.ToInt32(r["LineTarget"]);
+                totalMP = Convert.ToInt32(r["TotalMP"]);
+            }
+            catch (Exception ex) { ShowMessage("Could not calculate totals. " + ex.Message, false); }
+            lblLineTarget.Text = lineTarget.ToString();
+            txtTotalTarget.Text = lineTarget.ToString();
+            lblTotalMP.Text = totalMP.ToString();
         }
 
         #endregion
@@ -332,30 +422,24 @@ namespace Nexa_ERP.Production.SewingProduction
 
         protected void btnAdd_Click(object sender, EventArgs e)
         {
-            int buyer = FormInt(ddlBuyer), style = FormInt(ddlStyle), po = FormInt(ddlOrder);
+            // only read the screen here; validation + calculation are done by dbo.usp_SewingTarget_CalcRow
+            int buyer = FormInt(ddlBuyer), style = FormInt(ddlStyle), po = FormInt(ddlOrder), line = FormInt(ddlLine);
             string color = Form(ddlColor);
-            if (FormInt(ddlFloor) == 0 || FormInt(ddlLine) == 0) { ShowMessage("Select Floor and Line first.", false); return; }
-            if (buyer == 0 || style == 0 || po == 0 || color == "") { ShowMessage("Select Buyer, Style, Order and Color.", false); return; }
 
-            int mp; decimal hrs, eff;
-            if (!int.TryParse(Form(txtManpower), out mp) || mp <= 0) { ShowMessage("Enter valid Total Manpower.", false); return; }
-            if (!decimal.TryParse(Form(txtWorkHours), NumberStyles.Any, CultureInfo.InvariantCulture, out hrs) || hrs <= 0 || hrs > ShiftHours) { ShowMessage("Working hours must be between 0 and " + ShiftHours + ".", false); return; }
-            if (!decimal.TryParse(Form(txtEfficiency), NumberStyles.Any, CultureInfo.InvariantCulture, out eff) || eff <= 0 || eff > 100) { ShowMessage("Efficiency must be between 1 and 100.", false); return; }
-
-            decimal smv = 0;
-            var d = Run("dbo.usp_SewingTarget_GetSMV", P("@StyleId", style)).Tables[0];
-            if (d.Rows.Count > 0) smv = Convert.ToDecimal(d.Rows[0][0]);
-            if (smv <= 0) { ShowMessage("SMV is missing in Style master for this style.", false); return; }
-
-            int calc = (int)Math.Round(mp * hrs * 60m * eff / 100m / smv, 0, MidpointRounding.AwayFromZero);
-            bool manual = chkManual.Checked && R.CanOverride;
+            int mp; int.TryParse(Form(txtManpower), out mp);
+            decimal hrs, eff;
+            decimal.TryParse(Form(txtWorkHours), NumberStyles.Any, CultureInfo.InvariantCulture, out hrs);
+            decimal.TryParse(Form(txtEfficiency), NumberStyles.Any, CultureInfo.InvariantCulture, out eff);
             int manualQty = 0;
-            if (manual && (!int.TryParse(Form(txtManualTarget), out manualQty) || manualQty < 0)) { ShowMessage("Enter a valid manual target.", false); return; }
-            int daily = manual ? manualQty : calc;
+            if (chkManual.Checked && R.CanOverride && (!int.TryParse(Form(txtManualTarget), out manualQty) || manualQty < 0)) { ShowMessage("Enter a valid manual target.", false); return; }
 
-            int[] h = new int[8]; int hs = 0;
-            for (int i = 0; i < 8; i++) { int v; int.TryParse(Form(HourBox(i + 1)), out v); h[i] = Math.Max(0, v); hs += h[i]; }
-            if (hs > daily) { ShowMessage("Hourly targets (" + hs + ") exceed the daily target (" + daily + ").", false); return; }
+            int[] h = new int[8]; bool[] work = new bool[8];
+            for (int i = 0; i < 8; i++) { int v; int.TryParse(Form(HourBox(i + 1)), out v); h[i] = v; work[i] = true; }
+
+            CalcResult r;
+            try { r = CallCalc(line, buyer, style, po, color, mp, hrs, eff, chkManual.Checked, manualQty, h, work, false, false, true); }
+            catch (Exception ex) { ShowMessage("Calculation failed. " + ex.Message, false); return; }
+            if (!string.IsNullOrEmpty(r.Message)) { ShowMessage(r.Message, false); return; }
 
             int skip = EditIdx ?? -1;
             for (int i = 0; i < Items.Count; i++)
@@ -372,15 +456,15 @@ namespace Nexa_ERP.Production.SewingProduction
                 PoId = po,
                 PONo = ddlOrder.SelectedItem.Text,
                 ColorCode = color,
-                SMV = smv,
+                SMV = r.SMV,
                 Manpower = mp,
                 WorkHours = hrs,
                 Efficiency = eff,
-                CalcTarget = calc,
-                IsManual = manual,
-                DailyTarget = daily,
+                CalcTarget = r.CalcTarget,
+                IsManual = r.IsManual,
+                DailyTarget = r.DailyTarget,
                 Remarks = Form(txtRemarks),
-                Hourly = h
+                Hourly = r.Hourly
             };
             if (skip >= 0) Items[skip] = item; else Items.Add(item);
 
@@ -415,7 +499,7 @@ namespace Nexa_ERP.Production.SewingProduction
             return t;
         }
 
-        /// <summary>Saves (or revises) the target. Returns true on success.</summary>
+        /// <summary>Saves (or revises) the target. The procedure re-validates and re-calculates everything. Returns true on success.</summary>
         private bool DoSave(string reason, bool quiet)
         {
             DateTime date;
@@ -434,7 +518,6 @@ namespace Nexa_ERP.Production.SewingProduction
                     cmd.Parameters.Add("@TargetDate", SqlDbType.Date).Value = date.Date;
                     cmd.Parameters.Add("@FloorId", SqlDbType.Int).Value = floor;
                     cmd.Parameters.Add("@LineId", SqlDbType.Int).Value = line;
-                    cmd.Parameters.Add("@ShiftHours", SqlDbType.Decimal).Value = ShiftHours;
                     cmd.Parameters.Add("@Remarks", SqlDbType.NVarChar, 500).Value = DBNull.Value;   // master remarks not used; row remarks are saved per allocation
                     cmd.Parameters.Add("@UserId", SqlDbType.Int).Value = UserId;
                     cmd.Parameters.Add("@AllowOverride", SqlDbType.Bit).Value = chkCapOverride.Checked;

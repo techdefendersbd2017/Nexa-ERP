@@ -200,14 +200,14 @@
                                     <td class="px-2 py-1 text-center text-gray-500"><span class="hr-cum">0</span></td>
                                     <td class="px-2 py-1 text-center text-gray-500"><span class="hr-pct">0%</span></td>
                                 </tr>
-                                <tr class="bg-amber-50 text-amber-700"><td class="px-2 py-1 font-medium">12:00 – 01:00</td><td class="px-2 py-1 text-center" colspan="4"><i class="fa-solid fa-utensils mr-1"></i>Lunch Break</td></tr>
                                 <tr class="hr-row border-t">
-                                    <td class="px-2 py-1 font-medium whitespace-nowrap">01:00 – 02:00</td>
+                                    <td class="px-2 py-1 font-medium whitespace-nowrap">12:00 – 01:00</td>
                                     <td class="px-2 py-1 text-center"><asp:CheckBox ID="chkH5" runat="server" Checked="true" ClientIDMode="Static" CssClass="hr-chk" /></td>
                                     <td class="px-2 py-1"><asp:TextBox ID="txtH5" runat="server" Text="0" ClientIDMode="Static" CssClass="nx-input hr-val text-center" onfocus="this.select()"></asp:TextBox></td>
                                     <td class="px-2 py-1 text-center text-gray-500"><span class="hr-cum">0</span></td>
                                     <td class="px-2 py-1 text-center text-gray-500"><span class="hr-pct">0%</span></td>
                                 </tr>
+                                <tr class="bg-amber-50 text-amber-700"><td class="px-2 py-1 font-medium">01:00 – 02:00</td><td class="px-2 py-1 text-center" colspan="4"><i class="fa-solid fa-utensils mr-1"></i>Lunch Break</td></tr>
                                 <tr class="hr-row border-t">
                                     <td class="px-2 py-1 font-medium whitespace-nowrap">02:00 – 03:00</td>
                                     <td class="px-2 py-1 text-center"><asp:CheckBox ID="chkH6" runat="server" Checked="true" ClientIDMode="Static" CssClass="hr-chk" /></td>
@@ -306,76 +306,82 @@
         </div>
     </form>
 
-    <script>
-        (function () {
-            var $ = function (id) { return document.getElementById(id); };
-            var num = function (id) { return parseFloat($(id).value) || 0; };
-
-            function calcTarget() {
-                var mp = num('txtManpower'), hrs = num('txtWorkHours'), eff = num('txtEfficiency'), smv = num('txtSMV');
-                var mins = hrs * 60;
-                var t = smv > 0 ? Math.round((mp * mins * (eff / 100)) / smv) : 0;
-                $('txtCalcTarget').value = t;
-                $('lblFormula').textContent = smv > 0 ? '(' + mp + ' × ' + mins + ' × ' + eff + '%) ÷ ' + smv + ' = ' + t : '—';
-                finalTarget();
-            }
-            function finalTarget() {
-                var manual = $('chkManual').checked;
-                $('txtManualTarget').disabled = !manual;
-                $('txtDailyTarget').value = manual ? num('txtManualTarget') : num('txtCalcTarget');
-                hourSum();
-            }
-            function rows() { return Array.prototype.slice.call(document.querySelectorAll('.hr-row')); }
-            function hourSum() {
-                var daily = num('txtDailyTarget'), sum = 0;
-                rows().forEach(function (r) {
-                    var v = parseFloat(r.querySelector('.hr-val').value) || 0; sum += v;
-                    r.querySelector('.hr-cum').textContent = sum;
-                    r.querySelector('.hr-pct').textContent = daily > 0 ? Math.round(sum * 100 / daily) + '%' : '0%';
-                });
-                var diff = daily - sum;
-                $('tdHourTotal').textContent = sum; $('lblHourSum').textContent = sum; $('lblHourDiff').textContent = diff;
-                var b = $('badgeHour');
-                if (daily === 0) { b.textContent = '—'; b.className = 'px-2 py-0.5 rounded-full text-xs bg-gray-200'; }
-                else if (diff === 0) { b.textContent = 'Matched'; b.className = 'px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-700'; }
-                else if (diff < 0) { b.textContent = 'Exceeds ' + (-diff); b.className = 'px-2 py-0.5 rounded-full text-xs bg-red-100 text-red-600'; }
-                else { b.textContent = 'Short ' + diff; b.className = 'px-2 py-0.5 rounded-full text-xs bg-amber-100 text-amber-700'; }
-                $('lblHourDiff').className = 'text-2xl font-bold ' + (diff === 0 ? 'text-green-600' : 'text-red-500');
-            }
-            function autoDist() {
-                var daily = Math.round(num('txtDailyTarget'));
-                var act = rows().filter(function (r) { return r.querySelector('.hr-chk input').checked; });
-                rows().forEach(function (r) { r.querySelector('.hr-val').value = 0; });
-                if (!act.length) { hourSum(); return; }
-                var base = Math.floor(daily / act.length), rem = daily - base * act.length;
-                act.forEach(function (r, i) { r.querySelector('.hr-val').value = base + (i === act.length - 1 ? rem : 0); });
-                hourSum();
-            }
-
-            ['txtManpower', 'txtWorkHours', 'txtEfficiency', 'txtSMV'].forEach(function (id) { $(id).addEventListener('input', calcTarget); });
-            $('txtManualTarget').addEventListener('input', finalTarget);
-            $('chkManual').addEventListener('change', finalTarget);
-            $('btnAutoDist').addEventListener('click', autoDist);
-            rows().forEach(function (r) {
-                r.querySelector('.hr-val').addEventListener('input', hourSum);
-                r.querySelector('.hr-chk input').addEventListener('change', autoDist);
-            });
-            window.nxCalc = calcTarget;
-            calcTarget();
-        })();
-    </script>
-    <script>
-// AJAX dependent dropdowns -> [WebMethod] static methods in DailySewingTarget.aspx.cs
+<script>
 (function () {
     var $ = function (id) { return document.getElementById(id); };
-    function call(m, data) {
+    var toInt = function (v) { var n = parseInt(v, 10); return isNaN(n) ? 0 : n; };
+    var toNum = function (v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; };
+    function rows() { return Array.prototype.slice.call(document.querySelectorAll('.hr-row')); }
+
+    function post(m, data) {
         return fetch(location.pathname + '/' + m, {
             method: 'POST', credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify(data || {})
         }).then(function (r) { if (!r.ok) throw new Error('Request failed: ' + m); return r.json(); })
-            .then(function (j) { return j.d; })
-            .catch(function (e) { alert(e.message); return []; });
+            .then(function (j) { return j.d; });
     }
+    // dropdown loaders: alert on failure
+    function call(m, data) { return post(m, data).catch(function (e) { alert(e.message); return []; }); }
+
+    /* ---------- calculation = server (stored procedure) ---------- */
+    var seq = 0, timer = null;
+    function payload(auto, fromHours) {
+        var rs = rows();
+        return {
+            lineId: toInt($('ddlLine').value), buyerId: toInt($('ddlBuyer').value), styleId: toInt($('ddlStyle').value), poId: toInt($('ddlOrder').value),
+            colorCode: $('ddlColor').value || '',
+            manpower: toInt($('txtManpower').value), workHours: toNum($('txtWorkHours').value), efficiency: toNum($('txtEfficiency').value),
+            isManual: $('chkManual').checked, manualTarget: toInt($('txtManualTarget').value),
+            hourly: rs.map(function (r) { return toInt(r.querySelector('.hr-val').value); }),
+            work: rs.map(function (r) { return r.querySelector('.hr-chk input').checked; }),
+            autoDist: !!auto, fromHours: !!fromHours
+        };
+    }
+    var badgeCls = {
+        none: 'px-2 py-0.5 rounded-full text-xs bg-gray-200',
+        ok: 'px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-700',
+        over: 'px-2 py-0.5 rounded-full text-xs bg-red-100 text-red-600',
+        short: 'px-2 py-0.5 rounded-full text-xs bg-amber-100 text-amber-700'
+    };
+    function paint(r, auto, fromHours) {
+        $('txtSMV').value = r.SMV > 0 ? r.SMV : '';
+        $('txtCalcTarget').value = r.CalcTarget;
+        $('txtDailyTarget').value = r.DailyTarget;
+        $('lblFormula').textContent = r.Formula || '—';
+        rows().forEach(function (row, i) {
+            var box = row.querySelector('.hr-val'), chk = row.querySelector('.hr-chk input');
+            if (fromHours) { chk.checked = r.Work[i]; }               // ticks follow Working Hours
+            if (auto) box.value = r.Hourly[i];
+            box.readOnly = !chk.checked; box.classList.toggle('bg-gray-200', !chk.checked);
+            row.querySelector('.hr-cum').textContent = r.Cum[i];
+            row.querySelector('.hr-pct').textContent = r.Pct[i] + '%';
+        });
+        $('tdHourTotal').textContent = r.HourTotal;
+        $('lblHourSum').textContent = r.HourTotal;
+        $('lblHourDiff').textContent = r.Remaining;
+        $('lblHourDiff').className = 'text-2xl font-bold ' + (r.Remaining === 0 && r.DailyTarget > 0 ? 'text-green-600' : 'text-red-500');
+        var b = $('badgeHour'); b.textContent = r.Badge; b.className = badgeCls[r.BadgeKey] || badgeCls.none;
+    }
+    function recalc(auto, fromHours) {
+        var my = ++seq;
+        post('CalcRow', payload(auto, fromHours)).then(function (r) { if (my === seq) paint(r, auto, fromHours); }).catch(function () { });
+    }
+    function schedule() { clearTimeout(timer); timer = setTimeout(function () { recalc(false); }, 200); }
+    window.nxCalc = schedule;
+
+    ['txtManpower', 'txtEfficiency', 'txtManualTarget'].forEach(function (id) { $(id).addEventListener('input', schedule); });
+    // Working Hours changed -> working slots + hourly targets are recalculated by the procedure
+    $('txtWorkHours').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { recalc(true, true); }, 200); });
+    $('chkManual').addEventListener('change', function () { $('txtManualTarget').disabled = !this.checked; schedule(); });
+    $('btnAutoDist').addEventListener('click', function () { recalc(true); });
+    rows().forEach(function (r) {
+        r.querySelector('.hr-val').addEventListener('input', schedule);
+        r.querySelector('.hr-chk input').addEventListener('change', function () { recalc(true); });
+    });
+    $('txtManualTarget').disabled = !$('chkManual').checked;
+    schedule();
+
+    /* ---------- dependent dropdowns (line plan only, no date) ---------- */
     function fill(id, items, ph) {
         var s = $(id); s.innerHTML = '';
         var o = document.createElement('option'); o.value = ''; o.textContent = ph; s.appendChild(o);
@@ -386,24 +392,21 @@
         list.forEach(function (id) { fill(id, [], ph[id]); });
     }
     $('ddlFloor').addEventListener('change', function () {
-        reset(['ddlLine', 'ddlBuyer', 'ddlStyle', 'ddlOrder', 'ddlColor']);
+        reset(['ddlLine', 'ddlBuyer', 'ddlStyle', 'ddlOrder', 'ddlColor']); schedule();
         if (this.value) call('GetLines', { floorId: +this.value }).then(function (d) { fill('ddlLine', d, '-- Select Line --'); });
     });
     $('ddlLine').addEventListener('change', function () {
-        reset(['ddlBuyer', 'ddlStyle', 'ddlOrder', 'ddlColor']);
+        reset(['ddlBuyer', 'ddlStyle', 'ddlOrder', 'ddlColor']); schedule();
         if (this.value) call('GetBuyers', { lineId: +this.value }).then(function (d) { fill('ddlBuyer', d, '-- Select Buyer --'); });
     });
     $('ddlBuyer').addEventListener('change', function () {
-        reset(['ddlStyle', 'ddlOrder', 'ddlColor']);
+        reset(['ddlStyle', 'ddlOrder', 'ddlColor']); schedule();
         if (this.value && $('ddlLine').value) call('GetStyles', { lineId: +$('ddlLine').value, buyerId: +this.value }).then(function (d) { fill('ddlStyle', d, '-- Select Style --'); });
     });
     $('ddlStyle').addEventListener('change', function () {
-        reset(['ddlOrder', 'ddlColor']);
-        $('txtSMV').value = '';
-        if (window.nxCalc) window.nxCalc();
+        reset(['ddlOrder', 'ddlColor']); schedule();            // SMV + target come back from CalcRow
         if (!this.value) return;
         call('GetOrders', { lineId: +$('ddlLine').value, styleId: +this.value }).then(function (d) { fill('ddlOrder', d, '-- Select Order --'); });
-        call('GetSMV', { styleId: +this.value }).then(function (v) { $('txtSMV').value = v || ''; if (window.nxCalc) window.nxCalc(); });
     });
     $('ddlOrder').addEventListener('change', function () {
         reset(['ddlColor']);
