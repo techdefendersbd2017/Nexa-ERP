@@ -1,6 +1,5 @@
 ﻿using Nexa_ERP.Connection;
 using Nexa_ERP.HRMPayroll.Common;
-using Nexa_ERP.HRMPayroll.HRMPayrollReports.HRReports;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -16,8 +15,6 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
     public partial class Pay_slip_bangla_original : System.Web.UI.Page
     {
         PayrollDB conn = new PayrollDB();
-        DataTable data;            // Export এর জন্য
-        DateTime reportMonth;
         static readonly CultureInfo CI = CultureInfo.InvariantCulture;
         static readonly string[] BnMonths = { "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর" };
         const int PerPage = 3;
@@ -55,8 +52,6 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
                 if (dt.Rows.Count == 0) Msg("এই মাসের কোনো বেতন তথ্য পাওয়া যায়নি।");
                 else
                 {
-                    data = dt;
-                    reportMonth = from;
                     litReport.Text = Build(dt, from);
                 }
             }
@@ -103,43 +98,13 @@ WHERE z.User_ID = @u AND z.From_Code = @rc
             }
         }
 
-        // স্লিপ ও Export দুটোতেই একই ক্রম: সেকশন, তারপর আইডি
+        // স্লিপের ক্রম: সেকশন, তারপর আইডি
         static List<DataRow> Sorted(DataTable dt)
         {
             return dt.Rows.Cast<DataRow>()
                 .OrderBy(r => Pick(r, "Section_bangla_Name", "Section_Name"))
                 .ThenBy(r => { long x; return long.TryParse(S(r, "ID_no"), out x) ? x : long.MaxValue; })
                 .ToList();
-        }
-
-        // PDF এ শুধু ইংরেজি অক্ষর চলে, তাই Export এ ইংরেজি কলাম ব্যবহার করা হয়েছে
-        protected void Export_Click(object sender, EventArgs e)
-        {
-            if (data == null) return;
-
-            var rows = Sorted(data).Select((r, i) => new AelRow
-            {
-                Sl = (i + 1).ToString(CI),
-                IdNo = S(r, "ID_no"),
-                Name = S(r, "Name"),
-                Designation = S(r, "Desigation_name"),
-                JoinDate = r["Joining_Date"] is DateTime ? ((DateTime)r["Joining_Date"]).ToString("dd-MMM-yyyy", CI) : S(r, "Joining_Date"),
-                Department = S(r, "Department_Name"),
-                Section = S(r, "Section_Name"),
-                Gross = D(r, "New_Gross_Salary").ToString("N0", CI),
-                GrossRaw = D(r, "New_Gross_Salary").ToString("0", CI)
-            }).ToList();
-
-            string company = S(data.Rows[0], "Company_Name");
-            string title = "Salary List - " + reportMonth.ToString("MMMM yyyy", CI);
-            string file = "Salary_List_" + reportMonth.ToString("yyyy_MM", CI);
-
-            switch (((System.Web.UI.WebControls.Button)sender).CommandArgument)
-            {
-                case "pdf": AelExport.DownloadPdf(rows, company, title, file + ".pdf"); break;
-                case "doc": AelExport.DownloadWord(rows, company, title, file + ".doc"); break;
-                default: AelExport.DownloadExcel(rows, company, title, file + ".xls"); break;
-            }
         }
 
         string Build(DataTable dt, DateTime from)
