@@ -456,6 +456,8 @@ function showNotification%28message%29 {
     <Content Include="HRMPayroll\HRMPayrollReports\HRReports\EmployeeIDCard.aspx" />
     <Content Include="HRMPayroll\HRMPayrollReports\HRReports\EmployeeIDCardEnglish.aspx" />
     <Content Include="HRMPayroll\HRMPayrollReports\LeaveReports.aspx" />
+    <Content Include="HRMPayroll\HRMPayrollReports\PayrollReports\Pay_slip_bangla_Compliance.aspx" />
+    <Content Include="HRMPayroll\HRMPayrollReports\PayrollReports\Pay_slip_bangla_original.aspx" />
     <Content Include="HRMPayroll\HRMPayrollReports\PayrollReports\SalarySheetBangla.aspx" />
     <Content Include="HRMPayroll\HRMPayrollReports\PayrollReports\SalarySheetBanglaCompliance.aspx" />
     <Content Include="HRMPayroll\HRMPayrollReports\PayrollReports\SalarySheetBanglaPecock.aspx" />
@@ -593,6 +595,7 @@ function showNotification%28message%29 {
     <Content Include="Production\Cutting\DailyCuttingEntry.aspx" />
     <Content Include="Industrial_Engineering\DailyProductionTarget\DailyCuttingTargetAndManpowerSet.aspx" />
     <Content Include="Production\Cutting\DailyPieceCuttingEntry.aspx" />
+    <Content Include="Production\Cutting\SewingInput.aspx" />
     <Content Include="Production\Cutting\SizeGradingOrPOtoPOTransfer.aspx" />
     <Content Include="Production\Cutting\StyleWiseBundlePartsMapping.aspx" />
     <Content Include="Production\Finishing\CartonOrPackedOutput.aspx" />
@@ -1000,6 +1003,20 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="HRMPayroll\HRMPayrollReports\LeaveReports.aspx.designer.cs">
       <DependentUpon>LeaveReports.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="HRMPayroll\HRMPayrollReports\PayrollReports\Pay_slip_bangla_Compliance.aspx.cs">
+      <DependentUpon>Pay_slip_bangla_Compliance.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="HRMPayroll\HRMPayrollReports\PayrollReports\Pay_slip_bangla_Compliance.aspx.designer.cs">
+      <DependentUpon>Pay_slip_bangla_Compliance.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="HRMPayroll\HRMPayrollReports\PayrollReports\Pay_slip_bangla_original.aspx.cs">
+      <DependentUpon>Pay_slip_bangla_original.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="HRMPayroll\HRMPayrollReports\PayrollReports\Pay_slip_bangla_original.aspx.designer.cs">
+      <DependentUpon>Pay_slip_bangla_original.aspx</DependentUpon>
     </Compile>
     <Compile Include="HRMPayroll\HRMPayrollReports\PayrollReports\SalarySheetBangla.aspx.cs">
       <DependentUpon>SalarySheetBangla.aspx</DependentUpon>
@@ -1930,6 +1947,13 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="Production\Cutting\DailyPieceCuttingEntry.aspx.designer.cs">
       <DependentUpon>DailyPieceCuttingEntry.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Production\Cutting\SewingInput.aspx.cs">
+      <DependentUpon>SewingInput.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Production\Cutting\SewingInput.aspx.designer.cs">
+      <DependentUpon>SewingInput.aspx</DependentUpon>
     </Compile>
     <Compile Include="Production\Cutting\SizeGradingOrPOtoPOTransfer.aspx.cs">
       <DependentUpon>SizeGradingOrPOtoPOTransfer.aspx</DependentUpon>
