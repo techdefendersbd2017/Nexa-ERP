@@ -616,6 +616,12 @@ function showNotification%28message%29 {
     <Content Include="Production\ProductionReports\CuttingReports.aspx" />
     <Content Include="Production\ProductionReports\DailyCutting_Reports.aspx" />
     <Content Include="Production\SewingProduction\DailySewingTarget.aspx" />
+    <Content Include="SchoolManagementSystem\ClassManagement\CreateClass.aspx" />
+    <Content Include="SchoolManagementSystem\ExaminationManagement\CreateExamination.aspx" />
+    <Content Include="SchoolManagementSystem\ExaminationManagement\MarksEntry.aspx" />
+    <Content Include="SchoolManagementSystem\SchoolInformation\CreateSchoolName.aspx" />
+    <Content Include="SchoolManagementSystem\StudentManagement\CreateStudent.aspx" />
+    <Content Include="SchoolManagementSystem\SubjectManagement\CreateSubject.aspx" />
     <Content Include="Shipment\DeemedExportLC.aspx" />
     <Content Include="Shipment\DeliveryBill.aspx" />
     <Content Include="Shipment\DeliveryChallanAndBill.aspx" />
@@ -2096,6 +2102,48 @@ function showNotification%28message%29 {
       <DependentUpon>DailySewingTarget.aspx</DependentUpon>
     </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="SchoolManagementSystem\ClassManagement\CreateClass.aspx.cs">
+      <DependentUpon>CreateClass.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SchoolManagementSystem\ClassManagement\CreateClass.aspx.designer.cs">
+      <DependentUpon>CreateClass.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SchoolManagementSystem\ExaminationManagement\CreateExamination.aspx.cs">
+      <DependentUpon>CreateExamination.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SchoolManagementSystem\ExaminationManagement\CreateExamination.aspx.designer.cs">
+      <DependentUpon>CreateExamination.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SchoolManagementSystem\ExaminationManagement\MarksEntry.aspx.cs">
+      <DependentUpon>MarksEntry.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SchoolManagementSystem\ExaminationManagement\MarksEntry.aspx.designer.cs">
+      <DependentUpon>MarksEntry.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SchoolManagementSystem\SchoolInformation\CreateSchoolName.aspx.cs">
+      <DependentUpon>CreateSchoolName.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SchoolManagementSystem\SchoolInformation\CreateSchoolName.aspx.designer.cs">
+      <DependentUpon>CreateSchoolName.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SchoolManagementSystem\StudentManagement\CreateStudent.aspx.cs">
+      <DependentUpon>CreateStudent.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SchoolManagementSystem\StudentManagement\CreateStudent.aspx.designer.cs">
+      <DependentUpon>CreateStudent.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SchoolManagementSystem\SubjectManagement\CreateSubject.aspx.cs">
+      <DependentUpon>CreateSubject.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SchoolManagementSystem\SubjectManagement\CreateSubject.aspx.designer.cs">
+      <DependentUpon>CreateSubject.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Security\PermissionHelper.cs" />
     <Compile Include="Security\ReportPermissionHelper.cs" />
     <Compile Include="Security\SecurePage.cs">

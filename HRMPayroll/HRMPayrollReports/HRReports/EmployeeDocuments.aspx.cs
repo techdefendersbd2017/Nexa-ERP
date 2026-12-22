@@ -103,6 +103,7 @@ SELECT
     Employee_Salary_information_new.Brunch_Name, Employee_Salary_information_new.Brackdown_policy,
     Employee_Salary_information_new.Salary_Lock, Employee_Salary_information_new.Others_Allow,
     tb_Education.Education_Name, tb_Education.Education_Bangla,
+    Employee_Personal_Information_new.Education,
     Brack_Down_System.Basic_Salary, Brack_Down_System.Hous_Rant, Brack_Down_System.Food_Allowance,
     Brack_Down_System.Medicl_Allowance, Brack_Down_System.Transport_Allowance,
     Brack_Down_System.OT_Rate, Brack_Down_System.Absent_Deduction_Rate,
@@ -310,6 +311,13 @@ ORDER BY z_Test_ID.ID_No";
         static string Permanent(DataRow r) { return E(Join(S(r, "B_P_Village"), S(r, "B_P_Post"), S(r, "B_P_Thana"), S(r, "B_P_District"))); }
         static string Spouse(DataRow r) { return E(S(r, "Husband_Bangla") != "" ? S(r, "Husband_Bangla") : S(r, "Wife_Bangla")); }
 
+        // বাংলা নাম থাকলে সেটা, না থাকলে কর্মীর প্রোফাইলে যা লেখা আছে
+        static string Edu(DataRow r)
+        {
+            string bn = S(r, "Education_Bangla");
+            return E(bn != "" ? bn : S(r, "Education"));
+        }
+
         static string KV(string k, string v) { return "<tr><td class='k'>" + k + "</td><td>ঃ " + v + "</td></tr>"; }
 
         // প্রতিটি পেজ: .sheet (A4 ফিক্সড) এর ভেতরে .fit — বড় হলে স্ক্রিপ্ট এক পেজে আঁটায়
@@ -355,7 +363,7 @@ ORDER BY z_Test_ID.ID_No";
             sb.Append(Head(r, "(নিয়োগ পত্র / APPOINTMENT LETTER)"));
             sb.Append("<div style='text-align:right'>তারিখঃ " + jd + " ইং</div>");
             sb.Append("<table class='kv'>");
-            sb.Append("<tr><td>১। নামঃ <b>" + E(S(r, "Bangla_name")) + "</b></td><td></td></tr>");
+            sb.Append("<tr><td>১। নামঃ <b>" + E(S(r, "Bangla_name")) + "</b></td><td>শিক্ষাগত যোগ্যতাঃ " + Edu(r) + "</td></tr>");
             sb.Append("<tr><td>২। পিতার নামঃ " + E(S(r, "Fathers_Bangla")) + "</td><td>৩। মাতার নামঃ " + E(S(r, "Mothers_Bangla")) + "</td></tr>");
             sb.Append("<tr><td>৪। স্বামীর (যদি থাকে)ঃ " + E(S(r, "Husband_Bangla")) + "</td><td>৫। স্ত্রীর নাম (যদি থাকে)ঃ " + E(S(r, "Wife_Bangla")) + "</td></tr>");
             sb.Append("<tr><td>৬। ব্যক্তিগত মোবাইল নংঃ " + Bn(E(S(r, "Personal_Phone"))) + "</td><td>৭। জাতীয় পরিচয় পত্রের নংঃ " + Bn(E(S(r, "NID"))) + "</td></tr>");
@@ -456,6 +464,7 @@ ORDER BY z_Test_ID.ID_No";
             sb.Append("<table class='kv'>");
             sb.Append(KV("শ্রমিক/কর্মচারীর নাম", "<b>" + E(S(r, "Bangla_name")) + "</b>"));
             sb.Append(KV("পদবী", E(S(r, "Designation_Bangla"))));
+            sb.Append(KV("শিক্ষাগত যোগ্যতা", Edu(r)));
             sb.Append(KV("বিভাগ/শাখা", E(S(r, "Department_Bangla"))));
             sb.Append(KV("আই ডি নং", Bn(E(S(r, "ID_no")))));
             sb.Append(KV("তারিখ", D(r, "Joining_Date")));
@@ -482,6 +491,7 @@ ORDER BY z_Test_ID.ID_No";
             sb.Append(KV("আই ডি নং", Bn(E(S(r, "ID_no")))));
             sb.Append(KV("নাম", E(S(r, "Bangla_name"))));
             sb.Append(KV("পদবী", des));
+            sb.Append(KV("শিক্ষাগত যোগ্যতা", Edu(r)));
             sb.Append(KV("বিভাগ", E(S(r, "Department_Bangla"))));
             sb.Append(KV("প্রত্যক্ষ রিপোর্ট", E(S(r, "Report_to1"))));
             sb.Append(KV("পরোক্ষ রিপোর্ট", E(S(r, "Report_to2"))));
@@ -530,6 +540,7 @@ ORDER BY z_Test_ID.ID_No";
             sb.Append(R41("স্বামীর নাম", E(S(r, "Husband_Bangla"))));
             sb.Append(R41("স্ত্রীর নাম", E(S(r, "Wife_Bangla"))));
             sb.Append(R41("জন্ম তারিখ", D(r, "Date_of_Birth")));
+            sb.Append(R41("শিক্ষাগত যোগ্যতা", Edu(r)));
             sb.Append(A41("বর্তমান ঠিকানা", S(r, "B_Village"), S(r, "B_Post"), S(r, "B_Thana"), S(r, "B_District")));
             sb.Append(A41("স্থায়ী ঠিকানা", S(r, "B_P_Village"), S(r, "B_P_Post"), S(r, "B_P_Thana"), S(r, "B_P_District")));
             sb.Append(R41("সনাক্তকরণ চিহ্ন (যদি থাকে", ""));
@@ -648,7 +659,7 @@ ORDER BY z_Test_ID.ID_No";
             sb.Append(KV("৭। বর্তমান ঠিকানা", Present(r)));
             sb.Append(KV("৮। ব্যক্তিগত নং (জন্ম সনদ)", ""));
             sb.Append(KV("৯। জাতীয় পরিচয় পত্র নম্বর", Bn(E(S(r, "NID")))));
-            sb.Append(KV("১০। শিক্ষাগত যোগ্যতা", E(S(r, "Education_Bangla"))));
+            sb.Append(KV("১০। শিক্ষাগত যোগ্যতা", Edu(r)));
             sb.Append(KV("১১। জন্ম তারিখ", D(r, "Date_of_Birth")));
             sb.Append(KV("১২। বৈবাহিক অবস্থা", E(S(r, "Marital_Status"))));
             sb.Append(KV("১৩। সন্তানের সংখ্যা", Bn(E(S(r, "Number_of_Child"))) + " জন"));

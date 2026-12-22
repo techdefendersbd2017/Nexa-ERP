@@ -23,6 +23,18 @@ namespace Nexa_ERP.Connection
         }
     }
 
+    public class Database_SchoolConnection
+    {
+        private readonly string connString = @"Server=103.125.255.21,9438; Database=NexaSchool; User Id=techdefenders_bd; Password=KamrujamaN@12110;";
+
+        public SqlConnection openConnection()
+        {
+            SqlConnection con = new SqlConnection(connString);
+            con.Open();
+            return con;
+        }
+    }
+
     public class Database_Connection
     {
         private readonly string connString = @"Server=103.125.255.21,9438; Database=NexaMaster; User Id=techdefenders_bd; Password=KamrujamaN@12110;";
