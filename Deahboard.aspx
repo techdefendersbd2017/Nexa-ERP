@@ -276,6 +276,7 @@
         </span>
 
         <div class="ms-auto">
+            <a href="SelectBranch.aspx" class="btn btn-warning btn-sm me-3"><%: Session["BranchName"] %> (Change)</a>
             <span class="text-white me-3">Welcome, <asp:Label ID="lblUser" runat="server" Text="Admin" /></span>
             <asp:Button ID="btnLogout" runat="server" Text="Logout" CssClass="btn btn-outline-light btn-sm" OnClick="btnLogout_Click" />
         </div>

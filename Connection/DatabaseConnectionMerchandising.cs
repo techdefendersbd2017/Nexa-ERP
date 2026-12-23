@@ -1,8 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Data.SqlClient;
-using System.Linq;
-using System.Web;
+﻿using System.Data.SqlClient;
+using Nexa_ERP.Security;
 
 namespace Nexa_ERP.Connection
 {
@@ -10,14 +7,11 @@ namespace Nexa_ERP.Connection
     {
         private SqlConnection con;
 
-
-        public DatabaseConnectionMerchandising()
-        {
-            con = new SqlConnection(@"Server=103.125.255.21,9438; Database=NexaDBs; User Id=techdefenders_bd; Password=KamrujamaN@12110;");
-        }
-
+        // আগের মতোই একই অবজেক্ট বারবার ব্যবহার হয়। Session পাওয়ার পর কানেকশন তৈরি হয়।
         public SqlConnection openConnection()
         {
+            if (con == null || string.IsNullOrEmpty(con.ConnectionString))
+                con = new SqlConnection(BranchContext.BranchConnectionString("Merchandising"));
             if (con.State == System.Data.ConnectionState.Closed)
             {
                 con.Open();

@@ -1,94 +1,32 @@
-﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="UserToBranchPermission.aspx.cs" Inherits="Nexa_ERP.ERPConfiguration.UserAuthorization.UserToBranchPermission" %>
+﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="RoleToBranchPermission.aspx.cs" Inherits="Nexa_ERP.ERPConfiguration.UserAuthorization.RoleToBranchPermission" %>
 
 <!DOCTYPE html>
 <html>
 <head runat="server">
-    <title>User To Branch Permission- NexaERP</title>
-
-    <!-- Bootstrap -->
+    <meta charset="utf-8" />
+    <title>Role To Branch Permission - NexaERP</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-
-    <style>
-        body { background: #f4f6f9; }
-        .card { border-radius: 12px; }
-        .form-control, .form-select { border-radius: 8px; }
-        .btn { border-radius: 8px; }
-    </style>
-
-
-    <script type="text/javascript">
-        function toggleColumn(headerChk, itemChkId) {
-            var grid = document.getElementById('<%= gvModule.ClientID %>');
-            var inputs = grid.getElementsByTagName("input");
-
-            for (var i = 0; i < inputs.length; i++) {
-                if (inputs[i].id.indexOf(itemChkId) !== -1) {
-                    inputs[i].checked = headerChk.checked;
-                }
-            }
-        }
-    </script>
 </head>
-<body>
+<body class="bg-light">
 <form id="form1" runat="server">
-<div class="container mt-4">
-
-    <div class="card shadow">
-        <div class="card-header bg-primary text-white">
-            <h4 class="mb-0">User To Branch Permission</h4>
-            <asp:Label ID="Label1" runat="server" Text="Label"></asp:Label>
-        </div>
-
-        <div class="card-body">
-            <asp:HiddenField ID="hfUserId" runat="server" />
-
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label>Branch Name</label>
-                    <asp:DropDownList ID="ddlbranch" AutoPostBack="true" runat="server" CssClass="form-control" OnSelectedIndexChanged="ddlbranch_SelectedIndexChanged"></asp:DropDownList>
-                </div>
-            </div>
-
-            <div class="mt-3 text-end">
-                <asp:Button ID="btnSave" runat="server" Text="Save" CssClass="btn btn-success" OnClick="btnSave_Click"/>
-            </div>
-        </div>
-    </div>
-
-    <div class="card shadow mt-4">
-        <div class="card-body">
-            <asp:GridView ID="gvModule" runat="server"
-                CssClass="table table-bordered table-hover"
-                AutoGenerateColumns="False"
-                DataKeyNames="user_id"
-                OnRowDataBound="gvModule_RowDataBound">
-
-                <Columns>
-                    <asp:BoundField DataField="user_id" HeaderText="User ID" />
-                    <asp:BoundField DataField="full_name" HeaderText="Name" />
-                    <asp:BoundField DataField="email" HeaderText="Email" />
-
-                    <asp:TemplateField HeaderText="Action">
-                        <HeaderTemplate>
-                            <asp:CheckBox ID="chkAllAction"
-                                runat="server"
-                                Text=" Action"
-                                onclick="toggleColumn(this, 'chkAction')" />
-                        </HeaderTemplate>
-                        <ItemTemplate>
-                            <asp:CheckBox ID="chkAction" runat="server" />
-                        </ItemTemplate>
-                    </asp:TemplateField>
-                </Columns>
-            </asp:GridView>
-
-
-        </div>
-    </div>
-
-</div>
+<div class="container mt-5" style="max-width:640px">
+<div class="card shadow">
+<div class="card-header bg-primary text-white"><h5 class="mb-0">Role To Branch Permission</h5></div>
+<div class="card-body">
+    <label>Role</label>
+    <asp:DropDownList ID="ddlRole" runat="server" AutoPostBack="true" CssClass="form-select mb-3" OnSelectedIndexChanged="ddlRole_SelectedIndexChanged" />
+    <asp:GridView ID="gvBranch" runat="server" CssClass="table table-bordered" AutoGenerateColumns="False" DataKeyNames="Branch_ID">
+        <Columns>
+            <asp:BoundField DataField="Branch_Name" HeaderText="Branch" />
+            <asp:TemplateField HeaderText="Access">
+                <ItemTemplate>
+                    <asp:CheckBox ID="chkAccess" runat="server" Checked='<%# Convert.ToBoolean(Eval("Permission_Status")) %>' />
+                </ItemTemplate>
+            </asp:TemplateField>
+        </Columns>
+    </asp:GridView>
+    <asp:Button ID="btnSave" runat="server" Text="Save" CssClass="btn btn-success" OnClick="btnSave_Click" />
+</div></div></div>
 </form>
 </body>
 </html>
-

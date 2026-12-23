@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
+using System.Reflection.Emit;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
@@ -117,6 +118,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
         protected void btnSave_Click(object sender, EventArgs e)
         {
             if (!EnsureAddOrEdit()) return;
+            if (ddlbranch.SelectedValue == "0") return;
 
             con = conn.openConnection();
             {
@@ -124,7 +126,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
                 {
                     if (row.RowType == DataControlRowType.DataRow)
                     {
-                        int branchId = Convert.ToInt32(gvModule.DataKeys[row.RowIndex].Value);
+                        int userId = Convert.ToInt32(gvModule.DataKeys[row.RowIndex].Value);
 
                         CheckBox chkPermission = (CheckBox)row.FindControl("chkAction");
                         bool permissionStatus = chkPermission.Checked;
@@ -133,9 +135,9 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
                         {
                             cmd.CommandType = CommandType.StoredProcedure;
 
-                            cmd.Parameters.Add("@User_ID", SqlDbType.BigInt).Value = Convert.ToInt64(ddlbranch.SelectedValue);
+                            cmd.Parameters.Add("@User_ID", SqlDbType.BigInt).Value = userId;
 
-                            cmd.Parameters.Add("@Branch_ID", SqlDbType.BigInt).Value = branchId;
+                            cmd.Parameters.Add("@Branch_ID", SqlDbType.BigInt).Value = Convert.ToInt64(ddlbranch.SelectedValue);
 
                             cmd.Parameters.Add("@Permission_Status", SqlDbType.Bit).Value = permissionStatus;
 
@@ -152,4 +154,3 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
         }
     }
 }
-

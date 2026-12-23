@@ -41,10 +41,9 @@ namespace Nexa_ERP
 
             try
             {
-                PayrollDB payrollDb = new PayrollDB();
-                using (SqlConnection c = payrollDb.openConnection())
+                using (SqlConnection c = conn.openConnection())
                 using (SqlCommand cm = new SqlCommand(
-                    "SELECT TOP 1 Branch_Name, Address FROM TB_Branch ORDER BY Branch_Code", c))
+                    "SELECT TOP 1 Branch_Name, Address FROM Branch_Information WHERE Is_Active=1 ORDER BY Branch_ID", c))
                 using (SqlDataReader r = cm.ExecuteReader())
                 {
                     if (r.Read())
@@ -136,10 +135,11 @@ namespace Nexa_ERP
 
             if (userId != null)
             {
+                Session.Clear();               // আগের ইউজারের Branch/Role যেন না থাকে
                 Session["Username"] = user;   // আসল নাম, hash না
                 Session["User_ID"] = userId;
                 SaveRememberedUser(user);
-                Response.Redirect("Deahboard.aspx", false);
+                Response.Redirect("SelectBranch.aspx", false);
                 Context.ApplicationInstance.CompleteRequest();
             }
             else

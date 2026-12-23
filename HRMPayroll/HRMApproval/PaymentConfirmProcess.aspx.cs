@@ -158,7 +158,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
 
         // ================= Set Pay Status (AJAX) =================
         // Desktop বাটন "Set" (button7_Click) এর মতো: প্রতিটি ID এর জন্য Pro_Payment_Setting
-        [WebMethod]
+        [WebMethod(EnableSession = true)]
         public static object SetPayStatus(string id, string monthYear, string payStatusId)
         {
             try

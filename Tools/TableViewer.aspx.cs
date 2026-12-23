@@ -9,7 +9,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.Tools
 {
-    public partial class TableViewer : System.Web.UI.Page
+    public partial class TableViewer : Nexa_ERP.Security.SecurePage
     {
         private const int PreviewLimit = 200; // Preview এ সর্বোচ্চ কতটি সেল দেখাবে
 

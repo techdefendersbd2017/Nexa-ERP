@@ -166,12 +166,12 @@ namespace Nexa_ERP.Production.SewingProduction
 
         #region AJAX page methods (dependent dropdowns + live calculation)
 
-        [WebMethod] public static List<LookupItem> GetLines(int floorId) { RequireLogin(); return ToItems(Run("dbo.usp_SewingTarget_GetLines", P("@FloorId", floorId)).Tables[0], "LineId", "LineName"); }
-        [WebMethod] public static List<LookupItem> GetBuyers(int lineId) { RequireLogin(); return ToItems(Run("dbo.usp_SewingTarget_GetBuyers", P("@LineId", lineId)).Tables[0], "BuyerId", "BuyerName"); }
-        [WebMethod] public static List<LookupItem> GetStyles(int lineId, int buyerId) { RequireLogin(); return ToItems(Run("dbo.usp_SewingTarget_GetStyles", P("@LineId", lineId), P("@BuyerId", buyerId)).Tables[0], "StyleId", "StyleText"); }
-        [WebMethod] public static List<LookupItem> GetOrders(int lineId, int styleId) { RequireLogin(); return ToItems(Run("dbo.usp_SewingTarget_GetOrders", P("@LineId", lineId), P("@StyleId", styleId)).Tables[0], "PoId", "PONo"); }
-        [WebMethod] public static List<LookupItem> GetColors(int poId) { RequireLogin(); return ToItems(Run("dbo.usp_SewingTarget_GetColors", P("@PoId", poId)).Tables[0], "ColorCode", "ColorCode"); }
-        [WebMethod]
+        [WebMethod(EnableSession = true)] public static List<LookupItem> GetLines(int floorId) { RequireLogin(); return ToItems(Run("dbo.usp_SewingTarget_GetLines", P("@FloorId", floorId)).Tables[0], "LineId", "LineName"); }
+        [WebMethod(EnableSession = true)] public static List<LookupItem> GetBuyers(int lineId) { RequireLogin(); return ToItems(Run("dbo.usp_SewingTarget_GetBuyers", P("@LineId", lineId)).Tables[0], "BuyerId", "BuyerName"); }
+        [WebMethod(EnableSession = true)] public static List<LookupItem> GetStyles(int lineId, int buyerId) { RequireLogin(); return ToItems(Run("dbo.usp_SewingTarget_GetStyles", P("@LineId", lineId), P("@BuyerId", buyerId)).Tables[0], "StyleId", "StyleText"); }
+        [WebMethod(EnableSession = true)] public static List<LookupItem> GetOrders(int lineId, int styleId) { RequireLogin(); return ToItems(Run("dbo.usp_SewingTarget_GetOrders", P("@LineId", lineId), P("@StyleId", styleId)).Tables[0], "PoId", "PONo"); }
+        [WebMethod(EnableSession = true)] public static List<LookupItem> GetColors(int poId) { RequireLogin(); return ToItems(Run("dbo.usp_SewingTarget_GetColors", P("@PoId", poId)).Tables[0], "ColorCode", "ColorCode"); }
+        [WebMethod(EnableSession = true)]
         public static decimal GetSMV(int styleId)
         {
             RequireLogin();
@@ -180,7 +180,7 @@ namespace Nexa_ERP.Production.SewingProduction
         }
 
         /// <summary>Live preview for the entry panel: SMV, target, hourly cumulative/%, totals - all from the stored procedure.</summary>
-        [WebMethod]
+        [WebMethod(EnableSession = true)]
         public static CalcResult CalcRow(int lineId, int buyerId, int styleId, int poId, string colorCode, int manpower, decimal workHours,
                                          decimal efficiency, bool isManual, int manualTarget, int[] hourly, bool[] work, bool autoDist, bool fromHours)
         {

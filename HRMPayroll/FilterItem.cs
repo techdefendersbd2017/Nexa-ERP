@@ -414,7 +414,7 @@ FROM " + TN + @" INNER JOIN " + TC + @" ON " + TN + @".ID_no = " + TC + @".ID_no
 
         static string ResolveCodeParam(SqlConnection con, string proc, string preferred)
         {
-            string key = proc + "|" + preferred, cached;
+            string key = con.DataSource + "|" + con.Database + "|" + proc + "|" + preferred, cached;
             lock (paramLock) { if (paramCache.TryGetValue(key, out cached)) return cached; }
 
             string result = preferred;

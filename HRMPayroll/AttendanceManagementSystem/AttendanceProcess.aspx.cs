@@ -131,7 +131,7 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
         // ================= Att. Process (AJAX) =================
         // static মেথডে instance ফিল্ড (conn) পাওয়া যায় না, তাই নতুন PayrollDB নিতে হয়
 
-        [WebMethod]
+        [WebMethod(EnableSession = true)]
         public static object CheckLock(string fromDate)
         {
             DateTime d = DateTime.Parse(fromDate, CultureInfo.InvariantCulture);
@@ -154,7 +154,7 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
             return new { locked = false };
         }
 
-        [WebMethod]
+        [WebMethod(EnableSession = true)]
         public static object ProcessOne(string id, string fromDate, string tillDate)
         {
             try

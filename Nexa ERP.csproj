@@ -626,6 +626,7 @@ function showNotification%28message%29 {
     <Content Include="SchoolManagementSystem\SmsManagement\SmsGateway.aspx" />
     <Content Include="SchoolManagementSystem\StudentManagement\CreateStudent.aspx" />
     <Content Include="SchoolManagementSystem\SubjectManagement\CreateSubject.aspx" />
+    <Content Include="SelectBranch.aspx" />
     <Content Include="Shipment\DeemedExportLC.aspx" />
     <Content Include="Shipment\DeliveryBill.aspx" />
     <Content Include="Shipment\DeliveryChallanAndBill.aspx" />
@@ -782,6 +783,7 @@ function showNotification%28message%29 {
     <Compile Include="ERPConfiguration\UserAuthorization\RoleWiseChartOfMenuPermission.aspx.designer.cs">
       <DependentUpon>RoleWiseChartOfMenuPermission.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Global.asax.cs" />
     <Compile Include="HRMPayroll\AttendanceManagementSystem\AttendanceProcess.aspx.cs">
       <DependentUpon>AttendanceProcess.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -2176,10 +2178,18 @@ function showNotification%28message%29 {
     <Compile Include="SchoolManagementSystem\SubjectManagement\CreateSubject.aspx.designer.cs">
       <DependentUpon>CreateSubject.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Security\BranchContext.cs" />
     <Compile Include="Security\PermissionHelper.cs" />
     <Compile Include="Security\ReportPermissionHelper.cs" />
     <Compile Include="Security\SecurePage.cs">
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SelectBranch.aspx.cs">
+      <DependentUpon>SelectBranch.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SelectBranch.aspx.designer.cs">
+      <DependentUpon>SelectBranch.aspx</DependentUpon>
     </Compile>
     <Compile Include="Shipment\DeemedExportLC.aspx.cs">
       <DependentUpon>DeemedExportLC.aspx</DependentUpon>
@@ -2401,6 +2411,7 @@ function showNotification%28message%29 {
     </Compile>
   </ItemGroup>
   <ItemGroup>
+    <Content Include="ConnectionStrings.config" />
     <None Include="packages.config" />
     <None Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>

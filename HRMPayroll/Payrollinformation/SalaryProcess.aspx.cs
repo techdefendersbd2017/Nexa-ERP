@@ -131,7 +131,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
         // Desktop অ্যাপের Lock System এর মতো: সেই মাসে Lock থাকলে প্রসেস হবে না।
         // Lock_Months টেবিলের কোন কলামে "Lock" লেখা থাকে তা Desktop (index 9) ও
         // Attendance পেজে (index 5) আলাদা, তাই এখানে সব কলাম দেখে নেওয়া হয়েছে।
-        [WebMethod]
+        [WebMethod(EnableSession = true)]
         public static object CheckLock(string fromDate)
         {
             DateTime d = DateTime.Parse(fromDate, CultureInfo.InvariantCulture);
@@ -156,7 +156,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
         }
 
         // action: salary | advance | final | tds | festival | extraot | salary2
-        [WebMethod]
+        [WebMethod(EnableSession = true)]
         public static object ProcessOne(string action, string id, string fromDate, string tillDate,
                                         bool night, bool holiday, bool fullCash)
         {
