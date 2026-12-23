@@ -16,6 +16,8 @@ namespace Nexa_ERP.SchoolManagementSystem.SmsManagement
 {
     public partial class SendSms : Nexa_ERP.Security.SecurePage
     {
+        private const string DefaultApiUrl = "https://api.sms.net.bd/sendsms";
+
         private readonly Database_SchoolConnection db = new Database_SchoolConnection();
 
         private DataTable Query(string sql, params SqlParameter[] p)
@@ -108,28 +110,60 @@ namespace Nexa_ERP.SchoolManagementSystem.SmsManagement
             ShowMessage("Result finalized. You can now send SMS.", true);
         }
 
+        // 1) Web.config er AlphaSmsApiKey  2) SMS Gateway page er Active record
+        private bool TryGetGateway(out string apiUrl, out string key)
+        {
+            apiUrl = (ConfigurationManager.AppSettings["AlphaSmsApiUrl"] ?? "").Trim();
+            if (apiUrl == "") apiUrl = DefaultApiUrl;
+
+            key = (ConfigurationManager.AppSettings["AlphaSmsApiKey"] ?? "").Trim();
+            if (key != "") return true;
+
+            // ekadhik Active record thakle je key ta pora jay seta nibe
+            foreach (DataRow g in Query("SELECT Api_Url,Api_Key FROM TB_SmsGateway WHERE Is_Active=1").Rows)
+            {
+                string readKey = ReadStoredKey(Convert.ToString(g["Api_Key"]).Trim());
+                if (readKey == null) continue;
+
+                string url = Convert.ToString(g["Api_Url"]).Trim();
+                if (url != "") apiUrl = url;
+                key = readKey;
+                return true;
+            }
+            return false;
+        }
+
+        private static string ReadStoredKey(string stored)
+        {
+            // database e sorasori (plain) Alpha SMS key rakha thakle
+            if (Regex.IsMatch(stored, @"^[A-Za-z0-9]{40}$")) return stored;
+
+            try
+            {
+                byte[] plain = MachineKey.Unprotect(Convert.FromBase64String(stored), "SmsApiKey");
+                if (plain == null) return null;
+                string key = Encoding.UTF8.GetString(plain).Trim();
+                return key == "" ? null : key;
+            }
+            catch (FormatException) { return null; }
+            catch (System.Security.Cryptography.CryptographicException) { return null; }
+        }
+
         protected void btnSend_Click(object sender, EventArgs e)
         {
             if (!EnsureAddOrEdit() || !IsFinal()) return;
-            // Web.config e AlphaSmsApiKey thakle seta, na hole SMS Gateway page er Active record
-            string apiUrl, key;
-            key = (ConfigurationManager.AppSettings["AlphaSmsApiKey"] ?? "").Trim();
-            if (key != "")
-            {
-                apiUrl = ConfigurationManager.AppSettings["AlphaSmsApiUrl"] ?? "https://api.sms.net.bd/sendsms";
-            }
-            else
-            {
-                DataTable g = Query("SELECT TOP 1 Api_Url,Api_Key FROM TB_SmsGateway WHERE Is_Active=1");
-                if (g.Rows.Count == 0) { ShowMessage("No active SMS gateway.", false); return; }
-                apiUrl = g.Rows[0]["Api_Url"].ToString();
-                try { key = Encoding.UTF8.GetString(MachineKey.Unprotect(Convert.FromBase64String(g.Rows[0]["Api_Key"].ToString()), "SmsApiKey")); }
-                catch (System.Security.Cryptography.CryptographicException) { ShowMessage("Save the API key again in SMS Gateway.", false); return; }
-            }
 
             List<int> ticked = new List<int>();
             foreach (GridViewRow row in gv.Rows)
                 if (((CheckBox)row.FindControl("chk")).Checked) ticked.Add((int)gv.DataKeys[row.RowIndex].Value);
+            if (ticked.Count == 0) { ShowMessage("অন্তত একজন শিক্ষার্থী টিক দিন।", false); return; }
+
+            string apiUrl, key;
+            if (!TryGetGateway(out apiUrl, out key))
+            {
+                ShowMessage("SMS পাঠানো যায়নি: SMS Gateway-এর API key পাওয়া যায়নি বা পড়া যাচ্ছে না। অ্যাডমিনকে জানান (Web.config-এ AlphaSmsApiKey দিন)।", false);
+                return;
+            }
 
             Server.ScriptTimeout = 900;
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
@@ -152,7 +186,7 @@ namespace Nexa_ERP.SchoolManagementSystem.SmsManagement
                 }
                 catch (SqlException ex)
                 {
-                    if (ex.Number == 50000) { reason = " | " + ex.Message; break; }   // balance shesh
+                    if (ex.Number == 50000) { reason += " | " + ex.Message; break; }   // balance shesh
                     if (ex.Number != 2601 && ex.Number != 2627) throw;
                     skipped++;
                     reason += " | Roll " + r["Roll_No"] + ": SMS already Sent or Pending";

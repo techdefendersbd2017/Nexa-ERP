@@ -17,11 +17,19 @@ namespace Nexa_ERP
     {
         Database_Connection conn = new Database_Connection();
 
+        const string RememberCookie = "NexaRememberUser";
+        protected string RememberChecked = "";   // চেক বক্সে টিক থাকবে কিনা
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!IsPostBack)
             {
                 LoadCompanyInfo();
+                LoadRememberedUser();
+            }
+            else if (Request.Form["chkRemember"] != null)
+            {
+                RememberChecked = "checked";   // ভুল পাসওয়ার্ড দিলেও টিক থাকবে
             }
         }
 
@@ -54,6 +62,29 @@ namespace Nexa_ERP
             {
                 // লগইন পেজ যেন কোনোভাবেই না ভাঙে
             }
+        }
+
+        // আগে Remember করা থাকলে User name বসিয়ে দেবে
+        private void LoadRememberedUser()
+        {
+            HttpCookie cookie = Request.Cookies[RememberCookie];
+            if (cookie != null && !string.IsNullOrEmpty(cookie.Value))
+            {
+                txtUser.Text = Server.UrlDecode(cookie.Value);
+                RememberChecked = "checked";
+            }
+        }
+
+        // টিক থাকলে ৩০ দিনের জন্য User name রাখবে, না থাকলে মুছে দেবে
+        private void SaveRememberedUser(string user)
+        {
+            bool remember = Request.Form["chkRemember"] != null;
+
+            HttpCookie cookie = new HttpCookie(RememberCookie, remember ? Server.UrlEncode(user) : "");
+            cookie.Expires = DateTime.Now.AddDays(remember ? 30 : -1);
+            cookie.HttpOnly = true;
+            cookie.Secure = Request.IsSecureConnection;
+            Response.Cookies.Add(cookie);
         }
 
         // Desktop version-এর মতোই: MD5 -> Base64
@@ -107,6 +138,7 @@ namespace Nexa_ERP
             {
                 Session["Username"] = user;   // আসল নাম, hash না
                 Session["User_ID"] = userId;
+                SaveRememberedUser(user);
                 Response.Redirect("Deahboard.aspx", false);
                 Context.ApplicationInstance.CompleteRequest();
             }
