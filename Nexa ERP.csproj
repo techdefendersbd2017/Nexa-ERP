@@ -619,7 +619,11 @@ function showNotification%28message%29 {
     <Content Include="SchoolManagementSystem\ClassManagement\CreateClass.aspx" />
     <Content Include="SchoolManagementSystem\ExaminationManagement\CreateExamination.aspx" />
     <Content Include="SchoolManagementSystem\ExaminationManagement\MarksEntry.aspx" />
+    <Content Include="SchoolManagementSystem\Result\StudentResult.aspx" />
     <Content Include="SchoolManagementSystem\SchoolInformation\CreateSchoolName.aspx" />
+    <Content Include="SchoolManagementSystem\SmsManagement\SendSms.aspx" />
+    <Content Include="SchoolManagementSystem\SmsManagement\SmsBalance.aspx" />
+    <Content Include="SchoolManagementSystem\SmsManagement\SmsGateway.aspx" />
     <Content Include="SchoolManagementSystem\StudentManagement\CreateStudent.aspx" />
     <Content Include="SchoolManagementSystem\SubjectManagement\CreateSubject.aspx" />
     <Content Include="Shipment\DeemedExportLC.aspx" />
@@ -2123,12 +2127,40 @@ function showNotification%28message%29 {
     <Compile Include="SchoolManagementSystem\ExaminationManagement\MarksEntry.aspx.designer.cs">
       <DependentUpon>MarksEntry.aspx</DependentUpon>
     </Compile>
+    <Compile Include="SchoolManagementSystem\Result\StudentResult.aspx.cs">
+      <DependentUpon>StudentResult.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SchoolManagementSystem\Result\StudentResult.aspx.designer.cs">
+      <DependentUpon>StudentResult.aspx</DependentUpon>
+    </Compile>
     <Compile Include="SchoolManagementSystem\SchoolInformation\CreateSchoolName.aspx.cs">
       <DependentUpon>CreateSchoolName.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="SchoolManagementSystem\SchoolInformation\CreateSchoolName.aspx.designer.cs">
       <DependentUpon>CreateSchoolName.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SchoolManagementSystem\SmsManagement\SendSms.aspx.cs">
+      <DependentUpon>SendSms.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SchoolManagementSystem\SmsManagement\SendSms.aspx.designer.cs">
+      <DependentUpon>SendSms.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SchoolManagementSystem\SmsManagement\SmsBalance.aspx.cs">
+      <DependentUpon>SmsBalance.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SchoolManagementSystem\SmsManagement\SmsBalance.aspx.designer.cs">
+      <DependentUpon>SmsBalance.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SchoolManagementSystem\SmsManagement\SmsGateway.aspx.cs">
+      <DependentUpon>SmsGateway.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SchoolManagementSystem\SmsManagement\SmsGateway.aspx.designer.cs">
+      <DependentUpon>SmsGateway.aspx</DependentUpon>
     </Compile>
     <Compile Include="SchoolManagementSystem\StudentManagement\CreateStudent.aspx.cs">
       <DependentUpon>CreateStudent.aspx</DependentUpon>
