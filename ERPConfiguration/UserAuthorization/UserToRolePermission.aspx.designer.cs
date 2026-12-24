@@ -33,13 +33,13 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
         protected global::System.Web.UI.WebControls.Label Label1;
 
         /// <summary>
-        /// hfUserId control.
+        /// ddlBranch control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.HiddenField hfUserId;
+        protected global::System.Web.UI.WebControls.DropDownList ddlBranch;
 
         /// <summary>
         /// ddlRole control.

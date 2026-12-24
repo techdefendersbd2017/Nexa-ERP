@@ -1,150 +1,132 @@
 ﻿using Nexa_ERP.Connection;
+using Nexa_ERP.Security;
 using System;
-using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
-using System.Drawing;
 using System.Linq;
-using System.Web;
-using System.Web.UI;
 using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.ERPConfiguration.UserAuthorization
 {
     public partial class UserToRolePermission : Nexa_ERP.Security.SecurePage
     {
-        SqlConnection con;
         Database_Connection conn = new Database_Connection();
-        //SqlCommand cmd;
 
         protected void Page_Load(object sender, EventArgs e)
         {
             ApplyButtonPermissions(btnSave, null);
-            if (!IsPostBack)
-            {
-                string user = Request.QueryString["user"];
-                if (!string.IsNullOrEmpty(user))
-                {
-                    Label1.Text = "Welcome, " + user;
-                }
-                Roleload();
-                LoadUsersByRole();
-            }
+            if (IsPostBack) return;
 
+            string user = Request.QueryString["user"];
+            if (!string.IsNullOrEmpty(user)) Label1.Text = "Welcome, " + Server.HtmlEncode(user);
+
+            Bind(ddlBranch, ManageableBranches(), "Branch_Name", "Branch_ID");
+            Bind(ddlRole, AccessControl.Table(
+                "SELECT role_id, role_name FROM roles WHERE ISNULL(is_active,1)=1 ORDER BY role_name"),
+                "role_name", "role_id");
+            LoadUsers();
         }
-        void Roleload()
+
+        private DataTable ManageableBranches()
         {
-            try
-            {
-                con = conn.openConnection();
-                {
-                    string query = "SELECT * FROM roles";
-                    using (SqlCommand cmd = new SqlCommand(query, con))
-                    {
-                        SqlDataAdapter da = new SqlDataAdapter(cmd);
-                        DataSet ds = new DataSet();
-                        da.Fill(ds);
-
-                        ddlRole.DataSource = ds.Tables[0];
-                        ddlRole.DataTextField = "role_name";
-                        ddlRole.DataValueField = "role_id";
-                        ddlRole.DataBind();
-
-                        ddlRole.Items.Insert(0, new ListItem("--Select--", "0"));
-                    }
-                }
-                con.Close();
-            }
-            catch (Exception ex)
-            {
-                Response.Write("Error: " + ex.Message);
-            }
+            if (BranchMenuGuard.IsDeveloper(Session["User_ID"]))
+                return AccessControl.Table(
+                    "SELECT Branch_ID, Branch_Name FROM Branch_Information WHERE Is_Active=1 ORDER BY Branch_Name");
+            return BranchContext.GetAllowedBranches(AccessControl.UserId);
         }
-        void LoadUsersByRole()
+
+        private static void Bind(DropDownList ddl, DataTable data, string text, string value)
         {
-            con = conn.openConnection();
+            ddl.DataSource = data;
+            ddl.DataTextField = text;
+            ddl.DataValueField = value;
+            ddl.DataBind();
+            ddl.Items.Insert(0, new ListItem("--Select--", "0"));
+        }
 
-            using (SqlCommand cmd = new SqlCommand(@"
-                SELECT 
-                    u.user_id,
-                    u.email,
-                    u.full_name,
-                    r.role_id,
-                    r.role_name,
-                    ISNULL(urp.Permission_Status, 0) AS Permission_Status
-                FROM User_Information u
-                LEFT JOIN UserToRolePermission urp 
-                    ON u.user_id = urp.User_ID 
-                    AND urp.Role_ID = @RoleID
-                LEFT JOIN roles r 
-                    ON urp.Role_ID = r.role_id
-                ORDER BY u.full_name
-            ", con))
+        private bool TryGetSelection(out int branchId, out int roleId)
+        {
+            roleId = 0;
+            if (!int.TryParse(ddlBranch.SelectedValue, out branchId) ||
+                !int.TryParse(ddlRole.SelectedValue, out roleId) || branchId <= 0 || roleId <= 0)
+                return false;
+
+            int selected = branchId;
+            return ManageableBranches().Rows.Cast<DataRow>().Any(r => Convert.ToInt32(r["Branch_ID"]) == selected);
+        }
+
+        private void LoadUsers()
+        {
+            int branchId, roleId;
+            if (!TryGetSelection(out branchId, out roleId))
             {
-                cmd.Parameters.AddWithValue("@RoleID", ddlRole.SelectedValue);
-
-                SqlDataAdapter da = new SqlDataAdapter(cmd);
-                DataTable dt = new DataTable();
-                da.Fill(dt);
-
-                gvModule.DataSource = dt;
+                gvModule.DataSource = null;
                 gvModule.DataBind();
+                return;
             }
 
-            con.Close();
-
+            gvModule.DataSource = AccessControl.Table(@"
+                SELECT u.user_id, u.full_name, u.email,
+                       CAST(CASE WHEN EXISTS (SELECT 1 FROM UserToRolePermission p
+                                              WHERE p.User_ID=u.user_id AND p.Branch_ID=@B AND p.Role_ID=@R
+                                                AND p.Permission_Status=1) THEN 1 ELSE 0 END AS bit) AS Assigned
+                FROM User_Information u
+                INNER JOIN UserToBranchPermission b
+                        ON b.User_ID=u.user_id AND b.Branch_ID=@B AND b.Permission_Status=1
+                WHERE u.is_active=1
+                ORDER BY u.full_name",
+                new SqlParameter("@B", branchId), new SqlParameter("@R", roleId));
+            gvModule.DataBind();
         }
 
-        protected void ddlRole_SelectedIndexChanged(object sender, EventArgs e)
+        protected void Selection_Changed(object sender, EventArgs e)
         {
-            LoadUsersByRole();
-        }
-
-        protected void gvModule_RowDataBound(object sender, GridViewRowEventArgs e)
-        {
-            if (e.Row.RowType == DataControlRowType.DataRow)
-            {
-                // Get the data item
-                DataRowView drv = (DataRowView)e.Row.DataItem;
-
-                // Find the checkboxes
-                CheckBox chkView = (CheckBox)e.Row.FindControl("chkAcction");
-
-                // Set Checked = false if null or 0
-                chkView.Checked = drv["Permission_Status"] != DBNull.Value && Convert.ToBoolean(drv["Permission_Status"]);
-            }
+            LoadUsers();
         }
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
             if (!EnsureAddOrEdit()) return;
+            FormAccess access = AccessControl.CurrentPage();
+            if (!access.Add && !access.Edit) { Alert("You do not have permission to save."); return; }
 
-            con = conn.openConnection();
-
-            foreach (GridViewRow row in gvModule.Rows)
+            int branchId, roleId;
+            if (!TryGetSelection(out branchId, out roleId))
             {
-                CheckBox chkView = (CheckBox)row.FindControl("chkAcction");
-
-                // শুধুমাত্র Checked থাকলে Save হবে
-                if (chkView != null && chkView.Checked)
-                {
-                    int formId = Convert.ToInt32(gvModule.DataKeys[row.RowIndex].Value);
-
-                    using (SqlCommand cmd = new SqlCommand("sp_UserToRolePermission_InsertUpdate", con))
-                    {
-                        cmd.CommandType = CommandType.StoredProcedure;
-
-                        cmd.Parameters.Add("@Role_ID", SqlDbType.BigInt).Value = Convert.ToInt64(ddlRole.SelectedValue);
-                        cmd.Parameters.Add("@User_ID", SqlDbType.BigInt).Value = formId;
-                        cmd.Parameters.Add("@Permission_Status", SqlDbType.Bit).Value = true;
-
-                        cmd.ExecuteNonQuery();
-                    }
-                }
+                Alert("Please select a branch and a role.");
+                return;
             }
 
-            ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Save Successfully!');", true);
+            try
+            {
+                using (SqlConnection c = conn.openConnection())
+                using (SqlTransaction tx = c.BeginTransaction())
+                {
+                    foreach (GridViewRow row in gvModule.Rows)
+                    {
+                        if (row.RowType != DataControlRowType.DataRow) continue;
+
+                        using (var cmd = new SqlCommand("sp_UserToRolePermission_InsertUpdate", c, tx))
+                        {
+                            cmd.CommandType = CommandType.StoredProcedure;
+                            cmd.Parameters.Add("@User_ID", SqlDbType.BigInt).Value =
+                                Convert.ToInt32(gvModule.DataKeys[row.RowIndex].Value);
+                            cmd.Parameters.Add("@Role_ID", SqlDbType.BigInt).Value = roleId;
+                            cmd.Parameters.Add("@Branch_ID", SqlDbType.Int).Value = branchId;
+                            cmd.Parameters.Add("@Permission_Status", SqlDbType.Bit).Value =
+                                ((CheckBox)row.FindControl("chkAcction")).Checked;
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+                    tx.Commit();
+                }
+                LoadUsers();
+                Alert("Save Successfully!");
+            }
+            catch
+            {
+                Alert("Save failed. No change was made.");
+            }
         }
     }
 }
-

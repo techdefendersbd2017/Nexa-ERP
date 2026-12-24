@@ -8,7 +8,7 @@ namespace Nexa_ERP.Security
 {
     /// <summary>
     /// নির্বাচিত ব্রাঞ্চ, ব্রাঞ্চ অ্যাক্সেস চেক এবং ব্রাঞ্চ অনুযায়ী ডাটাবেজ কানেকশন।
-    /// অ্যাক্সেস = User-এর নিজের পারমিশন অথবা তার Role-এর পারমিশন।
+    /// অ্যাক্সেস = শুধু User-এর নিজের ব্রাঞ্চ পারমিশন (Role থেকে ব্রাঞ্চ পাওয়া যায় না)।
     /// </summary>
     public static class BranchContext
     {
@@ -19,11 +19,9 @@ namespace Nexa_ERP.Security
             FROM Branch_Information b
             WHERE b.Is_Active = 1
               AND (@Branch_ID = 0 OR b.Branch_ID = @Branch_ID)
-              AND (EXISTS (SELECT 1 FROM UserToBranchPermission u
-                           WHERE u.User_ID = @User_ID AND u.Branch_ID = b.Branch_ID AND u.Permission_Status = 1)
-                OR EXISTS (SELECT 1 FROM UserToRolePermission ur
-                           INNER JOIN RoleToBranchPermission rb ON rb.Role_ID = ur.Role_ID AND rb.Permission_Status = 1
-                           WHERE ur.User_ID = @User_ID AND ur.Permission_Status = 1 AND rb.Branch_ID = b.Branch_ID))
+              AND EXISTS (SELECT 1 FROM User_Information ui WHERE ui.user_id = @User_ID AND ui.is_active = 1)
+              AND EXISTS (SELECT 1 FROM UserToBranchPermission u
+                          WHERE u.User_ID = @User_ID AND u.Branch_ID = b.Branch_ID AND u.Permission_Status = 1)
             ORDER BY b.Branch_Name";
 
         public static SqlConnection OpenMaster()
@@ -59,6 +57,7 @@ namespace Nexa_ERP.Security
             ctx.Session["BranchId"] = branchId;
             ctx.Session["BranchName"] = Convert.ToString(dt.Rows[0]["Branch_Name"]);
             ctx.Items.Remove(ItemKey);
+            ctx.Items.Remove("Nexa.EffectiveForms");
             return true;
         }
 

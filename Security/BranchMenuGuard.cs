@@ -1,10 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Configuration;
+using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
-using System.Web;
-using Nexa_ERP.Connection;
 
 namespace Nexa_ERP.Security
 {
@@ -15,10 +14,22 @@ namespace Nexa_ERP.Security
         private static readonly string[] DeveloperOnlyPages =
         {
             "DashboardNew.aspx",
+            "Test.aspx",
             "Tools/TableViewer.aspx",
             "ERPConfiguration/UserAuthorization/BranchMenuPermission.aspx",
             "ERPConfiguration/UserAuthorization/DeveloperUser.aspx"
         };
+
+        // ব্রাঞ্চ থাকলে Role ছাড়াও খোলা যায়
+        private static readonly string[] OpenPages = { "Default.aspx", "SelectBranch.aspx", "Deahboard.aspx" };
+
+        // মডিউল ড্যাশবোর্ড: Form_Information-এ নেই, তাই মডিউলের নাম দিয়ে যাচাই
+        private static readonly Dictionary<string, string> ModuleDashboards =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "HRMPayroll/HRMDashboard.aspx", "HRM" },
+                { "Procurement/ProcurementDashboard.aspx", "Procurement" }
+            };
 
         public static string MasterConnectionString
         {
@@ -31,66 +42,58 @@ namespace Nexa_ERP.Security
             int id;
             if (userId == null || !int.TryParse(userId.ToString(), out id)) return false;
 
-            using (var con = new SqlConnection(MasterConnectionString))
-            using (var cmd = new SqlCommand(
-                "SELECT COUNT(*) FROM dbo.Developer_User WHERE User_ID=@U AND Is_Active=1", con))
-            {
-                cmd.Parameters.AddWithValue("@U", id);
-                con.Open();
-                return (int)cmd.ExecuteScalar() > 0;
-            }
+            return AccessControl.Scalar(
+                "SELECT COUNT(*) FROM dbo.Developer_User WHERE User_ID=@U AND Is_Active=1",
+                new SqlParameter("@U", id)) > 0;
         }
 
         public static HashSet<int> AllowedFormIds(int branchId)
         {
-            var set = new HashSet<int>();
-            using (var con = new SqlConnection(MasterConnectionString))
-            using (var cmd = new SqlCommand(
-                "SELECT Form_ID FROM dbo.Branch_Form_Permission WHERE Branch_ID=@B", con))
-            {
-                cmd.Parameters.AddWithValue("@B", branchId);
-                con.Open();
-                using (var r = cmd.ExecuteReader())
-                    while (r.Read()) set.Add(r.GetInt32(0));
-            }
-            return set;
+            DataTable dt = AccessControl.Table(
+                "SELECT Form_ID FROM dbo.Branch_Form_Permission WHERE Branch_ID=@B",
+                new SqlParameter("@B", branchId));
+            return new HashSet<int>(dt.Rows.Cast<DataRow>().Select(r => Convert.ToInt32(r[0])));
         }
 
         public static bool CanOpen(string appRelativePath, int branchId, object userId)
         {
+            string path = AccessControl.Normalize(appRelativePath);
+            if (OpenPages.Any(p => AccessControl.Same(p, path))) return true;
             if (IsDeveloper(userId)) return true;
+            if (DeveloperOnlyPages.Any(p => AccessControl.Same(p, path))) return false;
 
-            string path = Normalize(appRelativePath);
-            if (DeveloperOnlyPages.Any(p => p.Equals(path, StringComparison.OrdinalIgnoreCase)))
+            // ১) Form_Information-এ থাকা পেজ: পুরো chain লাগবে
+            DataTable all = AccessControl.Table("SELECT Form_Url FROM dbo.Form_Information");
+            if (all.Rows.Cast<DataRow>().Any(r => Matches(r["Form_Url"], path)))
+                return AccessControl.ForPath(path).View;
+
+            // ২) রিপোর্ট ডিজাইন পেজ: অন্তত একটি অনুমোদিত রিপোর্ট লাগবে
+            DataTable designs = AccessControl.Table(
+                "SELECT Report_ID, Design_Url, Compliance_Url FROM dbo.Report_Design");
+            List<long> reportIds = designs.Rows.Cast<DataRow>()
+                .Where(r => Matches(r["Design_Url"], path) || Matches(r["Compliance_Url"], path))
+                .Select(r => Convert.ToInt64(r["Report_ID"]))
+                .Distinct().ToList();
+            if (reportIds.Count > 0)
+                return reportIds.Any(AccessControl.CanViewReport);
+
+            // ৩) রেজিস্টার না করা কনফিগারেশন পেজ কেউ খুলতে পারবে না
+            if (path.StartsWith("ERPConfiguration/", StringComparison.OrdinalIgnoreCase))
                 return false;
 
-            var formIds = new List<int>();
-            var conn = new Database_Connection();
-            using (SqlConnection con = conn.openConnection())
-            using (var cmd = new SqlCommand("SELECT Form_ID, Form_Url FROM dbo.Form_Information", con))
-            using (var r = cmd.ExecuteReader())
-            {
-                while (r.Read())
-                {
-                    if (Normalize(r["Form_Url"].ToString()).Equals(path, StringComparison.OrdinalIgnoreCase))
-                        formIds.Add(Convert.ToInt32(r["Form_ID"]));
-                }
-            }
+            DataTable mine = AccessControl.EffectiveForms();
+            string module;
+            if (ModuleDashboards.TryGetValue(path, out module))
+                return mine.Rows.Cast<DataRow>().Any(r =>
+                    Convert.ToString(r["Module_Name"]).IndexOf(module, StringComparison.OrdinalIgnoreCase) >= 0);
 
-            // Form_Information-এ নেই এমন পেজ (ড্যাশবোর্ড, রিপোর্ট ভিউয়ার) এখানে আটকানো হয় না
-            if (formIds.Count == 0) return true;
-
-            HashSet<int> allowed = AllowedFormIds(branchId);
-            return formIds.Any(allowed.Contains);
+            // ৪) অন্য সহায়ক পেজ: অন্তত একটি ফর্মের অনুমতি থাকতে হবে
+            return mine.Rows.Count > 0;
         }
 
-        private static string Normalize(string url)
+        private static bool Matches(object url, string path)
         {
-            if (string.IsNullOrWhiteSpace(url)) return "";
-            url = url.Trim().Replace('\\', '/');
-            int cut = url.IndexOfAny(new[] { '?', '#' });
-            if (cut >= 0) url = url.Substring(0, cut);
-            return HttpUtility.UrlPathEncode(url.TrimStart('~', '/', '.'));
+            return AccessControl.Same(AccessControl.Normalize(Convert.ToString(url)), path);
         }
     }
 }

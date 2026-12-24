@@ -17,7 +17,6 @@ namespace Nexa_ERP
         SqlCommand cmd;
 
         string User_ID;
-        string Role_ID;
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -37,8 +36,8 @@ namespace Nexa_ERP
                 {
                     while (reader.Read())
                     {
-                        lblUser.Text = reader[4].ToString();
-                        lblUserName.Text = reader[4].ToString();
+                        lblUser.Text = Server.HtmlEncode(reader[4].ToString());
+                        lblUserName.Text = Server.HtmlEncode(reader[4].ToString());
                     }
                 }
             }
@@ -50,125 +49,45 @@ namespace Nexa_ERP
             {
                 CloseConnection();
             }
-            UserToRolePermission();
-
-            // iframe-এর পেজগুলো একই Session ব্যবহার করে
-            Session["UserId"] = User_ID;
-            if (!string.IsNullOrEmpty(Role_ID))
-                Session["RoleId"] = Role_ID;
-            else
-                Session.Remove("RoleId");
-
             if (!IsPostBack)
             {
                 LoadFullTreeMenu();
             }
         }
 
-        private void UserToRolePermission()
-        {
-            try
-            {
-                con = conn.openConnection();
-                cmd = new SqlCommand("SELECT * FROM UserToRolePermission WHERE User_ID = @UserID AND Permission_Status = 1", con);
-                cmd.Parameters.AddWithValue("@UserID", User_ID);
-
-                using (SqlDataReader reader = cmd.ExecuteReader())
-                {
-                    while (reader.Read())
-                    {
-                        Role_ID = reader[1].ToString();
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                ShowError(ex);
-            }
-            finally
-            {
-                CloseConnection();
-            }
-        }
-
+        // শুধু নির্বাচিত ব্রাঞ্চের অনুমোদিত Module > Menu > Form; অননুমোদিত লিংক render-ই হয় না
         private void LoadFullTreeMenu()
         {
-            object roleId = string.IsNullOrEmpty(Role_ID) ? (object)DBNull.Value : Role_ID;
-            DataTable dtModules = new DataTable();
-            DataTable dtMenus = new DataTable();
-            DataTable dtForms = new DataTable();
+            DataTable forms = AccessControl.EffectiveForms();
 
-            using (SqlConnection c = conn.openConnection())
-            {
-                using (SqlCommand cmdModule = new SqlCommand(
-                    @"SELECT r.role_id, m.Module_ID, m.Module_Name, m.Icon_Class, m.is_Active, m.SortingNo, a.Permission_Status
-                      FROM dbo.User_Module_Access_Information a
-                      INNER JOIN dbo.Module_Information m ON a.Module_ID = m.Module_ID
-                      INNER JOIN dbo.roles r ON a.Role_ID = r.role_id
-                      WHERE r.role_id=@RoleID AND m.is_Active=1 AND a.Permission_Status=1
-                      ORDER BY m.SortingNo", c))
-                {
-                    cmdModule.Parameters.AddWithValue("@RoleID", roleId);
-                    new SqlDataAdapter(cmdModule).Fill(dtModules);
-                }
-                using (SqlCommand cmdMenu = new SqlCommand(
-                    "SELECT Menu_ID, Module_ID, Menu_Name, Icon_Class FROM Menu_Information WHERE Is_Active=1 ORDER BY Menu_ID", c))
-                {
-                    new SqlDataAdapter(cmdMenu).Fill(dtMenus);
-                }
-                using (SqlCommand cmdForm = new SqlCommand(
-                    @"SELECT f.Form_ID, f.Module_ID, f.Menu_ID, f.Form_Name, f.Form_Url, f.Icon_Class, f.Is_Active,
-                             r.role_id, p.Form_Permission, f.SortingNo
-                      FROM dbo.RoleBasedPermission p
-                      INNER JOIN dbo.roles r ON p.Role_ID = r.role_id
-                      INNER JOIN dbo.Form_Information f ON p.Form_ID = f.Form_ID
-                      WHERE r.role_id=@RoleID AND p.Form_Permission=1 AND f.Is_Active=1
-                      ORDER BY f.SortingNo", c))
-                {
-                    cmdForm.Parameters.AddWithValue("@RoleID", roleId);
-                    new SqlDataAdapter(cmdForm).Fill(dtForms);
-                }
-            }
-
-            // রোল পারমিশন ∩ ব্রাঞ্চ পারমিশন
-            if (!BranchMenuGuard.IsDeveloper(User_ID))
-            {
-                HashSet<int> allowed = BranchMenuGuard.AllowedFormIds(BranchContext.VerifiedBranchId());
-                for (int i = dtForms.Rows.Count - 1; i >= 0; i--)
-                {
-                    if (!allowed.Contains(Convert.ToInt32(dtForms.Rows[i]["Form_ID"])))
-                        dtForms.Rows.RemoveAt(i);
-                }
-            }
-
+            var dtModules = new DataTable();
+            dtModules.Columns.Add("Module_ID", typeof(long));
+            dtModules.Columns.Add("Module_Name", typeof(string));
+            dtModules.Columns.Add("Icon_Class", typeof(string));
             dtModules.Columns.Add("Menus", typeof(DataTable));
-            dtMenus.Columns.Add("Forms", typeof(DataTable));
 
-            foreach (DataRow menuRow in dtMenus.Rows)
+            foreach (var module in forms.Rows.Cast<DataRow>().GroupBy(r => Convert.ToInt64(r["Module_ID"])))
             {
-                DataTable forms = dtForms.Clone();
-                foreach (DataRow f in dtForms.Rows)
-                {
-                    if (f["Menu_ID"].ToString() == menuRow["Menu_ID"].ToString())
-                        forms.ImportRow(f);
-                }
-                menuRow["Forms"] = forms;
-            }
+                var dtMenus = new DataTable();
+                dtMenus.Columns.Add("Menu_ID", typeof(long));
+                dtMenus.Columns.Add("Menu_Name", typeof(string));
+                dtMenus.Columns.Add("Icon_Class", typeof(string));
+                dtMenus.Columns.Add("Forms", typeof(DataTable));
 
-            // ফাঁকা মেনু ও মডিউল দেখানো হবে না
-            for (int i = dtModules.Rows.Count - 1; i >= 0; i--)
-            {
-                DataTable menus = dtMenus.Clone();
-                foreach (DataRow m in dtMenus.Rows)
+                foreach (var menu in module.GroupBy(r => Convert.ToInt64(r["Menu_ID"])))
                 {
-                    if (m["Module_ID"].ToString() == dtModules.Rows[i]["Module_ID"].ToString()
-                        && ((DataTable)m["Forms"]).Rows.Count > 0)
-                        menus.ImportRow(m);
+                    var dtForms = new DataTable();
+                    dtForms.Columns.Add("Form_Name", typeof(string));
+                    dtForms.Columns.Add("Form_Url", typeof(string));
+                    dtForms.Columns.Add("Icon_Class", typeof(string));
+                    foreach (DataRow f in menu)
+                        dtForms.Rows.Add(f["Form_Name"].ToString(), f["Form_Url"].ToString(), f["Form_Icon"].ToString());
+
+                    dtMenus.Rows.Add(menu.Key, menu.First()["Menu_Name"].ToString(),
+                                     menu.First()["Menu_Icon"].ToString(), dtForms);
                 }
-                if (menus.Rows.Count == 0)
-                    dtModules.Rows.RemoveAt(i);
-                else
-                    dtModules.Rows[i]["Menus"] = menus;
+                dtModules.Rows.Add(module.Key, module.First()["Module_Name"].ToString(),
+                                   module.First()["Module_Icon"].ToString(), dtMenus);
             }
 
             rptModules.DataSource = dtModules;
@@ -202,13 +121,18 @@ namespace Nexa_ERP
         {
             Session.Clear();
             Session.Abandon();
+            Response.Cookies.Add(new System.Web.HttpCookie("ASP.NET_SessionId", "")
+            {
+                Expires = DateTime.Now.AddDays(-1),
+                HttpOnly = true
+            });
             Response.Redirect("Default.aspx");
         }
 
         private void ShowError(Exception ex)
         {
             ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
-                "alert('" + ex.Message.Replace("'", "") + "');", true);
+                "alert('" + System.Web.HttpUtility.JavaScriptStringEncode(ex.Message) + "');", true);
         }
 
         private void CloseConnection()

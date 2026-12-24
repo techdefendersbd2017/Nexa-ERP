@@ -334,13 +334,13 @@
                                    class="d-flex justify-content-between align-items-center">
                                     <span>
                                         <i class='<%# Eval("Icon_Class") %> me-1'></i>
-                                        <%# Eval("Module_Name") %>
+                                        <%#: Eval("Module_Name") %>
                                     </span>
                                     <i class="bi bi-chevron-down toggle-icon"></i>
                                 </a>
 
                                 <ul id="mod_<%# Eval("Module_ID") %>" class="submenu"
-                                    data-module-name="<%# Eval("Module_Name") %>"
+                                    data-module-name="<%#: Eval("Module_Name") %>"
                                     style="display:none; padding-left:20px;">
                                     <asp:Repeater ID="rptMenus" runat="server" DataSource='<%# Eval("Menus") %>'>
                                         <ItemTemplate>
@@ -349,13 +349,13 @@
                                                    class="d-flex justify-content-between align-items-center">
                                                     <span>
                                                         <i class='<%# Eval("Icon_Class") %> me-1'></i>
-                                                        <%# Eval("Menu_Name") %>
+                                                        <%#: Eval("Menu_Name") %>
                                                     </span>
                                                     <i class="bi bi-chevron-down toggle-icon"></i>
                                                 </a>
 
                                                 <ul id="menu_<%# Eval("Menu_ID") %>" class="pages"
-                                                    data-menu-name="<%# Eval("Menu_Name") %>"
+                                                    data-menu-name="<%#: Eval("Menu_Name") %>"
                                                     style="display:none; padding-left:20px;">
                                                     <asp:Repeater ID="rptForms" runat="server" DataSource='<%# Eval("Forms") %>'>
                                                         <ItemTemplate>
@@ -365,7 +365,7 @@
                                                                    data-formurl='<%# Eval("Form_Url") %>'
                                                                    onclick="return loadPage(event, this);">
                                                                     <i class='<%# Eval("Icon_Class") %> me-1'></i>
-                                                                    <%# Eval("Form_Name") %>
+                                                                    <%#: Eval("Form_Name") %>
                                                                 </a>
                                                             </li>
                                                         </ItemTemplate>
@@ -574,11 +574,8 @@
             if (a.getAttribute('data-formurl') === formUrl) target = a;
         });
 
-        if (!target) {
-            // Link not found in the current menu tree - still load the page so the user isn't stuck.
-            openFormInDashboard(formUrl, null);
-            return;
-        }
+        // অনুমোদিত মেনুতে না থাকলে কিছুই লোড হবে না (?form= দিয়ে script/বাইরের লিংক ঢোকানো বন্ধ)
+        if (!target) return;
 
         var moduleLi = target.closest('li.module-item');
         if (moduleLi) {
@@ -709,5 +706,3 @@ function searchMenu() {
 
 </body>
 </html>
-
-

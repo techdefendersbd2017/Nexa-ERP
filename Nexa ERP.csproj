@@ -2188,6 +2188,7 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="Security\BranchContext.cs" />
     <Compile Include="Security\BranchMenuGuard.cs" />
+    <Compile Include="Security\FormAccess.cs" />
     <Compile Include="Security\PermissionHelper.cs" />
     <Compile Include="Security\ReportPermissionHelper.cs" />
     <Compile Include="Security\SecurePage.cs">

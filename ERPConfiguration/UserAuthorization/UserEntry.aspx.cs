@@ -27,6 +27,7 @@ namespace Nexa_ERP.ERPConfiguration
                 {
                     Label1.Text = "Welcome, " + Server.HtmlEncode(user);
                 }
+                chkIsActive.Checked = true;
                 roledataload();
                 gridviewdataload();
             }
@@ -107,6 +108,12 @@ namespace Nexa_ERP.ERPConfiguration
             if (!isNew && !int.TryParse(uid, out userId))
             {
                 Alert("Invalid user id.");
+                return;
+            }
+
+            if (!isNew && IsProtectedUser(userId))
+            {
+                Alert("Only a developer can change a developer account.");
                 return;
             }
 
@@ -197,6 +204,12 @@ namespace Nexa_ERP.ERPConfiguration
             }
         }
 
+        private bool IsProtectedUser(int targetUserId)
+        {
+            return Nexa_ERP.Security.BranchMenuGuard.IsDeveloper(targetUserId)
+                && !Nexa_ERP.Security.BranchMenuGuard.IsDeveloper(Session["User_ID"]);
+        }
+
         protected void gvUsers_SelectedIndexChanged(object sender, EventArgs e)
         {
             GridViewRow row = gvUsers.SelectedRow;
@@ -263,6 +276,11 @@ namespace Nexa_ERP.ERPConfiguration
                 Alert("You cannot delete the user you are currently logged in as.");
                 return;
             }
+            if (IsProtectedUser(id))
+            {
+                Alert("Only a developer can delete a developer account.");
+                return;
+            }
 
             try
             {
@@ -272,6 +290,7 @@ namespace Nexa_ERP.ERPConfiguration
                     // ইউজারের Role ও Branch অ্যাসাইনমেন্টও মোছা হয়
                     DbExec(c, tx, "DELETE FROM UserToRolePermission WHERE User_ID = @id", id);
                     DbExec(c, tx, "DELETE FROM UserToBranchPermission WHERE User_ID = @id", id);
+                    DbExec(c, tx, "DELETE FROM User_Default_Branch WHERE User_ID = @id", id);
                     int rows = DbExec(c, tx, "DELETE FROM User_Information WHERE user_id = @id", id);
                     tx.Commit();
 

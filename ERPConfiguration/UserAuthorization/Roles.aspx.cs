@@ -139,13 +139,17 @@ namespace Nexa_ERP.ERPConfiguration
                 using (SqlConnection c = conn.openConnection())
                 using (SqlTransaction tx = c.BeginTransaction())
                 {
-                    if (DbCount(c, tx, "SELECT COUNT(1) FROM UserToRolePermission WHERE Role_ID = @id", id) > 0)
+                    if (DbCount(c, tx, "SELECT COUNT(1) FROM UserToRolePermission WHERE Role_ID = @id AND Permission_Status = 1", id) > 0)
                     {
                         Alert("This role is assigned to one or more users. Remove it from those users first.");
                         return; // ট্রানজাকশন স্বয়ংক্রিয়ভাবে rollback হয়
                     }
 
                     // এই Role-এর মডিউল ও ফর্ম পারমিশনও মুছে ফেলা হয়, নাহলে এতিম রেকর্ড থেকে যায়
+                    DbExec(c, tx, "DELETE FROM UserToRolePermission WHERE Role_ID = @id", id);
+                    DbExec(c, tx, "DELETE FROM Role_Menu_Permission WHERE Role_ID = @id", id);
+                    DbExec(c, tx, "DELETE FROM Role_Report_Permission WHERE Role_ID = @id", id);
+                    DbExec(c, tx, "DELETE FROM RoleToBranchPermission WHERE Role_ID = @id", id);
                     DbExec(c, tx, "DELETE FROM RoleBasedPermission WHERE Role_ID = @id", id);
                     DbExec(c, tx, "DELETE FROM User_Module_Access_Information WHERE Role_ID = @id", id);
                     int rows = DbExec(c, tx, "DELETE FROM roles WHERE role_id = @id", id);

@@ -25,41 +25,31 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
                 string user = Request.QueryString["user"];
                 if (!string.IsNullOrEmpty(user))
                 {
-                    Label1.Text = "Welcome, " + user;
+                    Label1.Text = "Welcome, " + Server.HtmlEncode(user);
                 }
                 Branchload();
                 LoadUsersByBranch();
             }
 
         }
+        // Developer সব সক্রিয় ব্রাঞ্চ পায়; অন্য Admin শুধু নিজের ব্রাঞ্চগুলোতে পারমিশন দিতে পারে
+        private DataTable ManageableBranches()
+        {
+            if (Nexa_ERP.Security.BranchMenuGuard.IsDeveloper(Session["User_ID"]))
+                return Nexa_ERP.Security.AccessControl.Table(
+                    "SELECT Branch_ID, Branch_Name FROM Branch_Information WHERE Is_Active=1 ORDER BY Branch_Name");
+            return Nexa_ERP.Security.BranchContext.GetAllowedBranches(Nexa_ERP.Security.AccessControl.UserId);
+        }
+
         private void Branchload()
         {
-            try
-            {
-                con = conn.openConnection();
-                {
-                    string query = "SELECT * FROM Branch_Information where Is_Active=1";
-                    using (SqlCommand cmd = new SqlCommand(query, con))
-                    {
-                        SqlDataAdapter da = new SqlDataAdapter(cmd);
-                        DataSet ds = new DataSet();
-                        da.Fill(ds);
-
-                        ddlbranch.DataSource = ds.Tables[0];
-                        ddlbranch.DataTextField = "Branch_Name";
-                        ddlbranch.DataValueField = "Branch_ID";
-                        ddlbranch.DataBind();
-
-                        ddlbranch.Items.Insert(0, new ListItem("--Select--", "0"));
-                    }
-                }
-                con.Close();
-            }
-            catch (Exception ex)
-            {
-                Response.Write("Error: " + ex.Message);
-            }
+            ddlbranch.DataSource = ManageableBranches();
+            ddlbranch.DataTextField = "Branch_Name";
+            ddlbranch.DataValueField = "Branch_ID";
+            ddlbranch.DataBind();
+            ddlbranch.Items.Insert(0, new ListItem("--Select--", "0"));
         }
+
         void LoadUsersByBranch()
         {
             con = conn.openConnection();
@@ -118,39 +108,59 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
         protected void btnSave_Click(object sender, EventArgs e)
         {
             if (!EnsureAddOrEdit()) return;
-            if (ddlbranch.SelectedValue == "0") return;
+            var access = Nexa_ERP.Security.AccessControl.CurrentPage();
+            if (!access.Add && !access.Edit) { Alert("You do not have permission to save."); return; }
 
-            con = conn.openConnection();
+            int branchId;
+            if (!int.TryParse(ddlbranch.SelectedValue, out branchId) || branchId <= 0 ||
+                !ManageableBranches().Rows.Cast<DataRow>().Any(r => Convert.ToInt32(r["Branch_ID"]) == branchId))
             {
-                foreach (GridViewRow row in gvModule.Rows)
+                Alert("Please select a branch you are allowed to manage.");
+                return;
+            }
+
+            try
+            {
+                using (SqlConnection c = conn.openConnection())
+                using (SqlTransaction tx = c.BeginTransaction())
                 {
-                    if (row.RowType == DataControlRowType.DataRow)
+                    foreach (GridViewRow row in gvModule.Rows)
                     {
+                        if (row.RowType != DataControlRowType.DataRow) continue;
+
                         int userId = Convert.ToInt32(gvModule.DataKeys[row.RowIndex].Value);
+                        bool allowed = ((CheckBox)row.FindControl("chkAction")).Checked;
 
-                        CheckBox chkPermission = (CheckBox)row.FindControl("chkAction");
-                        bool permissionStatus = chkPermission.Checked;
-
-                        using (SqlCommand cmd = new SqlCommand("sp_UserToBranchPermission_InsertUpdate", con))
+                        using (var cmd = new SqlCommand("sp_UserToBranchPermission_InsertUpdate", c, tx))
                         {
                             cmd.CommandType = CommandType.StoredProcedure;
-
                             cmd.Parameters.Add("@User_ID", SqlDbType.BigInt).Value = userId;
-
-                            cmd.Parameters.Add("@Branch_ID", SqlDbType.BigInt).Value = Convert.ToInt64(ddlbranch.SelectedValue);
-
-                            cmd.Parameters.Add("@Permission_Status", SqlDbType.Bit).Value = permissionStatus;
-
+                            cmd.Parameters.Add("@Branch_ID", SqlDbType.BigInt).Value = branchId;
+                            cmd.Parameters.Add("@Permission_Status", SqlDbType.Bit).Value = allowed;
                             cmd.ExecuteNonQuery();
                         }
+
+                        // ব্রাঞ্চ বাতিল হলে ঐ ব্রাঞ্চের Role-ও বাতিল
+                        if (!allowed)
+                        {
+                            using (var cmd = new SqlCommand(
+                                "DELETE FROM UserToRolePermission WHERE User_ID=@U AND Branch_ID=@B", c, tx))
+                            {
+                                cmd.Parameters.Add("@U", SqlDbType.BigInt).Value = userId;
+                                cmd.Parameters.Add("@B", SqlDbType.Int).Value = branchId;
+                                cmd.ExecuteNonQuery();
+                            }
+                        }
                     }
+                    tx.Commit();
                 }
-
-                ScriptManager.RegisterStartupScript(this, this.GetType(),
-                    "alert", "alert('Save Successfully!');", true);
+                LoadUsersByBranch();
+                Alert("Save Successfully!");
             }
-            con.Close();
-
+            catch
+            {
+                Alert("Save failed. No change was made.");
+            }
         }
     }
 }

@@ -132,11 +132,12 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
                 using (SqlConnection con = masterConn.openConnection())
                 using (var cmd = new SqlCommand(
                     "SELECT r.Report_ID, r.Report_Name FROM Report_Information r " +
-                    "INNER JOIN Role_Report_Permission rp ON rp.Report_ID=r.Report_ID AND rp.Role_ID=@Role_ID " +
+                    "INNER JOIN dbo.fn_EffectiveReportPermission(@User_ID,@Branch_ID) rp ON rp.Report_ID=r.Report_ID " +
                     "WHERE r.Form_ID=@Form_ID AND r.is_active=1 ORDER BY r.SortingNo, r.Report_Name", con))
                 {
                     cmd.Parameters.Add("@Form_ID", SqlDbType.VarChar, 50).Value = ReportForm_ID;
-                    cmd.Parameters.Add("@Role_ID", SqlDbType.Int).Value = RoleId;
+                    cmd.Parameters.Add("@User_ID", SqlDbType.Int).Value = Nexa_ERP.Security.AccessControl.UserId;
+                    cmd.Parameters.Add("@Branch_ID", SqlDbType.Int).Value = Nexa_ERP.Security.BranchContext.VerifiedBranchId();
 
                     using (SqlDataReader r = cmd.ExecuteReader())
                     {
@@ -168,11 +169,12 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
                 using (var cmd = new SqlCommand(
                     "SELECT r.Report_ID, d.Design_Url FROM Report_Information r " +
                     "INNER JOIN Report_Design d ON d.Report_ID=r.Report_ID AND d.Is_Default=1 AND d.is_active=1 " +
-                    "INNER JOIN Role_Report_Permission rp ON rp.Report_ID=r.Report_ID AND rp.Role_ID=@Role_ID " +
+                    "INNER JOIN dbo.fn_EffectiveReportPermission(@User_ID,@Branch_ID) rp ON rp.Report_ID=r.Report_ID " +
                     "WHERE r.Form_ID=@Form_ID AND r.is_active=1", con))
                 {
                     cmd.Parameters.Add("@Form_ID", SqlDbType.VarChar, 50).Value = ReportForm_ID;
-                    cmd.Parameters.Add("@Role_ID", SqlDbType.Int).Value = RoleId;
+                    cmd.Parameters.Add("@User_ID", SqlDbType.Int).Value = Nexa_ERP.Security.AccessControl.UserId;
+                    cmd.Parameters.Add("@Branch_ID", SqlDbType.Int).Value = Nexa_ERP.Security.BranchContext.VerifiedBranchId();
 
                     using (SqlDataReader r = cmd.ExecuteReader())
                     {
@@ -541,4 +543,3 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
         }
     }
 }
-

@@ -115,7 +115,7 @@ namespace Nexa_ERP
             {
                 using (SqlConnection c = conn.openConnection())
                 using (SqlCommand cm = new SqlCommand(
-                    "SELECT TOP 1 * FROM User_Information WHERE username=@u AND password_hash=@p", c))
+                    "SELECT TOP 1 * FROM User_Information WHERE username=@u AND password_hash=@p AND is_active=1", c))
                 {
                     cm.Parameters.Add("@u", SqlDbType.VarChar, 100).Value = userHash;
                     cm.Parameters.Add("@p", SqlDbType.VarChar, 100).Value = passHash;

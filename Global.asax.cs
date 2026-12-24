@@ -7,8 +7,14 @@ namespace Nexa_ERP
 {
     public class Global : HttpApplication
     {
-        // সব .aspx পেজে লগইন, ব্রাঞ্চ ও মেনু অ্যাক্সেস বাধ্যতামূলক
-        protected void Application_PostAcquireRequestState(object sender, EventArgs e)
+        protected void Application_BeginRequest(object sender, EventArgs e)
+        {
+            // অন্য সাইটের iframe-এ এই ERP খোলা যাবে না
+            Response.AppendHeader("X-Frame-Options", "SAMEORIGIN");
+        }
+
+        // AcquireRequestState ব্যবহার করা হয়েছে, যাতে [WebMethod] কলও (ScriptModule চালানোর আগে) যাচাই হয়
+        protected void Application_AcquireRequestState(object sender, EventArgs e)
         {
             Page page = Context.Handler as Page;
             if (page == null) return;
@@ -18,24 +24,48 @@ namespace Nexa_ERP
 
             if (Context.Session == null || Context.Session["User_ID"] == null)
             {
-                Go("~/Default.aspx");
+                Go("~/Default.aspx", 401);
                 return;
             }
+
+            int userId;
+            if (!int.TryParse(Convert.ToString(Context.Session["User_ID"]), out userId) ||
+                !AccessControl.IsUserActive(userId))
+            {
+                Context.Session.Clear();
+                Context.Session.Abandon();
+                Go("~/Default.aspx", 401);
+                return;
+            }
+
+            // লগআউটের পর Back চাপলে পুরোনো পেজ দেখাবে না
+            Context.Response.Cache.SetCacheability(HttpCacheability.NoCache);
+            Context.Response.Cache.SetNoStore();
+
             if (path.Equals("~/SelectBranch.aspx", StringComparison.OrdinalIgnoreCase)) return;
 
             int branchId = BranchContext.VerifiedBranchId();
             if (branchId == 0)
             {
-                Go("~/SelectBranch.aspx");
+                Context.Session.Remove("BranchId");
+                Context.Session.Remove("BranchName");
+                Context.Session.Remove("RoleId");
+                Go("~/SelectBranch.aspx", 403);
                 return;
             }
 
-            // এই ব্রাঞ্চকে পেজটি দেওয়া না থাকলে সরাসরি URL দিয়েও খুলবে না
-            if (!BranchMenuGuard.CanOpen(path, branchId, Context.Session["User_ID"]))
+            // প্রতি রিকোয়েস্টে DB থেকে নতুন করে বসে, তাই পুরোনো Role থেকে যায় না
+            Context.Session["UserId"] = userId.ToString();
+            int roleId = AccessControl.PrimaryRoleId(userId, branchId);
+            if (roleId > 0) Context.Session["RoleId"] = roleId.ToString();
+            else Context.Session.Remove("RoleId");
+
+            if (!BranchMenuGuard.CanOpen(path, branchId, userId))
             {
                 Context.Response.StatusCode = 403;
+                Context.Response.TrySkipIisCustomErrors = true;
                 Context.Response.ContentType = "text/html; charset=utf-8";
-                Context.Response.Write("এই পেজটি আপনার ব্রাঞ্চের জন্য অনুমোদিত নয়।");
+                Context.Response.Write("এই পেজটি দেখার অনুমতি আপনার নেই।");
                 CompleteRequest();
                 return;
             }
@@ -57,9 +87,19 @@ namespace Nexa_ERP
             }
         }
 
-        private void Go(string url)
+        private void Go(string url, int ajaxStatus)
         {
-            Context.Response.Redirect(url, false);
+            bool isJson = (Context.Request.ContentType ?? "")
+                .StartsWith("application/json", StringComparison.OrdinalIgnoreCase);
+            if (isJson)
+            {
+                Context.Response.StatusCode = ajaxStatus;
+                Context.Response.TrySkipIisCustomErrors = true;
+            }
+            else
+            {
+                Context.Response.Redirect(url, false);
+            }
             CompleteRequest();
         }
     }
