@@ -219,6 +219,7 @@
     <Content Include="Assets\ReportsHRM.js" />
     <Content Include="Assets\RoleWiseChartOfMenuPermission.js" />
     <Content Include="Assets\StyleInformationForGarments.js" />
+    <Content Include="ERPConfiguration\UserAuthorization\BranchMenuPermission.aspx" />
     <Content Include="ERPConfiguration\UserAuthorization\ChartOfMenus.aspx" />
     <Content Include="AccountsModule\MasterData\chequeBookRegistration.aspx" />
     <Content Include="AccountsModule\MasterData\costCenterGroupInfo.aspx" />
@@ -236,6 +237,7 @@
     <Content Include="DashboardNew.aspx" />
     <Content Include="Deahboard.aspx" />
     <Content Include="Default.aspx" />
+    <Content Include="ERPConfiguration\UserAuthorization\DeveloperUser.aspx" />
     <Content Include="ERPConfiguration\UserAuthorization\ReportsEntry.aspx" />
     <Content Include="ERPConfiguration\UserAuthorization\RoleWiseChartOfMenuPermission.aspx" />
     <Content Include="HRMPayroll\AttendanceManagementSystem\AttendanceProcess.aspx" />
@@ -682,6 +684,13 @@ function showNotification%28message%29 {
     <Compile Include="Approval\purchaseRequisitionApproval.aspx.designer.cs">
       <DependentUpon>purchaseRequisitionApproval.aspx</DependentUpon>
     </Compile>
+    <Compile Include="ERPConfiguration\UserAuthorization\BranchMenuPermission.aspx.cs">
+      <DependentUpon>BranchMenuPermission.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ERPConfiguration\UserAuthorization\BranchMenuPermission.aspx.designer.cs">
+      <DependentUpon>BranchMenuPermission.aspx</DependentUpon>
+    </Compile>
     <Compile Include="ERPConfiguration\UserAuthorization\ChartOfMenus.aspx.cs">
       <DependentUpon>ChartOfMenus.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -768,6 +777,13 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="Default.aspx.designer.cs">
       <DependentUpon>Default.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ERPConfiguration\UserAuthorization\DeveloperUser.aspx.cs">
+      <DependentUpon>DeveloperUser.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ERPConfiguration\UserAuthorization\DeveloperUser.aspx.designer.cs">
+      <DependentUpon>DeveloperUser.aspx</DependentUpon>
     </Compile>
     <Compile Include="ERPConfiguration\UserAuthorization\ReportsEntry.aspx.cs">
       <DependentUpon>ReportsEntry.aspx</DependentUpon>
@@ -2179,6 +2195,7 @@ function showNotification%28message%29 {
       <DependentUpon>CreateSubject.aspx</DependentUpon>
     </Compile>
     <Compile Include="Security\BranchContext.cs" />
+    <Compile Include="Security\BranchMenuGuard.cs" />
     <Compile Include="Security\PermissionHelper.cs" />
     <Compile Include="Security\ReportPermissionHelper.cs" />
     <Compile Include="Security\SecurePage.cs">

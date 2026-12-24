@@ -1,17 +1,16 @@
 ﻿using Nexa_ERP.Connection;
+using Nexa_ERP.Security;
 using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
-using System.Text;
-using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
 namespace Nexa_ERP
 {
-    public partial class DashboardNew : System.Web.UI.Page
+    public partial class Deahboard : System.Web.UI.Page
     {
         SqlConnection con;
         Database_Connection conn = new Database_Connection();
@@ -19,18 +18,6 @@ namespace Nexa_ERP
 
         string User_ID;
         string Role_ID;
-
-        // ===== আগে TreeMenuHelper.cs -তে ছিল, এখন এই ফাইলেই private ক্লাস হিসেবে আছে =====
-        private class TreeNode
-        {
-            public string Id { get; set; }
-            public string ParentId { get; set; }
-            public string Name { get; set; }
-            public string IconClass { get; set; }
-            public string Url { get; set; }
-            public bool IsLeaf { get; set; }
-            public List<TreeNode> Children { get; set; } = new List<TreeNode>();
-        }
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -43,12 +30,10 @@ namespace Nexa_ERP
             try
             {
                 con = conn.openConnection();
-                string sql = "SELECT * FROM User_Information WHERE User_ID = @UserID";
-                cmd = new SqlCommand(sql, con);
+                cmd = new SqlCommand("SELECT * FROM User_Information WHERE User_ID = @UserID", con);
                 cmd.Parameters.AddWithValue("@UserID", User_ID);
 
-                SqlDataReader reader = cmd.ExecuteReader();
-                if (reader.HasRows)
+                using (SqlDataReader reader = cmd.ExecuteReader())
                 {
                     while (reader.Read())
                     {
@@ -56,17 +41,23 @@ namespace Nexa_ERP
                         lblUserName.Text = reader[4].ToString();
                     }
                 }
-                reader.Close();
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ShowError(ex);
             }
             finally
             {
                 CloseConnection();
             }
             UserToRolePermission();
+
+            // iframe-এর পেজগুলো একই Session ব্যবহার করে
+            Session["UserId"] = User_ID;
+            if (!string.IsNullOrEmpty(Role_ID))
+                Session["RoleId"] = Role_ID;
+            else
+                Session.Remove("RoleId");
 
             if (!IsPostBack)
             {
@@ -79,122 +70,132 @@ namespace Nexa_ERP
             try
             {
                 con = conn.openConnection();
-                string sql = "SELECT * FROM UserToRolePermission WHERE User_ID = @UserID AND Permission_Status = 1";
-                cmd = new SqlCommand(sql, con);
+                cmd = new SqlCommand("SELECT * FROM UserToRolePermission WHERE User_ID = @UserID AND Permission_Status = 1", con);
                 cmd.Parameters.AddWithValue("@UserID", User_ID);
 
-                SqlDataReader reader = cmd.ExecuteReader();
-                if (reader.HasRows)
+                using (SqlDataReader reader = cmd.ExecuteReader())
                 {
                     while (reader.Read())
                     {
                         Role_ID = reader[1].ToString();
                     }
                 }
-                reader.Close();
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ShowError(ex);
             }
             finally
             {
                 CloseConnection();
             }
         }
+
         private void LoadFullTreeMenu()
         {
-            List<TreeNode> flatList = new List<TreeNode>();
+            object roleId = string.IsNullOrEmpty(Role_ID) ? (object)DBNull.Value : Role_ID;
+            DataTable dtModules = new DataTable();
+            DataTable dtMenus = new DataTable();
+            DataTable dtForms = new DataTable();
 
-            using (SqlConnection con = conn.openConnection())
+            using (SqlConnection c = conn.openConnection())
             {
-                DataTable dtChart = new DataTable();
-                using (SqlCommand cmdChart = new SqlCommand(
-                    @"SELECT COA_ID, Parent_ID, Node_Name, Icon_Class, URL, Is_Leaf
-                      FROM dbo.ChartOfMenus
-                      WHERE Is_Active = 1
-                      ORDER BY Node_Level, Parent_ID, SortingNo", con))
+                using (SqlCommand cmdModule = new SqlCommand(
+                    @"SELECT r.role_id, m.Module_ID, m.Module_Name, m.Icon_Class, m.is_Active, m.SortingNo, a.Permission_Status
+                      FROM dbo.User_Module_Access_Information a
+                      INNER JOIN dbo.Module_Information m ON a.Module_ID = m.Module_ID
+                      INNER JOIN dbo.roles r ON a.Role_ID = r.role_id
+                      WHERE r.role_id=@RoleID AND m.is_Active=1 AND a.Permission_Status=1
+                      ORDER BY m.SortingNo", c))
                 {
-                    new SqlDataAdapter(cmdChart).Fill(dtChart);
+                    cmdModule.Parameters.AddWithValue("@RoleID", roleId);
+                    new SqlDataAdapter(cmdModule).Fill(dtModules);
                 }
-
-                foreach (DataRow row in dtChart.Rows)
+                using (SqlCommand cmdMenu = new SqlCommand(
+                    "SELECT Menu_ID, Module_ID, Menu_Name, Icon_Class FROM Menu_Information WHERE Is_Active=1 ORDER BY Menu_ID", c))
                 {
-                    flatList.Add(new TreeNode
-                    {
-                        Id = row["COA_ID"].ToString(),
-                        ParentId = row["Parent_ID"] == DBNull.Value ? null : row["Parent_ID"].ToString(),
-                        Name = row["Node_Name"].ToString(),
-                        IconClass = row["Icon_Class"] == DBNull.Value || string.IsNullOrEmpty(row["Icon_Class"].ToString())
-                                        ? "bi bi-dot"
-                                        : row["Icon_Class"].ToString(),
-                        Url = row["URL"] == DBNull.Value ? null : row["URL"].ToString(),
-                        IsLeaf = row["Is_Leaf"] != DBNull.Value && Convert.ToBoolean(row["Is_Leaf"])
-                    });
+                    new SqlDataAdapter(cmdMenu).Fill(dtMenus);
+                }
+                using (SqlCommand cmdForm = new SqlCommand(
+                    @"SELECT f.Form_ID, f.Module_ID, f.Menu_ID, f.Form_Name, f.Form_Url, f.Icon_Class, f.Is_Active,
+                             r.role_id, p.Form_Permission, f.SortingNo
+                      FROM dbo.RoleBasedPermission p
+                      INNER JOIN dbo.roles r ON p.Role_ID = r.role_id
+                      INNER JOIN dbo.Form_Information f ON p.Form_ID = f.Form_ID
+                      WHERE r.role_id=@RoleID AND p.Form_Permission=1 AND f.Is_Active=1
+                      ORDER BY f.SortingNo", c))
+                {
+                    cmdForm.Parameters.AddWithValue("@RoleID", roleId);
+                    new SqlDataAdapter(cmdForm).Fill(dtForms);
                 }
             }
 
-            List<TreeNode> tree = BuildTree(flatList, null);
-            ltrMenu.Text = RenderTree(tree, "tree-root");
-        }
-
-        // ফ্ল্যাট লিস্ট থেকে Parent_ID মিলিয়ে recursive tree বানায় — depth যত গভীরই হোক চলবে
-        private List<TreeNode> BuildTree(List<TreeNode> flatList, string rootParentId)
-        {
-            var roots = flatList.Where(n => n.ParentId == rootParentId).ToList();
-
-            foreach (var node in roots)
+            // রোল পারমিশন ∩ ব্রাঞ্চ পারমিশন
+            if (!BranchMenuGuard.IsDeveloper(User_ID))
             {
-                node.Children = BuildTree(flatList, node.Id);
+                HashSet<int> allowed = BranchMenuGuard.AllowedFormIds(BranchContext.VerifiedBranchId());
+                for (int i = dtForms.Rows.Count - 1; i >= 0; i--)
+                {
+                    if (!allowed.Contains(Convert.ToInt32(dtForms.Rows[i]["Form_ID"])))
+                        dtForms.Rows.RemoveAt(i);
+                }
             }
 
-            return roots;
-        }
+            dtModules.Columns.Add("Menus", typeof(DataTable));
+            dtMenus.Columns.Add("Forms", typeof(DataTable));
 
-        // Tree থেকে nested <ul><li> HTML বানায়। cssClass শুধু সবচেয়ে বাইরের <ul>-এ বসে (যেমন "tree-root")
-        private string RenderTree(List<TreeNode> nodes, string cssClass = null)
-        {
-            var sb = new StringBuilder();
-            sb.Append(cssClass != null ? $"<ul class='{cssClass}'>" : "<ul>");
-
-            foreach (var node in nodes)
+            foreach (DataRow menuRow in dtMenus.Rows)
             {
-                sb.Append("<li>");
-
-                if (node.IsLeaf)
+                DataTable forms = dtForms.Clone();
+                foreach (DataRow f in dtForms.Rows)
                 {
-                    // এটা একটা form/page — ক্লিক করলে iframe-এ লোড হবে
-                    sb.AppendFormat(
-                        "<a href='Deahboard.aspx?form={0}' data-formurl='{1}' onclick=\"return loadPage(event, this);\">" +
-                        "<i class='{2} me-1'></i>{3}</a>",
-                        HttpUtility.UrlEncode(node.Url),
-                        HttpUtility.HtmlEncode(node.Url),
-                        node.IconClass,
-                        HttpUtility.HtmlEncode(node.Name));
+                    if (f["Menu_ID"].ToString() == menuRow["Menu_ID"].ToString())
+                        forms.ImportRow(f);
                 }
+                menuRow["Forms"] = forms;
+            }
+
+            // ফাঁকা মেনু ও মডিউল দেখানো হবে না
+            for (int i = dtModules.Rows.Count - 1; i >= 0; i--)
+            {
+                DataTable menus = dtMenus.Clone();
+                foreach (DataRow m in dtMenus.Rows)
+                {
+                    if (m["Module_ID"].ToString() == dtModules.Rows[i]["Module_ID"].ToString()
+                        && ((DataTable)m["Forms"]).Rows.Count > 0)
+                        menus.ImportRow(m);
+                }
+                if (menus.Rows.Count == 0)
+                    dtModules.Rows.RemoveAt(i);
                 else
-                {
-                    // এটা folder-node (Module/Menu/SubMenu...) — expand/collapse হবে
-                    sb.AppendFormat(
-                        "<a onclick=\"toggleMenu('node_{0}', this); return false;\" " +
-                        "class='d-flex justify-content-between align-items-center'>" +
-                        "<span><i class='{1} me-1'></i>{2}</span>" +
-                        "<i class='bi bi-chevron-down toggle-icon'></i></a>",
-                        node.Id, node.IconClass, HttpUtility.HtmlEncode(node.Name));
-
-                    if (node.Children != null && node.Children.Count > 0)
-                    {
-                        sb.AppendFormat("<div id='node_{0}' class='submenu' style='display:none; padding-left:20px;'>", node.Id);
-                        sb.Append(RenderTree(node.Children)); // <-- recursion, তাই depth automatic
-                        sb.Append("</div>");
-                    }
-                }
-
-                sb.Append("</li>");
+                    dtModules.Rows[i]["Menus"] = menus;
             }
 
-            sb.Append("</ul>");
-            return sb.ToString();
+            rptModules.DataSource = dtModules;
+            rptModules.DataBind();
+        }
+
+        protected void rptModules_ItemDataBound(object sender, RepeaterItemEventArgs e)
+        {
+            BindChild(e, "rptMenus", "Menus");
+        }
+
+        protected void rptMenus_ItemDataBound(object sender, RepeaterItemEventArgs e)
+        {
+            BindChild(e, "rptForms", "Forms");
+        }
+
+        private static void BindChild(RepeaterItemEventArgs e, string repeaterId, string column)
+        {
+            if (e.Item.ItemType != ListItemType.Item && e.Item.ItemType != ListItemType.AlternatingItem) return;
+
+            DataRowView drv = (DataRowView)e.Item.DataItem;
+            Repeater rpt = (Repeater)e.Item.FindControl(repeaterId);
+            if (rpt != null && drv[column] != DBNull.Value)
+            {
+                rpt.DataSource = (DataTable)drv[column];
+                rpt.DataBind();
+            }
         }
 
         protected void btnLogout_Click(object sender, EventArgs e)
@@ -202,6 +203,12 @@ namespace Nexa_ERP
             Session.Clear();
             Session.Abandon();
             Response.Redirect("Default.aspx");
+        }
+
+        private void ShowError(Exception ex)
+        {
+            ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
+                "alert('" + ex.Message.Replace("'", "") + "');", true);
         }
 
         private void CloseConnection()

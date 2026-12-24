@@ -7,7 +7,7 @@ namespace Nexa_ERP
 {
     public class Global : HttpApplication
     {
-        // সব .aspx পেজে লগইন ও ব্রাঞ্চ অ্যাক্সেস বাধ্যতামূলক
+        // সব .aspx পেজে লগইন, ব্রাঞ্চ ও মেনু অ্যাক্সেস বাধ্যতামূলক
         protected void Application_PostAcquireRequestState(object sender, EventArgs e)
         {
             Page page = Context.Handler as Page;
@@ -27,6 +27,16 @@ namespace Nexa_ERP
             if (branchId == 0)
             {
                 Go("~/SelectBranch.aspx");
+                return;
+            }
+
+            // এই ব্রাঞ্চকে পেজটি দেওয়া না থাকলে সরাসরি URL দিয়েও খুলবে না
+            if (!BranchMenuGuard.CanOpen(path, branchId, Context.Session["User_ID"]))
+            {
+                Context.Response.StatusCode = 403;
+                Context.Response.ContentType = "text/html; charset=utf-8";
+                Context.Response.Write("এই পেজটি আপনার ব্রাঞ্চের জন্য অনুমোদিত নয়।");
+                CompleteRequest();
                 return;
             }
 
