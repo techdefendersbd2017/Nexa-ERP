@@ -1,32 +1,34 @@
-﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="RoleToBranchPermission.aspx.cs" Inherits="Nexa_ERP.ERPConfiguration.UserAuthorization.RoleToBranchPermission" %>
+﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="UserToBranchPermission.aspx.cs" Inherits="Nexa_ERP.ERPConfiguration.UserAuthorization.UserToBranchPermission" %>
 
 <!DOCTYPE html>
 <html>
 <head runat="server">
     <meta charset="utf-8" />
-    <title>Role To Branch Permission - NexaERP</title>
+    <title>User To Branch Permission - NexaERP</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
 </head>
 <body class="bg-light">
 <form id="form1" runat="server">
-<div class="container mt-5" style="max-width:640px">
-<div class="card shadow">
-<div class="card-header bg-primary text-white"><h5 class="mb-0">Role To Branch Permission</h5></div>
-<div class="card-body">
-    <label>Role</label>
-    <asp:DropDownList ID="ddlRole" runat="server" AutoPostBack="true" CssClass="form-select mb-3" OnSelectedIndexChanged="ddlRole_SelectedIndexChanged" />
-    <asp:GridView ID="gvBranch" runat="server" CssClass="table table-bordered" AutoGenerateColumns="False" DataKeyNames="Branch_ID">
-        <Columns>
-            <asp:BoundField DataField="Branch_Name" HeaderText="Branch" />
-            <asp:TemplateField HeaderText="Access">
-                <ItemTemplate>
-                    <asp:CheckBox ID="chkAccess" runat="server" Checked='<%# Convert.ToBoolean(Eval("Permission_Status")) %>' />
-                </ItemTemplate>
-            </asp:TemplateField>
-        </Columns>
-    </asp:GridView>
-    <asp:Button ID="btnSave" runat="server" Text="Save" CssClass="btn btn-success" OnClick="btnSave_Click" />
-</div></div></div>
+    <asp:HiddenField ID="hfUserId" runat="server" />
+    <div class="container py-3" style="max-width:760px">
+        <h5>User To Branch Permission</h5>
+        <asp:Label ID="Label1" runat="server" CssClass="d-block text-muted mb-2" />
+        <asp:DropDownList ID="ddlbranch" runat="server" AutoPostBack="true" CssClass="form-select mb-3"
+            OnSelectedIndexChanged="ddlbranch_SelectedIndexChanged" />
+        <asp:GridView ID="gvModule" runat="server" CssClass="table table-bordered bg-white" AutoGenerateColumns="False"
+            DataKeyNames="user_id" OnRowDataBound="gvModule_RowDataBound">
+            <Columns>
+                <asp:BoundField DataField="full_name" HeaderText="User" />
+                <asp:BoundField DataField="email" HeaderText="Email" />
+                <asp:TemplateField HeaderText="Access">
+                    <ItemTemplate>
+                        <asp:CheckBox ID="chkAction" runat="server" />
+                    </ItemTemplate>
+                </asp:TemplateField>
+            </Columns>
+        </asp:GridView>
+        <asp:Button ID="btnSave" runat="server" Text="Save" CssClass="btn btn-success" OnClick="btnSave_Click" />
+    </div>
 </form>
 </body>
 </html>

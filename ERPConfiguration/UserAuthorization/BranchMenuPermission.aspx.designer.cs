@@ -33,22 +33,13 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
         protected global::System.Web.UI.WebControls.DropDownList ddlBranch;
 
         /// <summary>
-        /// chkAll control.
+        /// ltrTree control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.CheckBox chkAll;
-
-        /// <summary>
-        /// cblForms control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.CheckBoxList cblForms;
+        protected global::System.Web.UI.WebControls.Literal ltrTree;
 
         /// <summary>
         /// btnSave control.

@@ -234,7 +234,6 @@
     <Content Include="Assets\index.js" />
     <Content Include="Assets\WorkOrderJS.js" />
     <Content Include="CSS\HRM\Department.css" />
-    <Content Include="DashboardNew.aspx" />
     <Content Include="Deahboard.aspx" />
     <Content Include="Default.aspx" />
     <Content Include="ERPConfiguration\UserAuthorization\DeveloperUser.aspx" />
@@ -757,13 +756,6 @@ function showNotification%28message%29 {
     <Compile Include="Connection\DatabaseConectionAccounts.cs" />
     <Compile Include="Connection\DatabaseConnectionMerchandising.cs" />
     <Compile Include="Connection\PayrollDB.cs" />
-    <Compile Include="DashboardNew.aspx.cs">
-      <DependentUpon>DashboardNew.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="DashboardNew.aspx.designer.cs">
-      <DependentUpon>DashboardNew.aspx</DependentUpon>
-    </Compile>
     <Compile Include="Deahboard.aspx.cs">
       <DependentUpon>Deahboard.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
