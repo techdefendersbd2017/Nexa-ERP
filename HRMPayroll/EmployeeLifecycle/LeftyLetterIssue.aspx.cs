@@ -153,7 +153,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                loadErrors.Add("status: " + ex.Message);
+                loadErrors.Add("status: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -199,7 +199,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
                 DataTable dt = Query("SELECT * FROM View_Lefty_Search WHERE id_no IN (" + string.Join(",", ids) + ")");
                 Bind(dt, true);
             }
-            catch (Exception ex) { Toast("Error: " + ex.Message); }
+            catch (Exception ex) { Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         // Search New letter Employee: Absent_Date, From Date – Till Date এর মধ্যে
@@ -220,7 +220,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
                 dt = ApplyFilters(dt);
                 Bind(dt, true);
             }
-            catch (Exception ex) { Toast("Error: " + ex.Message); }
+            catch (Exception ex) { Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         // 1st / 2nd / 3rd Letter Search (Multi Date নিচের From–Till)
@@ -263,7 +263,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
                 dt = ApplyFilters(dt);
                 Bind(dt, false);
             }
-            catch (Exception ex) { Toast("Error: " + ex.Message); }
+            catch (Exception ex) { Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         // ================= Letter Process =================
@@ -326,7 +326,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -381,7 +381,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 

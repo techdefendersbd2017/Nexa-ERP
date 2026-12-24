@@ -205,7 +205,7 @@ namespace Nexa_ERP.Production.Cutting
                             FROM dbo.CuttingTable ORDER BY FloorId"),
                     "FloorName", "FloorId", "--Select Floor--");
             }
-            catch (Exception ex) { ShowMessage("Could not load floors. " + ex.Message, false); }
+            catch (Exception ex) { ShowMessage("Could not load floors. " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false); }
         }
 
         private void LoadList()
@@ -239,7 +239,7 @@ namespace Nexa_ERP.Production.Cutting
                 ListView1.DataSource = dt;
                 ListView1.DataBind();
             }
-            catch (Exception ex) { ShowMessage("Could not load saved entries. " + ex.Message, false); }
+            catch (Exception ex) { ShowMessage("Could not load saved entries. " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false); }
         }
 
         protected void btnSearch_Click(object sender, EventArgs e)
@@ -273,7 +273,7 @@ namespace Nexa_ERP.Production.Cutting
             }
             catch (Exception ex)
             {
-                ShowMessage("Could not load entry. " + ex.Message, false);
+                ShowMessage("Could not load entry. " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false);
             }
             finally
             {
@@ -294,7 +294,7 @@ namespace Nexa_ERP.Production.Cutting
                             FROM dbo.CuttingTable ORDER BY FloorId"),
                     "FloorName", "FloorId", "-- Select Floor --");
             }
-            catch (Exception ex) { ShowMessage("Could not load floors. " + ex.Message, false); }
+            catch (Exception ex) { ShowMessage("Could not load floors. " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false); }
         }
 
         private void LoadTables(object floorId)
@@ -307,7 +307,7 @@ namespace Nexa_ERP.Production.Cutting
                           P("@FloorId", floorId)),
                     "Name", "CuttingTableId", "-- Select Table --");
             }
-            catch (Exception ex) { ShowMessage("Could not load tables. " + ex.Message, false); }
+            catch (Exception ex) { ShowMessage("Could not load tables. " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false); }
         }
 
         private void LoadBuyers()
@@ -318,7 +318,7 @@ namespace Nexa_ERP.Production.Cutting
                     Query("SELECT BuyerID, BuyerName FROM dbo.Buyer WHERE IsActive = 1 ORDER BY BuyerName"),
                     "BuyerName", "BuyerID", "-- Select Buyer --");
             }
-            catch (Exception ex) { ShowMessage("Could not load buyers. " + ex.Message, false); }
+            catch (Exception ex) { ShowMessage("Could not load buyers. " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false); }
         }
 
         private void LoadStyles(object buyerId)
@@ -333,7 +333,7 @@ namespace Nexa_ERP.Production.Cutting
                           P("@BuyerID", buyerId)),
                     "StyleText", "StyleID", "-- Select Style --");
             }
-            catch (Exception ex) { ShowMessage("Could not load styles. " + ex.Message, false); }
+            catch (Exception ex) { ShowMessage("Could not load styles. " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false); }
         }
 
         private void LoadPOs(object buyerId, object styleId)
@@ -350,7 +350,7 @@ namespace Nexa_ERP.Production.Cutting
                           P("@StyleID", styleId), P("@BuyerID", buyerId)),
                     "PONo", "POID", "-- Select PO --");
             }
-            catch (Exception ex) { ShowMessage("Could not load POs. " + ex.Message, false); }
+            catch (Exception ex) { ShowMessage("Could not load POs. " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false); }
         }
 
         private void LoadColors(object poId)
@@ -364,7 +364,7 @@ namespace Nexa_ERP.Production.Cutting
                           P("@POID", poId)),
                     "ColorCode", "ColorCode", "-- Select Color --");
             }
-            catch (Exception ex) { ShowMessage("Could not load colors. " + ex.Message, false); }
+            catch (Exception ex) { ShowMessage("Could not load colors. " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false); }
         }
 
         #endregion
@@ -458,7 +458,7 @@ namespace Nexa_ERP.Production.Cutting
             }
             catch (Exception ex)
             {
-                ShowMessage("Could not load order info. " + ex.Message, false);
+                ShowMessage("Could not load order info. " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false);
             }
         }
 
@@ -741,7 +741,7 @@ namespace Nexa_ERP.Production.Cutting
             }
             catch (Exception ex)
             {
-                ShowMessage("Copy failed. " + ex.Message, false);
+                ShowMessage("Copy failed. " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false);
             }
         }
 
@@ -800,7 +800,7 @@ namespace Nexa_ERP.Production.Cutting
             }
             catch (Exception ex)
             {
-                ShowMessage("Could not load data. " + ex.Message, false);
+                ShowMessage("Could not load data. " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false);
             }
         }
 
@@ -954,8 +954,8 @@ namespace Nexa_ERP.Production.Cutting
                 LoadList();   // Saved Entries লিস্ট আপডেট
                 ShowMessage("Saved successfully. Master ID: " + masterId, true);
             }
-            catch (SqlException ex) { ShowMessage("Database error (" + ex.Number + "): " + ex.Message, false); }
-            catch (Exception ex) { ShowMessage("Unexpected error: " + ex.Message, false); }
+            catch (SqlException ex) { ShowMessage("Database error (" + ex.Number + "): " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false); }
+            catch (Exception ex) { ShowMessage("Unexpected error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false); }
         }
 
         protected void btnDelete_Click(object sender, EventArgs e)
@@ -994,12 +994,12 @@ namespace Nexa_ERP.Production.Cutting
                 if (ex.Number == 547)
                     ShowMessage("This record is in use and cannot be deleted.", false);
                 else
-                    ShowMessage("Database error while deleting. " + ex.Message, false);
+                    ShowMessage("Database error while deleting. " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false);
             }
             catch (Exception ex)
             {
                 StayOnForm();
-                ShowMessage("Unexpected error: " + ex.Message, false);
+                ShowMessage("Unexpected error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false);
             }
         }
 

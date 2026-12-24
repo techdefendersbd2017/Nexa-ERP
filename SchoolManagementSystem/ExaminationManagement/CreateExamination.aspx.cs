@@ -148,7 +148,7 @@ namespace Nexa_ERP.SchoolManagementSystem.ExaminationManagement
             catch (SqlException ex)
             {
                 ShowMessage(ex.Number == 2601 || ex.Number == 2627
-                    ? "This examination already exists for the same class and year." : "Error: " + ex.Message, false);
+                    ? "This examination already exists for the same class and year." : "Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false);
             }
         }
 

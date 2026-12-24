@@ -65,7 +65,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Error: " + ex.Message.Replace("'", "\\'") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'") + "');", true);
             }
             finally
             {
@@ -77,16 +77,17 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             LoadSectionInformation();
         }
 
-        
+
 
         protected void gvSection_SelectedIndexChanged(object sender, EventArgs e)
         {
             txtSectionID.Text = gvSection.SelectedRow.Cells[1].Text;
             try
             {
-                string sql = "Select * from TB_Section where Section_Code ='" + txtSectionID.Text + "'";
+                string sql = "Select * from TB_Section where Section_Code =@p1";
                 con = conn.openConnection();
                 cmd = new SqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@p1", txtSectionID.Text);
                 SqlDataReader reader = cmd.ExecuteReader();
                 if (reader.HasRows)
                 {
@@ -110,7 +111,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
         }
 

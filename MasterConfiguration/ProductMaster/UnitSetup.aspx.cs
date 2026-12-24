@@ -38,7 +38,7 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
                     gvUnit.DataBind();
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -88,8 +88,8 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
                 ClearForm();
                 LoadUnitInformation();
             }
-            catch (SqlException ex) { ShowAlert(ex.Message); }   // RAISERROR (duplicate etc.)
-            catch (Exception ex) { ShowAlert("Error: " + ex.Message); }
+            catch (SqlException ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }   // RAISERROR (duplicate etc.)
+            catch (Exception ex) { ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -135,7 +135,7 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
                     }
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -167,9 +167,9 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
                 if (ex.Number == 547)
                     ShowAlert("Cannot delete: this unit is used in other records.");
                 else
-                    ShowAlert("Delete failed: " + ex.Message);
+                    ShowAlert("Delete failed: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
-            catch (Exception ex) { ShowAlert("Error: " + ex.Message); }
+            catch (Exception ex) { ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -201,4 +201,3 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
         }
     }
 }
-

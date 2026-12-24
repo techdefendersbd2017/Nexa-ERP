@@ -46,7 +46,7 @@ namespace Nexa_ERP.Inventory.InventoryConfiguration
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
         }
 
@@ -56,7 +56,8 @@ namespace Nexa_ERP.Inventory.InventoryConfiguration
             {
                 con = conn.openConnection();
                 {
-                    SqlDataAdapter da = new SqlDataAdapter("SELECT * FROM ta_CostCenter WHERE BranchId = '" + ddlBranchName.SelectedValue + "' ORDER BY CostCenterName ASC", con);
+                    SqlDataAdapter da = new SqlDataAdapter("SELECT * FROM ta_CostCenter WHERE BranchId = @p1 ORDER BY CostCenterName ASC", con);
+                    da.SelectCommand.Parameters.AddWithValue("@p1", ddlBranchName.SelectedValue);
                     DataTable dt = new DataTable();
                     da.Fill(dt);
                     gvCostCenter.DataSource = dt;
@@ -67,7 +68,7 @@ namespace Nexa_ERP.Inventory.InventoryConfiguration
             catch (Exception ex)
             {
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
-                    "alert('" + ex.Message.Replace("'", "\\'") + "');", true);
+                    "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'") + "');", true);
             }
             finally
             {
@@ -90,9 +91,10 @@ namespace Nexa_ERP.Inventory.InventoryConfiguration
             txtCostCenterId.Text = gvCostCenter.SelectedRow.Cells[0].Text;
             try
             {
-                string sql = "SELECT * FROM ta_CostCenter WHERE CostCenterId = '" + txtCostCenterId.Text + "'";
+                string sql = "SELECT * FROM ta_CostCenter WHERE CostCenterId = @p1";
                 con = conn.openConnection();
                 cmd = new SqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@p1", txtCostCenterId.Text);
                 SqlDataReader reader = cmd.ExecuteReader();
                 if (reader.HasRows)
                 {
@@ -112,7 +114,7 @@ namespace Nexa_ERP.Inventory.InventoryConfiguration
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -162,7 +164,7 @@ namespace Nexa_ERP.Inventory.InventoryConfiguration
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Error: " + ex.Message.Replace("'", "\\'") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'") + "');", true);
             }
             finally
             {

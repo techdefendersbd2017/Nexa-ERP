@@ -110,7 +110,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.AttendanceReport
             try { dt = Load(def, userCode, rc, from, till); }
             catch (Exception ex)
             {
-                litReport.Text = "<div class=\"msg\">Error: " + Enc(ex.Message) + "</div>";
+                litReport.Text = "<div class=\"msg\">Error: " + Enc(Nexa_ERP.Security.ErrorHelper.Safe(ex)) + "</div>";
                 return;
             }
 
@@ -128,7 +128,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.AttendanceReport
                 try { photos = LoadPhotos(userCode, rc); }
                 catch (Exception ex)
                 {
-                    litReport.Text = "<div class=\"msg\">Photo Error: " + Enc(ex.Message) + "</div>";
+                    litReport.Text = "<div class=\"msg\">Photo Error: " + Enc(Nexa_ERP.Security.ErrorHelper.Safe(ex)) + "</div>";
                     return;
                 }
             }

@@ -130,9 +130,10 @@ namespace Nexa_ERP.AccountsModule.MasterData
 
             try
             {
-                string sql = "Select * from ChartOfMenus where COA_ID='" + txtCoaID.Text + "'";
+                string sql = "Select * from ChartOfMenus where COA_ID=@p1";
                 con = conn.openConnection();
                 cmd = new SqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@p1", txtCoaID.Text);
                 SqlDataReader reader = cmd.ExecuteReader();
                 if (reader.HasRows)
                 {
@@ -159,7 +160,7 @@ namespace Nexa_ERP.AccountsModule.MasterData
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
         }
 
@@ -202,7 +203,7 @@ namespace Nexa_ERP.AccountsModule.MasterData
             }
             catch (Exception ex)
             {
-                ShowAlert("Error: " + ex.Message.Replace("'", ""));
+                ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", ""));
             }
         }
 
@@ -253,7 +254,7 @@ namespace Nexa_ERP.AccountsModule.MasterData
             }
             catch (Exception ex)
             {
-                ShowAlert("Error: " + ex.Message.Replace("'", ""));
+                ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", ""));
             }
         }
 
@@ -301,7 +302,7 @@ namespace Nexa_ERP.AccountsModule.MasterData
             }
             catch (Exception ex)
             {
-                ShowAlert("Error: " + ex.Message.Replace("'", ""));
+                ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", ""));
             }
         }
 
@@ -383,4 +384,3 @@ namespace Nexa_ERP.AccountsModule.MasterData
         }
     }
 }
-

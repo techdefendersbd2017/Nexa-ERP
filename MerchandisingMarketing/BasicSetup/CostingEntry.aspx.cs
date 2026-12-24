@@ -202,7 +202,7 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
             catch (Exception ex)
             {
                 CloseConnection();
-                ShowAlert("Costing list load error: " + ex.Message);
+                ShowAlert("Costing list load error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -258,7 +258,7 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
             catch (Exception ex)
             {
                 CloseConnection();
-                ShowAlert("Costing load error: " + ex.Message);
+                ShowAlert("Costing load error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -285,7 +285,7 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
             catch (Exception ex)
             {
                 CloseConnection();
-                ShowAlert("PO list load error: " + ex.Message);
+                ShowAlert("PO list load error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -377,7 +377,7 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
             catch (Exception ex)
             {
                 CloseConnection();
-                ShowAlert("Load error: " + ex.Message);
+                ShowAlert("Load error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -488,7 +488,7 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
             catch (Exception ex)
             {
                 CloseConnection();
-                ShowAlert("Fabric import error: " + ex.Message);
+                ShowAlert("Fabric import error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -680,7 +680,7 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
             catch (Exception ex)
             {
                 CloseConnection();
-                ShowAlert("Save error: " + ex.Message);
+                ShowAlert("Save error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -711,7 +711,7 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
             }
             catch (Exception ex)
             {
-                Alert("Error: " + ex.Message);
+                Alert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {

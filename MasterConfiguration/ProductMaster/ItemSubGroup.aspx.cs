@@ -43,7 +43,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             }
             catch (Exception ex)
             {
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {
@@ -75,7 +75,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             }
             catch (Exception ex)
             {
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {
@@ -140,11 +140,11 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             catch (SqlException ex)
             {
                 // RAISERROR message (যেমন duplicate name) এখানে আসবে
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             catch (Exception ex)
             {
-                ShowAlert("Error: " + ex.Message);
+                ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {
@@ -186,7 +186,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             }
             catch (Exception ex)
             {
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -215,11 +215,11 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             catch (SqlException ex)
             {
                 // অন্য table এ ব্যবহার হলে FK error আসবে
-                ShowAlert("Cannot delete: " + ex.Message);
+                ShowAlert("Cannot delete: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             catch (Exception ex)
             {
-                ShowAlert("Error: " + ex.Message);
+                ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {
@@ -255,4 +255,3 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         }
     }
 }
-

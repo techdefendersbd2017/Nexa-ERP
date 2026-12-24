@@ -73,7 +73,7 @@ namespace Nexa_ERP.ERPConfiguration
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex) + "');", true);
             }
         }
 
@@ -92,9 +92,10 @@ namespace Nexa_ERP.ERPConfiguration
             txtroleid.Text = gvRoles.SelectedRow.Cells[1].Text;
             try
             {
-                string sql = "Select * from roles where role_id='" + txtroleid.Text + "'";
+                string sql = "Select * from roles where role_id=@p1";
                 con = conn.openConnection();
                 cmd = new SqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@p1", txtroleid.Text);
                 SqlDataReader reader = cmd.ExecuteReader();
                 if (reader.HasRows)
                 {
@@ -114,7 +115,7 @@ namespace Nexa_ERP.ERPConfiguration
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
         }
 
@@ -162,7 +163,7 @@ namespace Nexa_ERP.ERPConfiguration
             }
             catch (Exception ex)
             {
-                Alert("Error: " + ex.Message);
+                Alert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
     }

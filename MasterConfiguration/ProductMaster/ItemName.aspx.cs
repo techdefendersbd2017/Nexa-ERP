@@ -42,7 +42,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
                     ddlItemGroup.Items.Insert(0, new ListItem("--Select Group--", "0"));
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -72,7 +72,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
                         ddlSubGroup.Items.Add(new ListItem(r["SubGroupName"].ToString(), r["SubGroupId"].ToString()));
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -94,7 +94,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
                     ddlUnit.Items.Insert(0, new ListItem("--Select Unit--", "0"));
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -122,7 +122,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
                     gvItemName.DataBind();
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -187,8 +187,8 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
                 clearform();
                 LoadItemInformation();
             }
-            catch (SqlException ex) { ShowAlert(ex.Message); }   // RAISERROR messages
-            catch (Exception ex) { ShowAlert("Error: " + ex.Message); }
+            catch (SqlException ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }   // RAISERROR messages
+            catch (Exception ex) { ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -237,7 +237,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
 
                 btnSave.Text = "Update";
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         // ---------- DELETE (sp_ItemName_Delete) ----------
@@ -262,8 +262,8 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
                 clearform();
                 LoadItemInformation();
             }
-            catch (SqlException ex) { ShowAlert("Cannot delete: " + ex.Message); }
-            catch (Exception ex) { ShowAlert("Error: " + ex.Message); }
+            catch (SqlException ex) { ShowAlert("Cannot delete: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
+            catch (Exception ex) { ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -296,4 +296,3 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         }
     }
 }
-

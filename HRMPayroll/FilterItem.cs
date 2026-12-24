@@ -217,7 +217,7 @@ namespace Nexa_ERP.HRMPayroll.Common
                     }
                 }
             }
-            catch (Exception ex) { return "(খোঁজা যায়নি: " + ex.Message + ")"; }
+            catch (Exception ex) { return "(খোঁজা যায়নি: " + Nexa_ERP.Security.ErrorHelper.Safe(ex) + ")"; }
         }
 
         static string FindCol(DataTable dt, string preferred, params string[] hints)

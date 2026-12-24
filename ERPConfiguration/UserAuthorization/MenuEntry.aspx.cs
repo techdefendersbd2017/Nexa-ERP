@@ -45,7 +45,8 @@ namespace Nexa_ERP.ERPConfiguration
         {
             con = conn.openConnection();
             {
-                SqlDataAdapter da = new SqlDataAdapter("SELECT * FROM Menu_Information where Module_ID='" + ddlmodule.SelectedValue + "' order By SortingNo Asc", con);
+                SqlDataAdapter da = new SqlDataAdapter("SELECT * FROM Menu_Information where Module_ID=@p1 order By SortingNo Asc", con);
+                da.SelectCommand.Parameters.AddWithValue("@p1", ddlmodule.SelectedValue);
                 DataTable dt = new DataTable();
                 da.Fill(dt);
                 gvModule.DataSource = dt;
@@ -79,7 +80,7 @@ namespace Nexa_ERP.ERPConfiguration
             }
             catch (Exception ex)
             {
-                Response.Write("Error: " + ex.Message);
+                Response.Write("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -88,9 +89,10 @@ namespace Nexa_ERP.ERPConfiguration
             txtMenuID.Text = gvModule.SelectedRow.Cells[1].Text;
             try
             {
-                string sql = "Select * from Menu_Information where Menu_ID='" + txtMenuID.Text + "'";
+                string sql = "Select * from Menu_Information where Menu_ID=@p1";
                 con = conn.openConnection();
                 cmd = new SqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@p1", txtMenuID.Text);
                 SqlDataReader reader = cmd.ExecuteReader();
                 if (reader.HasRows)
                 {
@@ -112,7 +114,7 @@ namespace Nexa_ERP.ERPConfiguration
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
         }
 
@@ -142,7 +144,7 @@ namespace Nexa_ERP.ERPConfiguration
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex) + "');", true);
             }
             LoadMenus();
             LoadNextMenuID();
@@ -193,7 +195,7 @@ namespace Nexa_ERP.ERPConfiguration
             }
             catch (Exception ex)
             {
-                Alert("Error: " + ex.Message);
+                Alert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
     }

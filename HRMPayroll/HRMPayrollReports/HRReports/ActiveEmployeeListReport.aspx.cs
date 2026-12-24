@@ -393,7 +393,7 @@ WHERE z.User_ID = @u AND z.From_Code = @f";
             }
             catch (Exception ex)
             {
-                ShowMessage("Error: " + ex.Message);
+                ShowMessage("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return false;
             }
         }

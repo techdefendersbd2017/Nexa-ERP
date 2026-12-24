@@ -220,7 +220,7 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
             }
             catch (Exception ex)
             {
-                Toast("Process Fail: " + ex.Message);
+                Toast("Process Fail: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
 
             LoadDays();
@@ -262,7 +262,7 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
 
             rptDays.DataSource = list;
@@ -313,7 +313,7 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return false;
             }
 

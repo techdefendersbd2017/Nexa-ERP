@@ -50,7 +50,7 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
             }
             catch (Exception ex)
             {
-                Response.Write("Error: " + ex.Message);
+                Response.Write("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -84,7 +84,7 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
             }
             catch (Exception ex)
             {
-                Response.Write("Error: " + ex.Message);
+                Response.Write("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -129,7 +129,7 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
             catch (Exception ex)
             {
                 if (con.State == ConnectionState.Open) con.Close();
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
         }
 
@@ -173,7 +173,7 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
             catch (Exception ex)
             {
                 if (con.State == ConnectionState.Open) con.Close();
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
         }
 
@@ -231,7 +231,7 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
             }
             catch (Exception ex)
             {
-                Alert("Error: " + ex.Message);
+                Alert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {

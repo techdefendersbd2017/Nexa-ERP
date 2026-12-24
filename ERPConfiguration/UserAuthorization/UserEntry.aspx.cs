@@ -158,7 +158,7 @@ namespace Nexa_ERP.ERPConfiguration
                     if (!isNew && password == "")
                         passHash = oldPassHash;
                     else
-                        passHash = UserSecurity.Encrypt(password);
+                        passHash = UserSecurity.HashPassword(password);
 
                     // একই username আগে থেকে আছে কিনা
                     using (SqlCommand chk = new SqlCommand(

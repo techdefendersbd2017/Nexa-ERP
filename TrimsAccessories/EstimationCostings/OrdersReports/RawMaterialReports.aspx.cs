@@ -143,7 +143,7 @@ namespace Nexa_ERP.TrimsAccessories.EstimationCostings.OrdersReports
             }
             catch (Exception ex)
             {
-                Response.Write("Error loading raw material report: " + ex.Message);
+                Response.Write("Error loading raw material report: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 Response.End();
             }
             finally

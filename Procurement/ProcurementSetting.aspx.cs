@@ -43,7 +43,7 @@ namespace Nexa_ERP.Procurement
                     new SqlDataAdapter(cmd).Fill(dt);
                 }
             }
-            catch (Exception ex) { Alert("Branch list load failed: " + ex.Message); }
+            catch (Exception ex) { Alert("Branch list load failed: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
 
             ddlBranch.Items.Clear();
             ddlBranch.Items.Add(new ListItem("-- All Branches (Default) --", "0"));
@@ -79,9 +79,9 @@ namespace Nexa_ERP.Procurement
             catch (SqlException ex)
             {
                 // 208 = টেবিল নেই (SQL স্ক্রিপ্ট এখনো চালানো হয়নি)
-                if (ex.Number != 208) Alert(ex.Message);
+                if (ex.Number != 208) Alert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
-            catch (Exception ex) { Alert(ex.Message); }
+            catch (Exception ex) { Alert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
 
             lvSettings.DataSource = dt;
             lvSettings.DataBind();
@@ -138,10 +138,10 @@ namespace Nexa_ERP.Procurement
                 // 2601 / 2627 = এই ব্রাঞ্চের সেটিং আগেই আছে
                 Alert(ex.Number == 2601 || ex.Number == 2627
                     ? "A setting already exists for this branch. Edit it instead."
-                    : ex.Message);
+                    : Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
-            catch (Exception ex) { Alert(ex.Message); return; }
+            catch (Exception ex) { Alert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); return; }
 
             ClearForm();
             LoadList();
@@ -193,7 +193,7 @@ namespace Nexa_ERP.Procurement
                     new SqlDataAdapter(cmd).Fill(dt);
                 }
             }
-            catch (Exception ex) { Alert(ex.Message); return; }
+            catch (Exception ex) { Alert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); return; }
 
             if (dt.Rows.Count == 0) { Alert("Setting not found."); return; }
             DataRow r = dt.Rows[0];
@@ -226,7 +226,7 @@ namespace Nexa_ERP.Procurement
                     rows = cmd.ExecuteNonQuery();
                 }
             }
-            catch (Exception ex) { Alert(ex.Message); return; }
+            catch (Exception ex) { Alert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); return; }
 
             if (rows == 0)
             {

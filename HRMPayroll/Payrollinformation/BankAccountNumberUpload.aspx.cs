@@ -98,7 +98,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {
@@ -163,7 +163,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 

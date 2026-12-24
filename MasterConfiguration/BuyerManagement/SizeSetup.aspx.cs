@@ -99,7 +99,7 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
             }
             catch (Exception ex)
             {
-                ShowMessage(ex.Message);
+                ShowMessage(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -176,7 +176,7 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
             }
             catch (Exception ex)
             {
-                ShowMessage(ex.Message);
+                ShowMessage(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -206,11 +206,11 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
                 if (ex.Number == 547)
                     ShowMessage("This size is already in use. You cannot delete it.");
                 else
-                    ShowMessage(ex.Message);
+                    ShowMessage(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             catch (Exception ex)
             {
-                ShowMessage(ex.Message);
+                ShowMessage(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -279,7 +279,7 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
             catch (Exception ex)
             {
                 // Duplicate Size Code এর মত SP error এখানে দেখাবে, form খোলা থাকবে
-                ShowMessage(ex.Message);
+                ShowMessage(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -308,5 +308,3 @@ namespace Nexa_ERP.MerchandisingMarketing.BasicSetup
         }
     }
 }
-
-

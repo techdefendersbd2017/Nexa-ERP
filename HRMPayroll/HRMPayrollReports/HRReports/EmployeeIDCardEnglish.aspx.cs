@@ -63,7 +63,7 @@ ORDER BY z_Test_ID.ID_No";
             try { dt = Load(user); }
             catch (Exception ex)
             {
-                litCards.Text = "<div class=\"msg\">Error: " + E(ex.Message) + "</div>";
+                litCards.Text = "<div class=\"msg\">Error: " + E(Nexa_ERP.Security.ErrorHelper.Safe(ex)) + "</div>";
                 return;
             }
 

@@ -132,7 +132,7 @@ namespace Nexa_ERP
         private void ShowError(Exception ex)
         {
             ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
-                "alert('" + System.Web.HttpUtility.JavaScriptStringEncode(ex.Message) + "');", true);
+                "alert('" + System.Web.HttpUtility.JavaScriptStringEncode(Nexa_ERP.Security.ErrorHelper.Safe(ex)) + "');", true);
         }
 
         private void CloseConnection()

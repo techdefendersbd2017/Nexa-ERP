@@ -140,7 +140,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             }
             catch (Exception ex)
             {
-                loadErrors.Add("reportType: " + ex.Message);
+                loadErrors.Add("reportType: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -190,7 +190,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             }
             catch (Exception ex)
             {
-                loadErrors.Add(errTag + ": " + ex.Message);
+                loadErrors.Add(errTag + ": " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             return result;
         }
@@ -318,7 +318,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             }
             catch (Exception ex)
             {
-                info = "debug error: " + ex.Message;
+                info = "debug error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex);
             }
 
             Toast("Org link পাওয়া যায়নি। code=[" + code + "], loaded=" + links.Count +
@@ -388,7 +388,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -454,7 +454,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return false;
             }
 

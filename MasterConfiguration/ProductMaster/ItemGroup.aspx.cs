@@ -40,7 +40,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             }
             catch (Exception ex)
             {
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {
@@ -89,11 +89,11 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             catch (SqlException ex)
             {
                 // Includes "Group name already exists." from RAISERROR
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             catch (Exception ex)
             {
-                ShowAlert("Error: " + ex.Message);
+                ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {
@@ -125,7 +125,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             }
             catch (Exception ex)
             {
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -154,11 +154,11 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             catch (SqlException ex)
             {
                 // e.g. FK constraint if the group is used in another table
-                ShowAlert("Cannot delete: " + ex.Message);
+                ShowAlert("Cannot delete: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             catch (Exception ex)
             {
-                ShowAlert("Error: " + ex.Message);
+                ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {
@@ -193,4 +193,3 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         }
     }
 }
-

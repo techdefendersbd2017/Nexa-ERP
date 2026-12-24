@@ -172,7 +172,7 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
             }
             catch (Exception ex)
             {
-                Alert(ex.Message);
+                Alert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
     }

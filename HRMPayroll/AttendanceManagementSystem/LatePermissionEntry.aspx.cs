@@ -71,7 +71,7 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
             }
             catch (Exception ex)
             {
-                ShowError("status: " + ex.Message);
+                ShowError("status: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -102,7 +102,7 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
             }
             catch (Exception ex)
             {
-                ShowError(ex.Message);
+                ShowError(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -283,7 +283,7 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
                         }
                         catch (Exception ex)
                         {
-                            fails.Add(r.Key + " (" + r.Value.ToString("dd-MMM") + "): " + ex.Message);
+                            fails.Add(r.Key + " (" + r.Value.ToString("dd-MMM") + "): " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                         }
                     }
                 }
@@ -298,7 +298,7 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
             }
             catch (Exception ex)
             {
-                Alert(ex.Message);
+                Alert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 

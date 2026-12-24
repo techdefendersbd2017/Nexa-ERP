@@ -44,7 +44,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -73,7 +73,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             catch (Exception ex)
             {
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
-                    "alert('" + ex.Message.Replace("'", "\\'") + "');", true);
+                    "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'") + "');", true);
             }
             finally
             {
@@ -103,9 +103,10 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             txtRawMaterialId.Text = gvRawMaterial.SelectedRow.Cells[0].Text.Trim();
             try
             {
-                string sql = "Select * from ta_RawMaterial where RawMaterialID = '" + txtRawMaterialId.Text + "'";
+                string sql = "Select * from ta_RawMaterial where RawMaterialID = @p1";
                 con = conn.openConnection();
                 cmd = new SqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@p1", txtRawMaterialId.Text);
                 SqlDataReader reader = cmd.ExecuteReader();
 
                 if (reader.HasRows)
@@ -153,7 +154,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -246,7 +247,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Error: " + ex.Message.Replace("'", "\\'") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'") + "');", true);
             }
             finally
             {
@@ -300,7 +301,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             }
             catch (Exception ex)
             {
-                Alert("Error: " + ex.Message);
+                Alert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {

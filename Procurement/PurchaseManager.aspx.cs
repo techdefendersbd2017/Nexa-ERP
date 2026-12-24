@@ -76,7 +76,7 @@ namespace Nexa_ERP.Procurement
                     ddlRole.DataBind();
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
             ddlRole.Items.Insert(0, new ListItem("--Select Role--", ""));
         }
@@ -92,7 +92,7 @@ namespace Nexa_ERP.Procurement
                     new SqlDataAdapter(cmd).Fill(dt);
                 }
             }
-            catch (Exception ex) { ShowAlert("User list load failed: " + ex.Message); }
+            catch (Exception ex) { ShowAlert("User list load failed: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
             return dt;
         }
@@ -163,8 +163,8 @@ namespace Nexa_ERP.Procurement
                     ListView1.DataBind();
                 }
             }
-            catch (SqlException ex) { if (ex.Number != 208) ShowAlert(ex.Message); }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (SqlException ex) { if (ex.Number != 208) ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -232,7 +232,7 @@ namespace Nexa_ERP.Procurement
                     }
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); return; }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); return; }
             finally { CloseConnection(); }
 
             ClearForm();
@@ -270,7 +270,7 @@ namespace Nexa_ERP.Procurement
                     }
                     if (hfManagerId.Value == id.ToString()) ClearForm();
                 }
-                catch (Exception ex) { ShowAlert(ex.Message); }
+                catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
                 finally { CloseConnection(); }
                 LoadList();
             }
@@ -307,7 +307,7 @@ namespace Nexa_ERP.Procurement
                         chkActive.Checked = Convert.ToBoolean(r["IsActive"]);
                     }
                 }
-                catch (Exception ex) { ShowAlert(ex.Message); }
+                catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
                 finally { CloseConnection(); }
             }
         }
@@ -324,5 +324,3 @@ namespace Nexa_ERP.Procurement
         }
     }
 }
-
-

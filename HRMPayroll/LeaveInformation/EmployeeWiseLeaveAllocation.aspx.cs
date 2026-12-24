@@ -121,7 +121,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             }
             catch (Exception ex)
             {
-                loadErrors.Add("leave: " + ex.Message);
+                loadErrors.Add("leave: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -205,7 +205,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             }
             catch (Exception ex)
             {
-                Toast("Error at ID " + current + " (processed " + done + " of " + ids.Length + "): " + ex.Message);
+                Toast("Error at ID " + current + " (processed " + done + " of " + ids.Length + "): " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -253,7 +253,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return false;
             }
 

@@ -40,7 +40,7 @@ namespace Nexa_ERP.Inventory.InventoryConfiguration
                     ddlBranchName.DataBind();
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -66,7 +66,7 @@ namespace Nexa_ERP.Inventory.InventoryConfiguration
                     gvCrateStore.DataBind();
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -128,8 +128,8 @@ namespace Nexa_ERP.Inventory.InventoryConfiguration
                 ClearForm();            // Branch ঠিক থাকবে, পরপর একই branch-এ store যোগ করা যাবে
                 LoadStoreInformation();
             }
-            catch (SqlException ex) { ShowAlert(ex.Message); }   // RAISERROR (duplicate etc.)
-            catch (Exception ex) { ShowAlert("Error: " + ex.Message); }
+            catch (SqlException ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }   // RAISERROR (duplicate etc.)
+            catch (Exception ex) { ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -182,7 +182,7 @@ namespace Nexa_ERP.Inventory.InventoryConfiguration
                     }
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -213,9 +213,9 @@ namespace Nexa_ERP.Inventory.InventoryConfiguration
                 if (ex.Number == 547)
                     ShowAlert("Cannot delete: this store is used in other records.");
                 else
-                    ShowAlert("Delete failed: " + ex.Message);
+                    ShowAlert("Delete failed: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
-            catch (Exception ex) { ShowAlert("Error: " + ex.Message); }
+            catch (Exception ex) { ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 

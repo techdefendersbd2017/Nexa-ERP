@@ -219,13 +219,13 @@ namespace Nexa_ERP.SchoolManagementSystem.SmsManagement
                         || ex.Status == WebExceptionStatus.SecureChannelFailure
                         || (hr != null && (int)hr.StatusCode >= 400 && (int)hr.StatusCode < 500);
                     status = notSent ? "Failed" : "Pending";
-                    error = ex.Message;
+                    error = Nexa_ERP.Security.ErrorHelper.Safe(ex);
                 }
                 catch (Exception ex)
                 {
                     // gateway message peyeche kina jana nei, tai Pending thakbe
                     status = "Pending";
-                    error = ex.Message;
+                    error = Nexa_ERP.Security.ErrorHelper.Safe(ex);
                 }
                 if (error.Length > 500) error = error.Substring(0, 500);
                 if (error != "") reason += " | Roll " + r["Roll_No"] + ": " + error;

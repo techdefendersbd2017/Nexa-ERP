@@ -206,7 +206,7 @@ namespace Nexa_ERP.SchoolManagementSystem.StudentManagement
                     ShowMessage(ex.Message.Contains("UQ_Student_Admission")
                         ? "This student ID / admission number already exists."
                         : "This roll number is already used in the same class and section.", false);
-                else ShowMessage("Error: " + ex.Message, false);
+                else ShowMessage("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false);
             }
         }
 

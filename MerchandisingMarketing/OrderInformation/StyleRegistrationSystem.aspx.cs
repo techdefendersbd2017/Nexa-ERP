@@ -33,7 +33,8 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
         {
             con = conn.openConnection();
             {
-                SqlDataAdapter da = new SqlDataAdapter("SELECT * FROM BuyerInformation where BuyingHouseID='" + ddlBuyingHouseName.SelectedValue + "'", con);
+                SqlDataAdapter da = new SqlDataAdapter("SELECT * FROM BuyerInformation where BuyingHouseID=@p1", con);
+                da.SelectCommand.Parameters.AddWithValue("@p1", ddlBuyingHouseName.SelectedValue);
                 DataTable dt = new DataTable();
                 da.Fill(dt);
                 gvSizeList.DataSource = dt;

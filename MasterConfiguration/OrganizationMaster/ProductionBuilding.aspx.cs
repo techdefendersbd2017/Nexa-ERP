@@ -64,7 +64,7 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
             }
             catch (Exception ex)
             {
-                Response.Write("Error: " + ex.Message);
+                Response.Write("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -94,7 +94,7 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex) + "');", true);
             }
 
             LoadBuildingInformation();
@@ -117,9 +117,10 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
             txtBuildingID.Text = gvBuilding.SelectedRow.Cells[1].Text;
             try
             {
-                string sql = "Select * from BuildingInformation where Building_ID ='" + txtBuildingID.Text + "'";
+                string sql = "Select * from BuildingInformation where Building_ID =@p1";
                 con = conn.openConnection();
                 cmd = new SqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@p1", txtBuildingID.Text);
                 SqlDataReader reader = cmd.ExecuteReader();
                 if (reader.HasRows)
                 {
@@ -140,9 +141,8 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
         }
     }
 }
-

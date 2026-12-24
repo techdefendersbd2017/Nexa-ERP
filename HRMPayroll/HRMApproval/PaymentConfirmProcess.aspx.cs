@@ -68,7 +68,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
             }
             catch (Exception ex)
             {
-                ShowError("status: " + ex.Message);
+                ShowError("status: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -97,7 +97,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
             }
             catch (Exception ex)
             {
-                ShowError("pay status: " + ex.Message);
+                ShowError("pay status: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -126,7 +126,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
             }
             catch (Exception ex)
             {
-                ShowError(ex.Message);
+                ShowError(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -184,7 +184,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
             }
             catch (Exception ex)
             {
-                return new { ok = false, msg = ex.Message };
+                return new { ok = false, msg = Nexa_ERP.Security.ErrorHelper.Safe(ex) };
             }
         }
     }

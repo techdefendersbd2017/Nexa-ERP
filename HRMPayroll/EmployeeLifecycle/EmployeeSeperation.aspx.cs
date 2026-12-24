@@ -140,7 +140,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                loadErrors.Add("status(" + target.ID + "): " + ex.Message);
+                loadErrors.Add("status(" + target.ID + "): " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -228,7 +228,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -292,7 +292,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return false;
             }
 

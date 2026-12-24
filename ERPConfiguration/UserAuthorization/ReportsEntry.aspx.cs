@@ -80,7 +80,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
                     ddlmodule.Items.Insert(0, new ListItem("--Select--", "0"));
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         void Menuload()
@@ -100,7 +100,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
                     ddlMenu.Items.Insert(0, new ListItem("--Select--", "0"));
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         void Formload()
@@ -122,7 +122,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
                     ddlForm.Items.Insert(0, new ListItem("--Select--", "0"));
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         void LoadReports()
@@ -232,7 +232,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
                 LoadNextSortingNo();
                 ShowAlert("Report saved successfully! এখন Design যোগ করুন।");
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
 
             LoadReports();
             LoadDesigns();
@@ -272,7 +272,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
                 LoadDesigns();
                 ToggleDesignSection();
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         protected void gvReport_RowDeleting(object sender, GridViewDeleteEventArgs e)
@@ -305,7 +305,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
             }
             catch (SqlException ex) when (ex.Number == 547)
             { ShowAlert("This report cannot be deleted because it is used in other records."); }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         // ================== DESIGN : Save / Clear / Select / SetDefault / Delete ==================
@@ -354,7 +354,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
                 ClearDesignForm();
                 ShowAlert("Design saved successfully!");
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
 
             LoadDesigns();
             LoadReports();
@@ -388,7 +388,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
                     }
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         protected void gvDesign_RowCommand(object sender, GridViewCommandEventArgs e)
@@ -407,7 +407,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
                 LoadDesigns();
                 ShowAlert("Default design updated!");
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         protected void gvDesign_RowDeleting(object sender, GridViewDeleteEventArgs e)
@@ -447,7 +447,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
                 LoadReports();
                 ShowAlert("Design deleted!");
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         // ================== Helpers ==================

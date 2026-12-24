@@ -95,7 +95,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
                 BindGrid(list);   // Desktop এর মতো সব সারি টিক দেওয়া অবস্থায়
                 if (list.Count == 0) Toast("No attendance found for the given ID(s) and date.");
             }
-            catch (Exception ex) { Toast("Error: " + ex.Message); }
+            catch (Exception ex) { Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         // ================= Save / Delete =================
@@ -155,7 +155,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
                 }
                 Toast(ddlLeaveType.SelectedItem.Text + ": " + okMessage + " (" + ids.Count + ")");
             }
-            catch (Exception ex) { Toast("Error: " + ex.Message); }
+            catch (Exception ex) { Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         // ================= Refresh =================

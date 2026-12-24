@@ -41,7 +41,7 @@ namespace Nexa_ERP.MasterConfiguration.CommercialMaster
             }
             catch (Exception ex)
             {
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {
@@ -90,7 +90,7 @@ namespace Nexa_ERP.MasterConfiguration.CommercialMaster
             }
             catch (Exception ex)
             {
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {
@@ -138,7 +138,7 @@ namespace Nexa_ERP.MasterConfiguration.CommercialMaster
             }
             catch (Exception ex)
             {
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
             finally
@@ -181,7 +181,7 @@ namespace Nexa_ERP.MasterConfiguration.CommercialMaster
             }
             catch (Exception ex)
             {
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
             finally
@@ -213,5 +213,3 @@ namespace Nexa_ERP.MasterConfiguration.CommercialMaster
         }
     }
 }
-
-

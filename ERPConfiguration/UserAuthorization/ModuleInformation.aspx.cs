@@ -128,7 +128,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
             }
             catch (Exception ex)
             {
-                string safeMsg = ex.Message.Replace("'", "\\'").Replace("\r\n", " ");
+                string safeMsg = Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'").Replace("\r\n", " ");
                 ScriptManager.RegisterStartupScript(this, GetType(), "alert", $"alert('Error: {safeMsg}');", true);
             }
             finally
@@ -178,7 +178,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
             }
             catch (Exception ex)
             {
-                string safeMsg = ex.Message.Replace("'", "\\'").Replace("\r\n", " ");
+                string safeMsg = Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'").Replace("\r\n", " ");
                 ScriptManager.RegisterStartupScript(this, GetType(), "alert", $"alert('Error: {safeMsg}');", true);
             }
             finally
@@ -239,7 +239,7 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
             }
             catch (Exception ex)
             {
-                Alert("Error: " + ex.Message);
+                Alert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
     }

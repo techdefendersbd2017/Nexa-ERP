@@ -64,7 +64,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation.LeaveReports
             }
             catch (Exception ex)
             {
-                Message = "Error: " + ex.Message;
+                Message = "Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex);
             }
         }
 

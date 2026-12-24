@@ -88,7 +88,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             }
             catch (Exception ex)
             {
-                ShowMessage(ex.Message);
+                ShowMessage(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -163,7 +163,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             }
             catch (Exception ex)
             {
-                ShowMessage(ex.Message);
+                ShowMessage(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -188,11 +188,11 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
                 if (ex.Number == 547)
                     ShowMessage("This season is already in use. You cannot delete it.");
                 else
-                    ShowMessage(ex.Message);
+                    ShowMessage(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             catch (Exception ex)
             {
-                ShowMessage(ex.Message);
+                ShowMessage(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -251,7 +251,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             }
             catch (Exception ex)
             {
-                ShowMessage(ex.Message);
+                ShowMessage(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -278,4 +278,3 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
         }
     }
 }
-

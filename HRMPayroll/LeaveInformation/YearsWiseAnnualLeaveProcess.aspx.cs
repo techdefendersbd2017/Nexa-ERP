@@ -85,7 +85,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             }
             catch (Exception ex)
             {
-                loadErrors.Add("employeeStatus: " + ex.Message);
+                loadErrors.Add("employeeStatus: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -145,7 +145,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message + (done > 0 ? " (" + done + " জন আগে সম্পন্ন হয়েছে)" : ""));
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex) + (done > 0 ? " (" + done + " জন আগে সম্পন্ন হয়েছে)" : ""));
                 return;
             }
 
@@ -194,7 +194,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return false;
             }
 

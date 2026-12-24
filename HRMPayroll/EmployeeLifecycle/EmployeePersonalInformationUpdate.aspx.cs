@@ -62,7 +62,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("List load error: " + ex.Message);
+                Toast("List load error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -139,7 +139,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -321,7 +321,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Photo error: " + ex.Message);
+                Toast("Photo error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -483,7 +483,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -538,7 +538,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -568,7 +568,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Training error: " + ex.Message);
+                Toast("Training error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             gvTraining.DataSource = dt;
             gvTraining.DataBind();

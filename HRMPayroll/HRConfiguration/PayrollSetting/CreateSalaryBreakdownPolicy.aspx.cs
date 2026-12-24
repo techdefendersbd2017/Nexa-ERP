@@ -41,7 +41,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting
             catch (Exception ex)
             {
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
-                    "alert('" + ex.Message.Replace("'", "\\'") + "');", true);
+                    "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'") + "');", true);
             }
             finally
             {
@@ -109,7 +109,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Error: " + ex.Message.Replace("'", "\\'") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'") + "');", true);
             }
             finally
             {
@@ -127,9 +127,10 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting
             txtPolicyId.Text = gvSalaryPolicy.SelectedRow.Cells[1].Text;
             try
             {
-                string sql = "Select * from Brackdown_Policy where Brackdown_Code ='" + txtPolicyId.Text + "'";
+                string sql = "Select * from Brackdown_Policy where Brackdown_Code =@p1";
                 con = conn.openConnection();
                 cmd = new SqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@p1", txtPolicyId.Text);
                 SqlDataReader reader = cmd.ExecuteReader();
                 if (reader.HasRows)
                 {
@@ -147,7 +148,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting
                 }
                 else
                 {
-                    txtPolicyName.Text  = string.Empty;
+                    txtPolicyName.Text = string.Empty;
                     ddlPolicyType.SelectedValue = "0";
                     txtBasicPercent.Text = "0";
                     txtHouseRentPercent.Text = "0";
@@ -159,7 +160,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {

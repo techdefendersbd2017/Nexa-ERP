@@ -69,7 +69,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting
             }
             catch (Exception ex)
             {
-                string cleanMessage = ex.Message.Replace("'", "\\'").Replace("\r", "").Replace("\n", " ");
+                string cleanMessage = Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'").Replace("\r", "").Replace("\n", " ");
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Grid Load Error: " + cleanMessage + "');", true);
             }
             finally
@@ -126,7 +126,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting
             }
             catch (Exception ex)
             {
-                string cleanMessage = ex.Message.Replace("'", "\\'").Replace("\r", "").Replace("\n", " ");
+                string cleanMessage = Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'").Replace("\r", "").Replace("\n", " ");
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Error: " + cleanMessage + "');", true);
             }
             finally
@@ -189,7 +189,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting
                             chkIsActive.Checked = Convert.ToBoolean(rdr["IsActive"]);
                             if (ddlDeductionType.SelectedValue == "4")
                             {
-                                txtFormula.Enabled = true; 
+                                txtFormula.Enabled = true;
                             }
                             else
                             {
@@ -201,7 +201,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting
             }
             catch (Exception ex)
             {
-                string cleanMessage = ex.Message.Replace("'", "\\'").Replace("\r", "").Replace("\n", " ");
+                string cleanMessage = Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'").Replace("\r", "").Replace("\n", " ");
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Data Load Error: " + cleanMessage + "');", true);
             }
             finally

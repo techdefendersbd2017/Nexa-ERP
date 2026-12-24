@@ -69,7 +69,7 @@ namespace Nexa_ERP.SchoolManagementSystem.ClassManagement
             catch (SqlException ex)
             {
                 ShowMessage(ex.Number == 2601 || ex.Number == 2627
-                    ? "This class name or code already exists." : "Error: " + ex.Message, false);
+                    ? "This class name or code already exists." : "Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false);
             }
         }
 

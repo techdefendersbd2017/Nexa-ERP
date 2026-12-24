@@ -38,7 +38,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "\\'") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'") + "');", true);
             }
             finally
             {
@@ -92,7 +92,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -152,7 +152,7 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
             }
             catch (Exception ex)
             {
-                ShowAlert("Error: " + ex.Message);
+                ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {
@@ -186,11 +186,11 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
                 // 547 = অন্য টেবিলে ব্যবহৃত হলে (Foreign Key)
                 ShowAlert(ex.Number == 547
                     ? "This Brand/Model is already in use and cannot be deleted."
-                    : "Error: " + ex.Message);
+                    : "Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             catch (Exception ex)
             {
-                ShowAlert("Error: " + ex.Message);
+                ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {
@@ -206,4 +206,3 @@ namespace Nexa_ERP.TrimsAccessories.MsterSetup
         }
     }
 }
-

@@ -35,9 +35,10 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
                                      ELSE 'Unknown' 
                                  END AS PartyType, 
                                  PartyName, Phone, Status 
-                                 FROM tbl_CustomerSupplier where PartyType='" + ddlPartyType.SelectedValue + "' ORDER BY PartyName ASC";
+                                 FROM tbl_CustomerSupplier where PartyType=@p1 ORDER BY PartyName ASC";
 
                 SqlDataAdapter da = new SqlDataAdapter(query, con);
+                da.SelectCommand.Parameters.AddWithValue("@p1", ddlPartyType.SelectedValue);
                 DataTable dt = new DataTable();
                 da.Fill(dt);
 
@@ -47,7 +48,7 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "\\'") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'") + "');", true);
             }
             finally
             {
@@ -106,7 +107,7 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -166,7 +167,7 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Error: " + ex.Message.Replace("'", "\\'") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'") + "');", true);
             }
             finally
             {
@@ -206,7 +207,7 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
             }
             catch (Exception ex)
             {
-                Alert("Error: " + ex.Message);
+                Alert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {

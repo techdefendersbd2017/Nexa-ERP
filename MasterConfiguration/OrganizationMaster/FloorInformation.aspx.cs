@@ -66,7 +66,7 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
             }
             catch (Exception ex)
             {
-                Response.Write("Error: " + ex.Message);
+                Response.Write("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -98,7 +98,7 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex) + "');", true);
             }
             LoadFloorInformation();
         }
@@ -156,7 +156,7 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
             catch (Exception ex)
             {
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
-                    "alert('" + ex.Message.Replace("'", "") + "');", true);
+                    "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -191,9 +191,8 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
             }
             catch (Exception ex)
             {
-                Response.Write("Error: " + ex.Message);
+                Response.Write("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
     }
 }
-

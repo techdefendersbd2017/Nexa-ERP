@@ -78,7 +78,7 @@ namespace Nexa_ERP.HRMPayroll.HRMApproval
             }
             catch (Exception ex)
             {
-                loadErrors.Add("leaveStatus: " + ex.Message);
+                loadErrors.Add("leaveStatus: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -129,7 +129,7 @@ namespace Nexa_ERP.HRMPayroll.HRMApproval
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -203,7 +203,7 @@ namespace Nexa_ERP.HRMPayroll.HRMApproval
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 

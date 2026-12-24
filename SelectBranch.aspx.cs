@@ -58,13 +58,14 @@ namespace Nexa_ERP
 
         protected void btnClear_Click(object sender, EventArgs e)
         {
-            using (SqlConnection con = BranchContext.OpenMaster())
-            using (var cmd = new SqlCommand("DELETE FROM dbo.User_Default_Branch WHERE User_ID=@U", con))
+            using (var con = BranchContext.OpenMaster())
+            using (var cmd = new System.Data.SqlClient.SqlCommand(
+                "DELETE FROM dbo.User_Default_Branch WHERE User_ID=@U", con))
             {
                 cmd.Parameters.AddWithValue("@U", UserId);
                 cmd.ExecuteNonQuery();
             }
-            foreach (ListItem item in ddlBranch.Items)
+            foreach (System.Web.UI.WebControls.ListItem item in ddlBranch.Items)
                 item.Text = item.Text.Replace(" (ডিফল্ট)", "");
             btnClear.Visible = false;
         }

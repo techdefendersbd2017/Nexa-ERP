@@ -130,7 +130,7 @@ namespace Nexa_ERP.HRMPayroll.HRMApproval
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 RetainTicks(raw);
                 return;
             }
@@ -169,7 +169,7 @@ namespace Nexa_ERP.HRMPayroll.HRMApproval
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return false;
             }
 

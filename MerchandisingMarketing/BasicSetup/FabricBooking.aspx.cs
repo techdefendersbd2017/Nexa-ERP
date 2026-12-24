@@ -229,7 +229,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             catch (Exception ex)
             {
                 CloseConnection();
-                ShowAlert("Booking list load error: " + ex.Message);
+                ShowAlert("Booking list load error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -289,7 +289,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             catch (Exception ex)
             {
                 CloseConnection();
-                ShowAlert("Booking load error: " + ex.Message);
+                ShowAlert("Booking load error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -316,7 +316,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             catch (Exception ex)
             {
                 CloseConnection();
-                ShowAlert("PO list load error: " + ex.Message);
+                ShowAlert("PO list load error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -423,7 +423,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             catch (Exception ex)
             {
                 CloseConnection();
-                ShowAlert("Load error: " + ex.Message);
+                ShowAlert("Load error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -823,7 +823,7 @@ namespace Nexa_ERP.MasterConfiguration.BuyerManagement
             catch (Exception ex)
             {
                 CloseConnection();
-                ShowAlert("Save error: " + ex.Message);
+                ShowAlert("Save error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
     }

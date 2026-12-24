@@ -75,7 +75,7 @@ namespace Nexa_ERP.TrimsAccessories.EstimationCostings
             }
             catch (Exception ex)
             {
-                Response.Write("Error loading branch info: " + ex.Message);
+                Response.Write("Error loading branch info: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 Response.End();
             }
             finally
@@ -124,7 +124,7 @@ namespace Nexa_ERP.TrimsAccessories.EstimationCostings
             }
             catch (Exception ex)
             {
-                Response.Write("Error loading master: " + ex.Message);
+                Response.Write("Error loading master: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 Response.End();
             }
             finally
@@ -189,7 +189,7 @@ namespace Nexa_ERP.TrimsAccessories.EstimationCostings
             }
             catch (Exception ex)
             {
-                Response.Write("Error loading details: " + ex.Message);
+                Response.Write("Error loading details: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 Response.End();
             }
             finally

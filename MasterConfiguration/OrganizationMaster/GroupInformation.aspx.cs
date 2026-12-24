@@ -83,7 +83,7 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex) + "');", true);
             }
             LoadGroupInformation();
             ClearForm();
@@ -198,7 +198,7 @@ namespace Nexa_ERP.ERPConfiguration.CompanyInformation
             }
             catch (Exception ex)
             {
-                Alert("Error: " + ex.Message);
+                Alert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {

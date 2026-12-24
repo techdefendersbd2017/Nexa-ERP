@@ -1,4 +1,5 @@
 ﻿using Nexa_ERP.Connection;
+using Nexa_ERP.Security;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -86,16 +87,6 @@ namespace Nexa_ERP
             Response.Cookies.Add(cookie);
         }
 
-        // Desktop version-এর মতোই: MD5 -> Base64
-        static string Encrypt(string value)
-        {
-            using (MD5 md5 = MD5.Create())
-            {
-                byte[] data = md5.ComputeHash(Encoding.UTF8.GetBytes(value));
-                return Convert.ToBase64String(data);
-            }
-        }
-
         protected void btnLogin_Click(object sender, EventArgs e)
         {
             string user = txtUser.Text.Trim();
@@ -107,23 +98,49 @@ namespace Nexa_ERP
                 return;
             }
 
-            string userHash = Encrypt(user);
-            string passHash = Encrypt(pass);
+            if (LoginLimiter.IsLocked(user))
+            {
+                lblMessage.Text = "Too many failed attempts. Try again after 15 minutes.";
+                return;
+            }
+
+            string userHash = UserSecurity.Encrypt(user);
             string userId = null;
 
             try
             {
                 using (SqlConnection c = conn.openConnection())
-                using (SqlCommand cm = new SqlCommand(
-                    "SELECT TOP 1 * FROM User_Information WHERE username=@u AND password_hash=@p AND is_active=1", c))
                 {
-                    cm.Parameters.Add("@u", SqlDbType.VarChar, 100).Value = userHash;
-                    cm.Parameters.Add("@p", SqlDbType.VarChar, 100).Value = passHash;
-
-                    using (SqlDataReader r = cm.ExecuteReader())
+                    string stored = null, foundId = null;
+                    using (SqlCommand cm = new SqlCommand(
+                        "SELECT TOP 1 * FROM User_Information WHERE username=@u AND is_active=1", c))
                     {
-                        if (r.Read())
-                            userId = r[0].ToString();
+                        cm.Parameters.Add("@u", SqlDbType.VarChar, 100).Value = userHash;
+                        using (SqlDataReader r = cm.ExecuteReader())
+                        {
+                            if (r.Read())
+                            {
+                                foundId = r[0].ToString();
+                                stored = r["password_hash"].ToString();
+                            }
+                        }
+                    }
+
+                    if (UserSecurity.VerifyPassword(pass, stored))
+                    {
+                        userId = foundId;
+
+                        // পুরোনো MD5 হলে লগইনের সময় নতুন hash-এ বদলে দেবে
+                        if (UserSecurity.UpgradeEnabled && !stored.StartsWith("P2$"))
+                        {
+                            using (SqlCommand up = new SqlCommand(
+                                "UPDATE User_Information SET password_hash=@p WHERE user_id=@id", c))
+                            {
+                                up.Parameters.Add("@p", SqlDbType.VarChar, 100).Value = UserSecurity.HashPassword(pass);
+                                up.Parameters.Add("@id", SqlDbType.VarChar, 20).Value = foundId;
+                                up.ExecuteNonQuery();
+                            }
+                        }
                     }
                 }
             }
@@ -135,6 +152,7 @@ namespace Nexa_ERP
 
             if (userId != null)
             {
+                LoginLimiter.Reset(user);
                 Session.Clear();               // আগের ইউজারের Branch/Role যেন না থাকে
                 Session["Username"] = user;   // আসল নাম, hash না
                 Session["User_ID"] = userId;
@@ -144,6 +162,7 @@ namespace Nexa_ERP
             }
             else
             {
+                LoginLimiter.Failed(user);
                 lblMessage.Text = "Invalid username or password!";
             }
         }

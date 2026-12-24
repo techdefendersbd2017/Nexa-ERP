@@ -80,7 +80,7 @@ namespace Nexa_ERP.Shipment
             }
             catch (Exception ex)
             {
-                ShowAlert("Error: " + ex.Message);
+                ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {
@@ -221,7 +221,7 @@ namespace Nexa_ERP.Shipment
             }
             catch (Exception ex)
             {
-                ShowAlert("Error: " + ex.Message);
+                ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {
@@ -269,7 +269,7 @@ namespace Nexa_ERP.Shipment
             }
             catch (Exception ex)
             {
-                ShowAlert("Error: " + ex.Message);
+                ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {
@@ -350,7 +350,7 @@ namespace Nexa_ERP.Shipment
             }
             catch (Exception ex)
             {
-                ShowAlert("Error: " + ex.Message);
+                ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {
@@ -380,7 +380,7 @@ namespace Nexa_ERP.Shipment
             }
             catch (Exception ex)
             {
-                ShowAlert("Error: " + ex.Message);
+                ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {
@@ -408,7 +408,7 @@ namespace Nexa_ERP.Shipment
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -629,7 +629,7 @@ namespace Nexa_ERP.Shipment
             catch (Exception ex)
             {
                 transaction.Rollback();
-                ShowAlert("Error: " + ex.Message);
+                ShowAlert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {

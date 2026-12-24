@@ -196,7 +196,7 @@ namespace Nexa_ERP.HRMPayroll
             }
             catch (Exception ex)
             {
-                errors.Append("• Report: ").Append(Server.HtmlEncode(ex.Message)).Append("<br/>");
+                errors.Append("• Report: ").Append(Server.HtmlEncode(Nexa_ERP.Security.ErrorHelper.Safe(ex))).Append("<br/>");
                 return false;
             }
 
@@ -237,7 +237,7 @@ namespace Nexa_ERP.HRMPayroll
             }
             catch (Exception ex)
             {
-                errors.Append("• Connection: ").Append(Server.HtmlEncode(ex.Message)).Append("<br/>");
+                errors.Append("• Connection: ").Append(Server.HtmlEncode(Nexa_ERP.Security.ErrorHelper.Safe(ex))).Append("<br/>");
             }
 
             if (errors.Length > 0)
@@ -261,7 +261,7 @@ namespace Nexa_ERP.HRMPayroll
             }
             catch (Exception ex)
             {
-                errors.Append("• ").Append(title).Append(": ").Append(Server.HtmlEncode(ex.Message)).Append("<br/>");
+                errors.Append("• ").Append(title).Append(": ").Append(Server.HtmlEncode(Nexa_ERP.Security.ErrorHelper.Safe(ex))).Append("<br/>");
                 return "0";
             }
         }
@@ -286,7 +286,7 @@ namespace Nexa_ERP.HRMPayroll
             }
             catch (Exception ex)
             {
-                errors.Append("• Attendance 7 Days: ").Append(Server.HtmlEncode(ex.Message)).Append("<br/>");
+                errors.Append("• Attendance 7 Days: ").Append(Server.HtmlEncode(Nexa_ERP.Security.ErrorHelper.Safe(ex))).Append("<br/>");
             }
 
             var days = Enumerable.Range(0, 7).Select(i => attFrom.AddDays(i)).ToList();
@@ -328,7 +328,7 @@ namespace Nexa_ERP.HRMPayroll
             }
             catch (Exception ex)
             {
-                errors.Append("• ").Append(title).Append(": ").Append(Server.HtmlEncode(ex.Message)).Append("<br/>");
+                errors.Append("• ").Append(title).Append(": ").Append(Server.HtmlEncode(Nexa_ERP.Security.ErrorHelper.Safe(ex))).Append("<br/>");
             }
 
             var result = new List<int>();

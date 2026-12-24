@@ -103,7 +103,7 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
                     foreach (DataRow r in Fill(cmd).Rows)
                         c.Items.Add(new ListItem(Convert.ToString(r[text]).Trim(), Convert.ToString(r[val])));
             }
-            catch (Exception ex) { errs.Add(c.ID + ": " + ex.Message); }
+            catch (Exception ex) { errs.Add(c.ID + ": " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         // ================= ডাটাবেস সহায়ক =================
@@ -166,7 +166,7 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
                 using (var con = Open()) dt = query(con);
                 BindEmployees(dt, source);
             }
-            catch (Exception ex) { Toast("Error: " + ex.Message); }
+            catch (Exception ex) { Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         // Filter অনুযায়ী (desktop button4 এর Department/Section/... সিলেকশন সেভ + Pro_Employee_View_N*)
@@ -325,7 +325,7 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
                 Toast(okMsg + n + " employee(s): " + shiftName + ", " + from.ToString("dd-MMM-yyyy") +
                       (till > from ? " to " + till.ToString("dd-MMM-yyyy") : ""));
             }
-            catch (Exception ex) { Toast("Error: " + ex.Message); }
+            catch (Exception ex) { Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         // ================= Tab 2: Saved shift roster (weekly grid) =================
@@ -447,7 +447,7 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
                     shifts = Fill(cs);
                 }
             }
-            catch (Exception ex) { Toast("Error: " + ex.Message); return; }
+            catch (Exception ex) { Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); return; }
 
             // employee x 7 days
             var order = new List<string>();

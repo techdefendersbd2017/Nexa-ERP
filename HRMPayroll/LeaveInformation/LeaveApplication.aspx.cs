@@ -70,7 +70,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
         protected void txtEmployeeId_TextChanged(object sender, EventArgs e)
         {
             try { LoadEmployee(txtEmployeeId.Text.Trim()); }
-            catch (Exception ex) { Toast("Error: " + ex.Message); }
+            catch (Exception ex) { Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         void LoadEmployee(string id)
@@ -120,7 +120,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
                 foreach (DataRow r in dt.Rows)
                     ddlLeaveType.Items.Add(new ListItem(S(r["Leave_Name"]).Trim(), S(r["Leave_code"])));
             }
-            catch (Exception ex) { Toast("Leave type load error: " + ex.Message); }
+            catch (Exception ex) { Toast("Leave type load error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         protected void ddlLeaveType_SelectedIndexChanged(object sender, EventArgs e)
@@ -130,7 +130,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
                 RefreshRemaining();
                 SetDefaultPurpose();
             }
-            catch (Exception ex) { Toast("Error: " + ex.Message); }
+            catch (Exception ex) { Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         protected void txtFromDate_TextChanged(object sender, EventArgs e)
@@ -139,7 +139,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
             if (TryDate(txtFromDate.Text, out f) && (!TryDate(txtTillDate.Text, out t) || t < f))
                 txtTillDate.Text = f.ToString("yyyy-MM-dd");
             try { RefreshRemaining(); }
-            catch (Exception ex) { Toast("Error: " + ex.Message); }
+            catch (Exception ex) { Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         void RefreshRemaining()
@@ -211,7 +211,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
                 else
                     txtAddress.Text = "Village: " + S(r[0]) + ", Post Office: " + S(r[1]) + ", Police Station: " + S(r[2]) + ", District: " + S(r[3]);
             }
-            catch (Exception ex) { Toast("Address load error: " + ex.Message); }
+            catch (Exception ex) { Toast("Address load error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         // ===== List =====
@@ -232,7 +232,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
                         Days = S(r[12])
                     });
             }
-            catch (Exception ex) { Toast("List load error: " + ex.Message); }
+            catch (Exception ex) { Toast("List load error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
 
             rptApplications.DataSource = list;
             rptApplications.DataBind();
@@ -251,7 +251,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
                 LoadApplication(Server.HtmlDecode(Convert.ToString(e.CommandArgument)));
                 BindList();
             }
-            catch (Exception ex) { Toast("Error: " + ex.Message); }
+            catch (Exception ex) { Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         void LoadApplication(string applyNo)
@@ -308,7 +308,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
                 BindList();
                 Toast("Your leave application generated successfully. Click 'Application' to print.");
             }
-            catch (Exception ex) { Toast("Error: " + ex.Message); }
+            catch (Exception ex) { Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         protected void btnUpdate_Click(object sender, EventArgs e)
@@ -332,7 +332,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
                 FromList = false;
                 Toast("Leave application updated successfully.");
             }
-            catch (Exception ex) { Toast("Error: " + ex.Message); }
+            catch (Exception ex) { Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         // Update এর পর ডাটাবেসের মান ফর্মের সাথে মিলিয়ে দেখে
@@ -377,7 +377,7 @@ namespace Nexa_ERP.HRMPayroll.LeaveInformation
                 BindList();
                 Toast("Leave application deleted successfully.");
             }
-            catch (Exception ex) { Toast("Error: " + ex.Message); }
+            catch (Exception ex) { Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         protected void btnApplication_Click(object sender, EventArgs e)

@@ -47,7 +47,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -74,7 +74,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             catch (Exception ex)
             {
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
-                    "alert('" + ex.Message.Replace("'", "\\'") + "');", true);
+                    "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'") + "');", true);
             }
             finally
             {
@@ -85,12 +85,13 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             }
         }
         private void SelectCategoryInfo()
-        {            
+        {
             try
             {
-                string sql = "Select * from TB_Department where Department_Code ='" + txtCategoryId.Text + "'";
+                string sql = "Select * from TB_Department where Department_Code =@p1";
                 con = conn.openConnection();
                 cmd = new SqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@p1", txtCategoryId.Text);
                 SqlDataReader reader = cmd.ExecuteReader();
                 if (reader.HasRows)
                 {
@@ -116,7 +117,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -144,9 +145,10 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             txtCategoryId.Text = gvCategory.SelectedRow.Cells[1].Text;
             try
             {
-                string sql = "Select * from TB_Catagory where Catagory_Code ='" + txtCategoryId.Text + "'";
+                string sql = "Select * from TB_Catagory where Catagory_Code =@p1";
                 con = conn.openConnection();
                 cmd = new SqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@p1", txtCategoryId.Text);
                 SqlDataReader reader = cmd.ExecuteReader();
                 if (reader.HasRows)
                 {
@@ -178,7 +180,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -241,7 +243,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
                     }
                     catch (Exception ex)
                     {
-                        ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Error: " + ex.Message.Replace("'", "\\'") + "');", true);
+                        ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'") + "');", true);
                     }
                 }
             }

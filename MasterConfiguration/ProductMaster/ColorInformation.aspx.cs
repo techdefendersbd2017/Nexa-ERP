@@ -56,7 +56,7 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
             catch (Exception ex)
             {
                 if (con.State == ConnectionState.Open) con.Close();
-                lblMessage.Text = "Error: " + ex.Message;
+                lblMessage.Text = "Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex);
                 lblMessage.ForeColor = System.Drawing.Color.Red;
             }
         }
@@ -104,7 +104,7 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
             catch (Exception ex)
             {
                 if (con.State == ConnectionState.Open) con.Close();
-                lblMessage.Text = "Error: " + ex.Message;
+                lblMessage.Text = "Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex);
                 lblMessage.ForeColor = System.Drawing.Color.Red;
             }
         }
@@ -156,7 +156,7 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
             catch (Exception ex)
             {
                 if (con.State == ConnectionState.Open) con.Close();
-                lblMessage.Text = "Error: " + ex.Message;
+                lblMessage.Text = "Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex);
                 lblMessage.ForeColor = System.Drawing.Color.Red;
             }
         }
@@ -201,10 +201,9 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
             catch (Exception ex)
             {
                 if (con.State == ConnectionState.Open) con.Close();
-                lblMessage.Text = "Error: " + ex.Message;
+                lblMessage.Text = "Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex);
                 lblMessage.ForeColor = System.Drawing.Color.Red;
             }
         }
     }
 }
-

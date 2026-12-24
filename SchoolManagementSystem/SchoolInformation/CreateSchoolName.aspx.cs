@@ -95,7 +95,7 @@ namespace Nexa_ERP.SchoolManagementSystem.SchoolInformation
             catch (SqlException ex)
             {
                 ShowMessage(ex.Number == 2601 || ex.Number == 2627
-                    ? "This school name or EIIN already exists." : "Error: " + ex.Message, false);
+                    ? "This school name or EIIN already exists." : "Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false);
             }
         }
 

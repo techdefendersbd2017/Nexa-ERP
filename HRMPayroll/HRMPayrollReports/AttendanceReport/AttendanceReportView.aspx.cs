@@ -152,7 +152,7 @@ WHERE z.User_ID = @u AND z.From_Code = @rc AND a.Work_date >= @from AND a.Work_d
             try { dt = Load(def, userCode, rc, from, till); }
             catch (Exception ex)
             {
-                litReport.Text = "<div class=\"msg\">Error: " + Enc(ex.Message) + "</div>";
+                litReport.Text = "<div class=\"msg\">Error: " + Enc(Nexa_ERP.Security.ErrorHelper.Safe(ex)) + "</div>";
                 return;
             }
 
@@ -170,7 +170,7 @@ WHERE z.User_ID = @u AND z.From_Code = @rc AND a.Work_date >= @from AND a.Work_d
                 try { photos = LoadPhotos(userCode, rc); }
                 catch (Exception ex)
                 {
-                    litReport.Text = "<div class=\"msg\">Photo Error: " + Enc(ex.Message) + "</div>";
+                    litReport.Text = "<div class=\"msg\">Photo Error: " + Enc(Nexa_ERP.Security.ErrorHelper.Safe(ex)) + "</div>";
                     return;
                 }
             }

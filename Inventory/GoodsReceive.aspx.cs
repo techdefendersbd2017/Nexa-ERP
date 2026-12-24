@@ -80,7 +80,7 @@ namespace Nexa_ERP.Inventory
                     ddlStore.DataBind();
                 }
             }
-            catch (Exception ex) { ddlStore.Items.Clear(); ShowAlert(ex.Message); }
+            catch (Exception ex) { ddlStore.Items.Clear(); ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
 
             ddlStore.Items.Insert(0, new ListItem("--All My Stores--", ""));
@@ -161,7 +161,7 @@ namespace Nexa_ERP.Inventory
                     ListView1.DataBind();
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -230,7 +230,7 @@ namespace Nexa_ERP.Inventory
                     new SqlDataAdapter(cmd).Fill(history);
                 }
             }
-            catch (Exception ex) { CloseConnection(); ShowAlert(ex.Message); return; }
+            catch (Exception ex) { CloseConnection(); ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); return; }
             finally { CloseConnection(); }
 
             if (master.Rows.Count == 0) { ShowAlert("Purchase Order not found."); LoadPoList(); return; }
@@ -388,7 +388,7 @@ namespace Nexa_ERP.Inventory
                     message = Convert.ToString(pMsg.Value);
                 }
             }
-            catch (Exception ex) { message = ex.Message; }
+            catch (Exception ex) { message = Nexa_ERP.Security.ErrorHelper.Safe(ex); }
             finally { CloseConnection(); }
 
             LoadDetail(poId);

@@ -118,7 +118,7 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
             }
             catch (Exception ex)
             {
-                Notify("error", "Unable to load punch data: " + ex.Message);
+                Notify("error", "Unable to load punch data: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -221,7 +221,7 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
             }
             catch (Exception ex)
             {
-                Notify("error", "Transfer failed, no data was saved: " + ex.Message);
+                Notify("error", "Transfer failed, no data was saved: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 

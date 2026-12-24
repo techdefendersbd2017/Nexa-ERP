@@ -48,7 +48,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -80,7 +80,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             catch (Exception ex)
             {
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
-                    "alert('" + ex.Message.Replace("'", "") + "');", true);
+                    "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -107,7 +107,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             catch (Exception ex)
             {
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
-                    "alert('" + ex.Message.Replace("'", "") + "');", true);
+                    "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -123,9 +123,10 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             txtDesignationId.Text = gvDesignation.SelectedRow.Cells[1].Text;
             try
             {
-                string sql = "Select * from TB_Designation where Designation_Code ='" + txtDesignationId.Text + "'";
+                string sql = "Select * from TB_Designation where Designation_Code =@p1";
                 con = conn.openConnection();
                 cmd = new SqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@p1", txtDesignationId.Text);
                 SqlDataReader reader = cmd.ExecuteReader();
                 if (reader.HasRows)
                 {
@@ -192,7 +193,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -219,7 +220,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             LoadDDLTafsil();
             LoadddlDesignationLeval();
             //================Designation & Basic Info================
-            txtDesignationId.Text =txtDesignationName.Text = txtDesignationNameBangla.Text = txtGrade.Text = txtAttBonus.Text = txtMinimumWages.Text = txtWorkType.Text = txtWorkTypeBangla.Text = "";
+            txtDesignationId.Text = txtDesignationName.Text = txtDesignationNameBangla.Text = txtGrade.Text = txtAttBonus.Text = txtMinimumWages.Text = txtWorkType.Text = txtWorkTypeBangla.Text = "";
 
             //================Tiffin================
             txtTiffin1stMin.Text = txtTiffin1stAllowance.Text = txtTiffin2ndMin.Text = txtTiffin2ndAllowance.Text = txtTiffin3rdMin.Text = txtTiffin3rdAllowance.Text = txtTiffin4thMin.Text = txtTifin4thAllowance.Text = "";
@@ -299,7 +300,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, GetType(), "msg", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, GetType(), "msg", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {

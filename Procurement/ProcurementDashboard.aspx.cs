@@ -376,7 +376,7 @@ namespace Nexa_ERP.Procurement
         private void Safe(string name, Action action)
         {
             try { action(); }
-            catch (Exception ex) { _warn.Add(name + ": " + ex.Message); }
+            catch (Exception ex) { _warn.Add(name + ": " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         private static void BindList(Repeater rpt, Panel emptyPanel, DataTable dt)

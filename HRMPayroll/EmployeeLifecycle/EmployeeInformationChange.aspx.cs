@@ -79,7 +79,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                loadErrors.Add(dd.ID + ": " + ex.Message);
+                loadErrors.Add(dd.ID + ": " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -164,7 +164,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -219,7 +219,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception exn)
             {
-                Toast("Error: " + exn.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(exn));
             }
 
             LoadEntries();
@@ -279,7 +279,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -305,7 +305,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
 
             LoadEntries();
@@ -339,7 +339,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
 
             rptEntries.DataSource = list;

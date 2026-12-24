@@ -56,7 +56,7 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
             }
             catch (Exception ex)
             {
-                Response.Write("Error: " + ex.Message);
+                Response.Write("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
         private void LoadProductType()
@@ -83,7 +83,7 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
             }
             catch (Exception ex)
             {
-                Response.Write("Error: " + ex.Message);
+                Response.Write("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
         private void LoadItems_Information()
@@ -110,7 +110,7 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
             }
             catch (Exception ex)
             {
-                Response.Write("Error: " + ex.Message);
+                Response.Write("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
         private void LoadProduct_Department()
@@ -137,9 +137,8 @@ namespace Nexa_ERP.MerchandisingMarketing.OrderInformation
             }
             catch (Exception ex)
             {
-                Response.Write("Error: " + ex.Message);
+                Response.Write("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
     }
 }
-

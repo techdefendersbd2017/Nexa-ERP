@@ -72,7 +72,7 @@ namespace Nexa_ERP.MasterConfiguration.ApprovalLayerSetup
                 using (SqlCommand cmd = new SqlCommand(UserSql, con))
                     new SqlDataAdapter(cmd).Fill(dt);
             }
-            catch (Exception ex) { ShowAlert("User list load failed: " + ex.Message); }
+            catch (Exception ex) { ShowAlert("User list load failed: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
             return dt;
         }
@@ -123,8 +123,8 @@ namespace Nexa_ERP.MasterConfiguration.ApprovalLayerSetup
                     new SqlDataAdapter(cmd).Fill(dt);
                 }
             }
-            catch (SqlException ex) { if (ex.Number != 208) ShowAlert(ex.Message); }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (SqlException ex) { if (ex.Number != 208) ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
 
             // দেখানোর জন্য Type / Name / SubText
@@ -244,8 +244,8 @@ namespace Nexa_ERP.MasterConfiguration.ApprovalLayerSetup
                     new SqlDataAdapter(cmd).Fill(dt);
                 }
             }
-            catch (SqlException ex) { if (ex.Number != 208) ShowAlert(ex.Message); }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (SqlException ex) { if (ex.Number != 208) ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
 
             ListView2.DataSource = dt;
@@ -349,7 +349,7 @@ namespace Nexa_ERP.MasterConfiguration.ApprovalLayerSetup
                     cmd.ExecuteNonQuery();
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); return; }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); return; }
             finally { CloseConnection(); }
 
             ddlRole.ClearSelection();
@@ -399,7 +399,7 @@ namespace Nexa_ERP.MasterConfiguration.ApprovalLayerSetup
                     tx.Commit();
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
 
             LoadLayers();
@@ -478,7 +478,7 @@ namespace Nexa_ERP.MasterConfiguration.ApprovalLayerSetup
                     ddl.DataBind();
                 }
             }
-            catch (Exception ex) { ddl.Items.Clear(); ShowAlert(ex.Message); }
+            catch (Exception ex) { ddl.Items.Clear(); ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
 
             ddl.Items.Insert(0, new ListItem(placeholder, ""));
@@ -499,5 +499,3 @@ namespace Nexa_ERP.MasterConfiguration.ApprovalLayerSetup
         }
     }
 }
-
-

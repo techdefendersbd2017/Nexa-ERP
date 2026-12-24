@@ -166,7 +166,7 @@ namespace Nexa_ERP.HRMPayroll
             }
             catch (Exception ex)
             {
-                ShowMessage("Error: " + ex.Message, false);
+                ShowMessage("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false);
             }
         }
 
@@ -225,7 +225,7 @@ namespace Nexa_ERP.HRMPayroll
             }
             catch (Exception ex)
             {
-                Alert("Error: " + ex.Message);
+                Alert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {

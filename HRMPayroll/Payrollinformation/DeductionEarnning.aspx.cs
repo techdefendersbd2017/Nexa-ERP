@@ -38,7 +38,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
             }
             catch (Exception ex)
             {
-                Toast("Option load error: " + ex.Message);
+                Toast("Option load error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
 
             txtEffDate.Text = DateTime.Today.ToString("yyyy-MM-dd");
@@ -97,7 +97,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
         protected void ddMode_SelectedIndexChanged(object sender, EventArgs e)
         {
             try { FillTypes(); }
-            catch (Exception ex) { Toast("Error: " + ex.Message); }
+            catch (Exception ex) { Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         // ================= বাঁ পাশ: Employee Load =================
@@ -130,7 +130,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -188,7 +188,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -239,7 +239,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -290,7 +290,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 

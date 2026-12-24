@@ -99,7 +99,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting
                     ddl.Items.Insert(0, new ListItem("Select", ""));
                 }
             }
-            catch (Exception ex) { Alert("Dropdown Load Error: " + ex.Message); }
+            catch (Exception ex) { Alert("Dropdown Load Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { if (con != null && con.State != ConnectionState.Closed) con.Close(); }
         }
 
@@ -127,7 +127,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting
                     gvPolicies.DataBind();
                 }
             }
-            catch (Exception ex) { Alert("Grid Load Error: " + ex.Message); }
+            catch (Exception ex) { Alert("Grid Load Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { if (con != null && con.State != ConnectionState.Closed) con.Close(); }
         }
 
@@ -167,7 +167,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting
                 }
                 ApplyPolicyTypeState();
             }
-            catch (Exception ex) { Alert("Data Load Error: " + ex.Message); }
+            catch (Exception ex) { Alert("Data Load Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { if (con != null && con.State != ConnectionState.Closed) con.Close(); }
         }
 
@@ -257,7 +257,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting
                 Alert("Saved Successfully!");
                 LoadPolicyGrid();
             }
-            catch (Exception ex) { Alert("Error: " + ex.Message); }
+            catch (Exception ex) { Alert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { if (con != null && con.State != ConnectionState.Closed) con.Close(); }
         }
     }

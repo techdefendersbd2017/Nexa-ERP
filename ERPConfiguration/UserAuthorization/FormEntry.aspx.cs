@@ -85,7 +85,7 @@ namespace Nexa_ERP.ERPConfiguration
             }
             catch (Exception ex)
             {
-                Response.Write("Error: " + ex.Message);
+                Response.Write("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -116,7 +116,7 @@ namespace Nexa_ERP.ERPConfiguration
             }
             catch (Exception ex)
             {
-                Response.Write("Error: " + ex.Message);
+                Response.Write("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -162,7 +162,7 @@ namespace Nexa_ERP.ERPConfiguration
             }
             catch (Exception ex)
             {
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             LoadForms();
             LoadNextMenuID();
@@ -200,7 +200,7 @@ namespace Nexa_ERP.ERPConfiguration
             }
             catch (Exception ex)
             {
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -233,7 +233,7 @@ namespace Nexa_ERP.ERPConfiguration
             }
             catch (Exception ex)
             {
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 

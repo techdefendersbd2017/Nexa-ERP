@@ -116,7 +116,7 @@ namespace Nexa_ERP.Shipment.ShipmentReports
             }
             catch (Exception ex)
             {
-                Response.Write("Error: " + ex.Message);
+                Response.Write("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 Response.End();
             }
             finally

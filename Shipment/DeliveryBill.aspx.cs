@@ -14,7 +14,7 @@ namespace Nexa_ERP.Shipment
         SqlCommand cmd;
 
         private const string SK_BillItems = "DeliveryBill_Items";
-        private const string SK_EditHeaderId = "DeliveryBill_EditHeaderId";   
+        private const string SK_EditHeaderId = "DeliveryBill_EditHeaderId";
         private const string SK_WorkOrderId = "DeliveryBill_WorkOrderId";
 
         protected void Page_Load(object sender, EventArgs e)
@@ -62,7 +62,7 @@ FROM SubmitedCommercialBillHeader INNER JOIN tbl_CustomerSupplier ON SubmitedCom
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -147,7 +147,7 @@ FROM SubmitedCommercialBillHeader INNER JOIN tbl_CustomerSupplier ON SubmitedCom
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -185,7 +185,7 @@ FROM SubmitedCommercialBillHeader INNER JOIN tbl_CustomerSupplier ON SubmitedCom
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -213,7 +213,7 @@ FROM SubmitedCommercialBillHeader INNER JOIN tbl_CustomerSupplier ON SubmitedCom
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -243,7 +243,7 @@ FROM SubmitedCommercialBillHeader INNER JOIN tbl_CustomerSupplier ON SubmitedCom
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -283,7 +283,7 @@ FROM SubmitedCommercialBillHeader INNER JOIN tbl_CustomerSupplier ON SubmitedCom
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -436,7 +436,7 @@ FROM SubmitedCommercialBillHeader INNER JOIN tbl_CustomerSupplier ON SubmitedCom
             catch (Exception ex)
             {
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
-                    "alert('InvoiceNo Error: " + ex.Message.Replace("'", "") + "');", true);
+                    "alert('InvoiceNo Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
                 return "INV-" + DateTime.Today.Year + "-" + DateTime.Now.ToString("HHmmss");
             }
             finally
@@ -574,7 +574,7 @@ FROM SubmitedCommercialBillHeader INNER JOIN tbl_CustomerSupplier ON SubmitedCom
                 {
                     try { trans.Rollback(); } catch { /* rollback failed silently */ }
                 }
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {

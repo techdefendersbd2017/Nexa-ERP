@@ -52,7 +52,7 @@ namespace Nexa_ERP.Procurement
                     new SqlDataAdapter(cmd).Fill(dt);
                 }
             }
-            catch (Exception ex) { Alert("Branch list load failed: " + ex.Message); }
+            catch (Exception ex) { Alert("Branch list load failed: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
 
             ddlBranch.Items.Clear();
             ddlBranch.Items.Add(new ListItem("-- All Branches --", ""));
@@ -88,9 +88,9 @@ namespace Nexa_ERP.Procurement
             catch (SqlException ex)
             {
                 // 2812 = SP নেই (SQL স্ক্রিপ্ট এখনো চালানো হয়নি)
-                Alert(ex.Number == 2812 ? "Run procurement_demand_consolidation.sql first." : ex.Message);
+                Alert(ex.Number == 2812 ? "Run procurement_demand_consolidation.sql first." : Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
-            catch (Exception ex) { Alert(ex.Message); }
+            catch (Exception ex) { Alert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
 
             gvList.DataSource = dt;
             gvList.DataBind();
@@ -147,7 +147,7 @@ namespace Nexa_ERP.Procurement
                     message = Convert.ToString(pm.Value);
                 }
             }
-            catch (Exception ex) { Alert(ex.Message); return; }
+            catch (Exception ex) { Alert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); return; }
 
             if (code == 0) txtReason.Text = string.Empty;
             BindList();
@@ -174,7 +174,7 @@ namespace Nexa_ERP.Procurement
                     message = Convert.ToString(pm.Value);
                 }
             }
-            catch (Exception ex) { Alert(ex.Message); return; }
+            catch (Exception ex) { Alert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); return; }
 
             if (code == 0) pnlLines.Visible = false;
             BindList();
@@ -194,7 +194,7 @@ namespace Nexa_ERP.Procurement
                     new SqlDataAdapter(cmd).Fill(ds);
                 }
             }
-            catch (Exception ex) { Alert(ex.Message); return; }
+            catch (Exception ex) { Alert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); return; }
 
             if (ds.Tables.Count < 2) return;
 

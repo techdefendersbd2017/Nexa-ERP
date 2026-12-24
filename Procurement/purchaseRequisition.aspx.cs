@@ -148,7 +148,7 @@ namespace Nexa_ERP.Procurement
             catch (Exception ex)
             {
                 SwitchPage("List");
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -488,7 +488,7 @@ namespace Nexa_ERP.Procurement
             }
             catch (Exception ex)
             {
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -539,7 +539,7 @@ namespace Nexa_ERP.Procurement
                     return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); return false; }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); return false; }
         }
 
         // =============================================================
@@ -646,7 +646,7 @@ namespace Nexa_ERP.Procurement
             }
             catch (Exception ex)
             {
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -718,9 +718,9 @@ namespace Nexa_ERP.Procurement
             catch (SqlException ex)
             {
                 // 208 = টেবিল এখনও তৈরি হয়নি (SQL script চালানোর আগে)
-                if (ex.Number != 208) ShowAlert(ex.Message);
+                if (ex.Number != 208) ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         // =============================================================
@@ -848,7 +848,7 @@ namespace Nexa_ERP.Procurement
                     }
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         // =============================================================
@@ -876,7 +876,7 @@ namespace Nexa_ERP.Procurement
             catch (SqlException ex)
             {
                 // 208 = টেবিল এখনও তৈরি হয়নি, তখন প্রথম নম্বর দেখাবে
-                if (ex.Number != 208) ShowAlert(ex.Message);
+                if (ex.Number != 208) ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
 
             return prefix + next.ToString("D4");
@@ -909,7 +909,7 @@ namespace Nexa_ERP.Procurement
             catch (Exception ex)
             {
                 ddl.Items.Clear();
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
 
             ddl.Items.Insert(0, new ListItem(placeholder, ""));
@@ -956,7 +956,7 @@ namespace Nexa_ERP.Procurement
             }
             catch (Exception ex)
             {
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 

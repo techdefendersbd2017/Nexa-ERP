@@ -152,7 +152,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             }
             catch (Exception ex)
             {
-                loadErrors.Add("reportType: " + ex.Message);
+                loadErrors.Add("reportType: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -189,7 +189,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             }
             catch (Exception ex)
             {
-                Toast("Report link load error: " + ex.Message);
+                Toast("Report link load error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             return reportLinks;
         }
@@ -313,7 +313,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -394,7 +394,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return null;
             }
 

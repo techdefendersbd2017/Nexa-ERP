@@ -45,7 +45,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
                         }
                         catch (Exception ex)
                         {
-                            ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                            ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
                         }
                     }
                 }
@@ -72,7 +72,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -139,7 +139,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
                     }
                     catch (Exception ex)
                     {
-                        ShowAlert("danger", "Execution Error: " + ex.Message);
+                        ShowAlert("danger", "Execution Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                     }
                 }
                 con.Close();
@@ -158,10 +158,11 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
 
             try
             {
-                string sql = "Select * from Attendance_Overtime_Policy where PolicyID ='" + txtPolicyId.Text + "'";
+                string sql = "Select * from Attendance_Overtime_Policy where PolicyID =@p1";
 
                 con = conn.openConnection();
                 cmd = new SqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@p1", txtPolicyId.Text);
                 SqlDataReader reader = cmd.ExecuteReader();
 
                 if (reader.HasRows)
@@ -188,7 +189,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
         }
 
@@ -226,7 +227,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
                     }
                     catch (Exception ex)
                     {
-                        ShowAlert("danger", "Load Details Error: " + ex.Message);
+                        ShowAlert("danger", "Load Details Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                     }
                 }
             }

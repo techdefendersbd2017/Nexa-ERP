@@ -84,7 +84,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             }
             catch (Exception ex)
             {
-                Alert("Import failed: " + ex.Message);
+                Alert("Import failed: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 

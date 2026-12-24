@@ -2423,6 +2423,7 @@ function showNotification%28message%29 {
   <ItemGroup>
     <Content Include="ConnectionStrings.config" />
     <None Include="packages.config" />
+    <Content Include="Tools\encrypt-connectionstrings.bat" />
     <None Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>
     </None>

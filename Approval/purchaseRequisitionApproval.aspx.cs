@@ -200,7 +200,7 @@ namespace Nexa_ERP.Procurement
                 {
                     // Init ব্যর্থ হলেও লিস্ট দেখাবে; শুধু সতর্কবার্তা দিবে
                     if (ex.Number != 2812 && ex.Number != 208)
-                        ShowAlert("Approval chain initialisation failed: " + ex.Message);
+                        ShowAlert("Approval chain initialisation failed: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 }
 
                 using (SqlCommand cmd = new SqlCommand(sql, con))
@@ -222,8 +222,8 @@ namespace Nexa_ERP.Procurement
                     ListView1.DataBind();
                 }
             }
-            catch (SqlException ex) { if (ex.Number != 208) ShowAlert(ex.Message); }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (SqlException ex) { if (ex.Number != 208) ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -293,7 +293,7 @@ namespace Nexa_ERP.Procurement
             catch (Exception ex)
             {
                 CloseConnection();
-                ShowAlert(ex.Message);
+                ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
             finally { CloseConnection(); }
@@ -493,7 +493,7 @@ namespace Nexa_ERP.Procurement
                     message = Convert.ToString(pMsg.Value);
                 }
             }
-            catch (Exception ex) { failed = true; failMessage = ex.Message; }
+            catch (Exception ex) { failed = true; failMessage = Nexa_ERP.Security.ErrorHelper.Safe(ex); }
             finally { CloseConnection(); }
 
             if (failed)
@@ -544,7 +544,7 @@ namespace Nexa_ERP.Procurement
                     return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); return false; }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); return false; }
             finally { CloseConnection(); }
         }
 
@@ -615,7 +615,7 @@ namespace Nexa_ERP.Procurement
                     tx.Commit();
                 }
             }
-            catch (Exception ex) { undo.Clear(); summary = ""; return ex.Message; }
+            catch (Exception ex) { undo.Clear(); summary = ""; return Nexa_ERP.Security.ErrorHelper.Safe(ex); }
             finally { CloseConnection(); }
 
             return null;
@@ -640,7 +640,7 @@ namespace Nexa_ERP.Procurement
                     }
                 }
             }
-            catch (Exception ex) { ShowAlert("Could not restore the previous quantity: " + ex.Message); }
+            catch (Exception ex) { ShowAlert("Could not restore the previous quantity: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -660,7 +660,7 @@ namespace Nexa_ERP.Procurement
                     return (o != null && o != DBNull.Value && int.TryParse(o.ToString(), out r)) ? r : 0;
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); return 0; }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); return 0; }
             finally { CloseConnection(); }
         }
 
@@ -709,7 +709,7 @@ namespace Nexa_ERP.Procurement
                     ddl.DataBind();
                 }
             }
-            catch (Exception ex) { ddl.Items.Clear(); ShowAlert(ex.Message); }
+            catch (Exception ex) { ddl.Items.Clear(); ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
 
             ddl.Items.Insert(0, new ListItem(placeholder, ""));

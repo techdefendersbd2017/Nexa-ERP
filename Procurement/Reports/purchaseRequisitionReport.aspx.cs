@@ -47,7 +47,7 @@ namespace Nexa_ERP.Procurement
             }
             catch (Exception ex)
             {
-                ShowMessage(ex.Message);
+                ShowMessage(Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
             finally { CloseConnection(); }
@@ -107,7 +107,7 @@ namespace Nexa_ERP.Procurement
             }
             catch (Exception ex)
             {
-                ShowMessage(ex.Message);
+                ShowMessage(Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
             finally { CloseConnection(); }
@@ -167,4 +167,3 @@ namespace Nexa_ERP.Procurement
         }
     }
 }
-

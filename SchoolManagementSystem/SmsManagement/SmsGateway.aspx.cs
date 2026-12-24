@@ -101,7 +101,7 @@ namespace Nexa_ERP.SchoolManagementSystem.SmsManagement
             }
             catch (SqlException ex)
             {
-                ShowMessage(ex.Number == 2627 || ex.Number == 2601 ? "This provider name already exists." : "Error: " + ex.Message, false);
+                ShowMessage(ex.Number == 2627 || ex.Number == 2601 ? "This provider name already exists." : "Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false);
             }
         }
 

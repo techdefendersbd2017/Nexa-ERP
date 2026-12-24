@@ -47,7 +47,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.LeaveSetting
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
         }
 
@@ -66,7 +66,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.LeaveSetting
             catch (Exception ex)
             {
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
-                    "alert('" + ex.Message.Replace("'", "\\'") + "');", true);
+                    "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'") + "');", true);
             }
             finally
             {
@@ -89,9 +89,10 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.LeaveSetting
             txtLeaveId.Text = GridView1.SelectedRow.Cells[1].Text;
             try
             {
-                string sql = "SELECT * FROM Leave_Name_List WHERE Leave_code = '" + txtLeaveId.Text + "'";
+                string sql = "SELECT * FROM Leave_Name_List WHERE Leave_code = @p1";
                 con = conn.openConnection();
                 cmd = new SqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@p1", txtLeaveId.Text);
                 SqlDataReader reader = cmd.ExecuteReader();
                 if (reader.HasRows)
                 {
@@ -113,7 +114,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.LeaveSetting
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             finally
             {
@@ -163,7 +164,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.LeaveSetting
                     }
                     catch (Exception ex)
                     {
-                        ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Error: " + ex.Message.Replace("'", "\\'") + "');", true);
+                        ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'") + "');", true);
                     }
                 }
             }

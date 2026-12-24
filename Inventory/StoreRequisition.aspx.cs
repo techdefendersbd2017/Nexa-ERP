@@ -145,7 +145,7 @@ namespace Nexa_ERP.Inventory
                 litDraft.Text = draft.ToString(); litPending.Text = pending.ToString(); litApproved.Text = approved.ToString();
                 litIssued.Text = issued.ToString(); litCompleted.Text = completed.ToString(); litTotalValue.Text = total.ToString("N2");
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         private void LoadList()
@@ -179,7 +179,7 @@ namespace Nexa_ERP.Inventory
                     P("@To", SqlDbType.Date, toDate));
                 lvList.DataBind();
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         protected void btnSearch_Click(object sender, EventArgs e) { LoadList(); }
@@ -292,7 +292,7 @@ namespace Nexa_ERP.Inventory
                 object v = Scalar("SELECT OrderQty FROM dbo.vw_SR_WoItem WHERE WoItemId = @Id", P("@Id", SqlDbType.Int, id));
                 if (v != null && v != DBNull.Value) lblOrderQty.Text = Convert.ToDecimal(v).ToString("N2");
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         // ---- Issuing Store বদলালে Stock বদলে যায়, তাই আগের Item গুলো সরিয়ে নতুন Store এর Item তালিকা আনা হয় ----
@@ -356,7 +356,7 @@ namespace Nexa_ERP.Inventory
                     lblStockInfo.Text = "<span class='text-green-700 font-semibold'><i class='fa-solid fa-circle-check mr-1'></i>In stock: " +
                         s.Stock.ToString("N2") + " " + Encode(s.UnitName) + "</span>";
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         // Item যুক্ত করা : Stock না থাকলে যুক্ত হবে না
@@ -387,7 +387,7 @@ namespace Nexa_ERP.Inventory
                 ddlItem.SelectedIndex = 0;
                 lblStockInfo.Text = "Select an item to see stock.";
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         protected void lvLines_ItemCommand(object sender, ListViewCommandEventArgs e)
@@ -481,7 +481,7 @@ namespace Nexa_ERP.Inventory
                                "\" m=\"" + SecurityElement.Escape(l.Remarks ?? string.Empty) + "\"/>");
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); return; }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); return; }
             xml.Append("</rows>");
 
             int code = 1, reqId = 0;
@@ -527,7 +527,7 @@ namespace Nexa_ERP.Inventory
                     if (pReq.Value != DBNull.Value && pReq.Value != null) reqId = Convert.ToInt32(pReq.Value);
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); return; }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); return; }
 
             if (code != 0) { ShowAlert(message); return; }
 
@@ -587,7 +587,7 @@ namespace Nexa_ERP.Inventory
                 pnlCancelBox.Visible = btnCancelReq.Visible = mine && (state == "Draft" || state == "Pending");
                 ShowPanel(pnlView);
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         protected void btnCancelReq_Click(object sender, EventArgs e)
@@ -616,7 +616,7 @@ namespace Nexa_ERP.Inventory
                     message = Convert.ToString(pMsg.Value);
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); return; }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); return; }
 
             ShowReq(id);
             ShowAlert(message);
@@ -646,7 +646,7 @@ namespace Nexa_ERP.Inventory
                     ddl.DataValueField = valueField;
                     ddl.DataBind();
                 }
-                catch (Exception ex) { ShowAlert(ex.Message); }
+                catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             }
             ddl.Items.Insert(0, new ListItem(firstText, ""));
         }

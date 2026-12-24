@@ -89,7 +89,7 @@ namespace Nexa_ERP.Procurement
                     ddlCurrency.DataBind();
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             ddlCurrency.Items.Insert(0, new ListItem("--Select Currency--", ""));
         }
 
@@ -112,7 +112,7 @@ namespace Nexa_ERP.Procurement
                     ListView1.DataBind();
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         protected void btnSearch_Click(object sender, EventArgs e) { LoadList(); }
@@ -202,10 +202,10 @@ namespace Nexa_ERP.Procurement
             catch (SqlException ex)
             {
                 // 2627 / 2601 = একই নামের Supplier আগে থেকেই আছে
-                ShowAlert(ex.Number == 2627 || ex.Number == 2601 ? "This Supplier Name already exists." : ex.Message);
+                ShowAlert(ex.Number == 2627 || ex.Number == 2601 ? "This Supplier Name already exists." : Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
-            catch (Exception ex) { ShowAlert(ex.Message); return; }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); return; }
 
             ClearForm();
             LoadList();
@@ -267,7 +267,7 @@ namespace Nexa_ERP.Procurement
                 }
                 chkActive.Checked = Convert.ToBoolean(r["IsActive"]);
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
         private void ClearForm()
@@ -354,7 +354,7 @@ namespace Nexa_ERP.Procurement
             }
             catch (Exception ex)
             {
-                Alert("Error: " + ex.Message);
+                Alert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {

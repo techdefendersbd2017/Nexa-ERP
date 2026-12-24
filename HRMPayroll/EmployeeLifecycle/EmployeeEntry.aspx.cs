@@ -77,7 +77,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                loadErrors.Add("options: " + ex.Message);
+                loadErrors.Add("options: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
 
             return new JavaScriptSerializer().Serialize(opt);
@@ -164,7 +164,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -201,7 +201,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Photo error: " + ex.Message);
+                Toast("Photo error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -350,7 +350,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -375,7 +375,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -414,7 +414,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Increment error: " + ex.Message);
+                Toast("Increment error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 

@@ -66,7 +66,7 @@ FROM            dbo.emp_Attendance AS a INNER JOIN
             try { dt = Load(userCode, rc, from, till); }
             catch (Exception ex)
             {
-                litReport.Text = "<div class=\"msg\">Error: " + Enc(ex.Message) + "</div>";
+                litReport.Text = "<div class=\"msg\">Error: " + Enc(Nexa_ERP.Security.ErrorHelper.Safe(ex)) + "</div>";
                 return;
             }
 

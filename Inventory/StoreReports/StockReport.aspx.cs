@@ -59,7 +59,7 @@ namespace Nexa_ERP.Inventory.StoreReports
                     ddlStore.DataBind();
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
 
             ddlStore.Items.Insert(0, new ListItem("--All My Stores--", ""));
@@ -128,8 +128,8 @@ namespace Nexa_ERP.Inventory.StoreReports
                     lblTotal.Text = total.ToString("N2");
                 }
             }
-            catch (SqlException ex) { if (ex.Number != 208) ShowAlert(ex.Message); }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (SqlException ex) { if (ex.Number != 208) ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 

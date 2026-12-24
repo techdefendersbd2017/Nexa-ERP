@@ -134,7 +134,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.LeaveSetting
             }
             catch (Exception ex)
             {
-                Toast("Holiday type load error: " + ex.Message);
+                Toast("Holiday type load error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -185,7 +185,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.LeaveSetting
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -353,14 +353,14 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.LeaveSetting
                         }
                         catch (Exception exRow)
                         {
-                            failed.Add(id + " (" + exRow.Message + ")");
+                            failed.Add(id + " (" + Nexa_ERP.Security.ErrorHelper.Safe(exRow) + ")");
                         }
                     }
                 }
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 BindList();
                 return;
             }
@@ -410,7 +410,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.LeaveSetting
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -463,7 +463,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.LeaveSetting
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
 
             List<Emp> emps = new List<Emp>();
@@ -473,7 +473,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.LeaveSetting
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             BindEmp(emps);
             BindList();
@@ -507,7 +507,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.LeaveSetting
             }
             catch (Exception ex)
             {
-                Toast("List load error: " + ex.Message);
+                Toast("List load error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
 
             rptList.DataSource = list;

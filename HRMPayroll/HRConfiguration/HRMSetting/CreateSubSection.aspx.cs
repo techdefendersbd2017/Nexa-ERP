@@ -48,10 +48,11 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
 
             try
             {
-                string sql = "Select * from TB_Line where Line_Code ='" + txtSubSectionId.Text + "'";
+                string sql = "Select * from TB_Line where Line_Code =@p1";
 
                 con = conn.openConnection();
                 cmd = new SqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@p1", txtSubSectionId.Text);
                 SqlDataReader reader = cmd.ExecuteReader();
 
                 if (reader.HasRows)
@@ -68,7 +69,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
                 }
                 else
                 {
-                    txtSubSectionId.Text=txtLineName.Text = txtBanglaName.Text = txtPrefix.Text = txtRequiredManpower.Text = txtExtraRequiredManpower.Text = txtBanglaName.Text = string.Empty;
+                    txtSubSectionId.Text = txtLineName.Text = txtBanglaName.Text = txtPrefix.Text = txtRequiredManpower.Text = txtExtraRequiredManpower.Text = txtBanglaName.Text = string.Empty;
                     chkIsActive.Checked = false;
                 }
 
@@ -76,7 +77,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
         }
 
@@ -118,7 +119,7 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.HRMSetting
             catch (Exception ex)
             {
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
-                    "alert('" + ex.Message.Replace("'", "") + "');", true);
+                    "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
 
             LoadSectionInformation();

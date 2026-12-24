@@ -89,7 +89,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.HRReports
             }
             catch (Exception ex)
             {
-                litLetters.Text = "<div class=\"msg\">Error: " + Enc(ex.Message) + "</div>";
+                litLetters.Text = "<div class=\"msg\">Error: " + Enc(Nexa_ERP.Security.ErrorHelper.Safe(ex)) + "</div>";
                 return;
             }
 

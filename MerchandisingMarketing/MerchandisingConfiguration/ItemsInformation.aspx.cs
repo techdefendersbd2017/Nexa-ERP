@@ -68,7 +68,7 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
             catch (Exception ex)
             {
                 ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
-                    "alert('" + ex.Message.Replace("'", "") + "');", true);
+                    "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
             LoadgvItemsInformation();
         }
@@ -84,9 +84,10 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
             txtItemsID.Text = gvItemsInformation.SelectedRow.Cells[1].Text;
             try
             {
-                string sql = "Select * from Items_Information where ItemsID ='" + txtItemsID.Text + "'";
+                string sql = "Select * from Items_Information where ItemsID =@p1";
                 con = conn.openConnection();
                 cmd = new SqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@p1", txtItemsID.Text);
                 SqlDataReader reader = cmd.ExecuteReader();
                 if (reader.HasRows)
                 {
@@ -106,7 +107,7 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + ex.Message.Replace("'", "") + "');", true);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
             }
         }
 
@@ -137,7 +138,7 @@ namespace Nexa_ERP.MerchandisingMarketing.MerchandisingConfiguration
             }
             catch (Exception ex)
             {
-                Alert("Error: " + ex.Message);
+                Alert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
             finally
             {

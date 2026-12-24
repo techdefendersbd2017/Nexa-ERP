@@ -215,7 +215,7 @@ namespace Nexa_ERP.TrimsAccessories.EstimationCostings.OrdersReports
             }
             catch (Exception ex)
             {
-                ScriptManager.RegisterStartupScript(this, GetType(), "SaveError", $"alert('Error: {ex.Message}');", true);
+                ScriptManager.RegisterStartupScript(this, GetType(), "SaveError", $"alert('Error: {Nexa_ERP.Security.ErrorHelper.Safe(ex)}');", true);
             }
         }
 

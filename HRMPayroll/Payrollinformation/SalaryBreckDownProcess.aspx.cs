@@ -68,7 +68,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
                 GridView1.DataSource = null;
                 GridView1.DataBind();
                 lblInfo.Text = "0 Employees";
-                ShowMsg("Error: " + ex.Message, false);
+                ShowMsg("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false);
             }
         }
 
@@ -118,14 +118,14 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
                         catch (Exception exRow)
                         {
                             // একজনের এরর হলে বাকিদের প্রসেস চলতে থাকবে
-                            failed.Add(id + " (" + exRow.Message + ")");
+                            failed.Add(id + " (" + Nexa_ERP.Security.ErrorHelper.Safe(exRow) + ")");
                         }
                     }
                 }
             }
             catch (Exception ex)
             {
-                ShowMsg("Error: " + ex.Message, false);
+                ShowMsg("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false);
                 return;
             }
 

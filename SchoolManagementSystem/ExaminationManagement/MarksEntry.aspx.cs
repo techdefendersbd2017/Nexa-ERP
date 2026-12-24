@@ -241,7 +241,7 @@ namespace Nexa_ERP.SchoolManagementSystem.ExaminationManagement
             }
             catch (SqlException ex)
             {
-                ShowMessage("Error: " + ex.Message, false);
+                ShowMessage("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false);
             }
         }
 

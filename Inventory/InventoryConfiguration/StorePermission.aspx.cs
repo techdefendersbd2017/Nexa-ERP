@@ -60,7 +60,7 @@ namespace Nexa_ERP.Inventory.InventoryConfiguration
                     ddlStore.DataBind();
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
             ddlStore.Items.Insert(0, new ListItem("--Select Store--", ""));
 
@@ -77,7 +77,7 @@ namespace Nexa_ERP.Inventory.InventoryConfiguration
                     ddlRole.DataBind();
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
             ddlRole.Items.Insert(0, new ListItem("--Select Role--", ""));
 
@@ -105,7 +105,7 @@ namespace Nexa_ERP.Inventory.InventoryConfiguration
                     ListView1.DataBind();
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
             finally { CloseConnection(); }
         }
 
@@ -152,7 +152,7 @@ namespace Nexa_ERP.Inventory.InventoryConfiguration
                     cmd.ExecuteNonQuery();
                 }
             }
-            catch (Exception ex) { ShowAlert(ex.Message); return; }
+            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); return; }
             finally { CloseConnection(); }
 
             ClearForm();
@@ -188,7 +188,7 @@ namespace Nexa_ERP.Inventory.InventoryConfiguration
                         cmd.ExecuteNonQuery();
                     }
                 }
-                catch (Exception ex) { ShowAlert(ex.Message); }
+                catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
                 finally { CloseConnection(); }
                 LoadList();
             }
@@ -217,7 +217,7 @@ namespace Nexa_ERP.Inventory.InventoryConfiguration
                         chkActive.Checked = Convert.ToBoolean(r["IsActive"]);
                     }
                 }
-                catch (Exception ex) { ShowAlert(ex.Message); }
+                catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
                 finally { CloseConnection(); }
             }
         }

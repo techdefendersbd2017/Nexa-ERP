@@ -55,7 +55,7 @@ namespace Nexa_ERP.Procurement
                     new SqlDataAdapter(cmd).Fill(dt);
                 }
             }
-            catch (Exception ex) { Alert("Load failed: " + ex.Message); }
+            catch (Exception ex) { Alert("Load failed: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
 
             ddl.Items.Clear();
             ddl.Items.Add(new ListItem(firstText, ""));
@@ -115,7 +115,7 @@ namespace Nexa_ERP.Procurement
             }
             catch (Exception ex)
             {
-                Alert("Demand load failed: " + ex.Message);
+                Alert("Demand load failed: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -169,7 +169,7 @@ namespace Nexa_ERP.Procurement
             }
             catch (Exception ex)
             {
-                Alert("Detail load failed: " + ex.Message);
+                Alert("Detail load failed: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -274,7 +274,7 @@ namespace Nexa_ERP.Procurement
             }
             catch (Exception ex)
             {
-                Alert(ex.Message);
+                Alert(Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 

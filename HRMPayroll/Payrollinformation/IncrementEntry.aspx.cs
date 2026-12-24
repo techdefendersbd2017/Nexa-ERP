@@ -361,7 +361,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
                     BindGrid(gvIncrement, lblIncCount, emp, "dtInc");
                 }
             }
-            catch (Exception ex) { Toast(ex.Message, false); }
+            catch (Exception ex) { Toast(Nexa_ERP.Security.ErrorHelper.Safe(ex), false); }
         }
 
         // Pending তালিকা (WinForms button16: Status_Name='Pending' / ..._after_increment_Seve)
@@ -374,7 +374,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
                                        ddlIncCategory, ddlIncDepartment, ddlIncSection, ddlIncLine, ddlIncDesignation, ddlIncFromMonth);
                 BindGrid(gvIncrement, lblIncCount, dt, "dtInc");
             }
-            catch (Exception ex) { Toast(ex.Message, false); }
+            catch (Exception ex) { Toast(Nexa_ERP.Security.ErrorHelper.Safe(ex), false); }
         }
 
         protected void btnIncSave_Click(object sender, EventArgs e)
@@ -394,7 +394,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
                 });
                 Toast("Increment Save Successful (" + ids.Count + " জন)", true);
             }
-            catch (Exception ex) { Toast(ex.Message, false); }
+            catch (Exception ex) { Toast(Nexa_ERP.Security.ErrorHelper.Safe(ex), false); }
         }
 
         protected void btnIncExport_Click(object sender, EventArgs e) { Export("dtInc", "Increment"); }
@@ -455,7 +455,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
                 BindGrid(gvPromotion, lblProCount, after, "dtPro");
                 Toast("Process Successful", true);
             }
-            catch (Exception ex) { Toast(ex.Message, false); }
+            catch (Exception ex) { Toast(Nexa_ERP.Security.ErrorHelper.Safe(ex), false); }
         }
 
         protected void btnProSave_Click(object sender, EventArgs e)
@@ -475,7 +475,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
                 });
                 Toast("Promotion Save Successful (" + ids.Count + " জন)", true);
             }
-            catch (Exception ex) { Toast(ex.Message, false); }
+            catch (Exception ex) { Toast(Nexa_ERP.Security.ErrorHelper.Safe(ex), false); }
         }
 
         protected void btnProExport_Click(object sender, EventArgs e) { Export("dtPro", "Promotion"); }
@@ -535,7 +535,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
                 BindGrid(gvIwp, lblIwpCount, after, "dtIwp");
                 Toast("Process Successful", true);
             }
-            catch (Exception ex) { Toast(ex.Message, false); }
+            catch (Exception ex) { Toast(Nexa_ERP.Security.ErrorHelper.Safe(ex), false); }
         }
 
         protected void btnIwpPending_Click(object sender, EventArgs e)
@@ -546,7 +546,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
                 var dt = Query("SELECT * FROM View_Increment_Promotion WHERE Increment_Name='Promotion and Increment' AND Status_Name='Pending'");
                 BindGrid(gvIwp, lblIwpCount, dt, "dtIwp");
             }
-            catch (Exception ex) { Toast(ex.Message, false); }
+            catch (Exception ex) { Toast(Nexa_ERP.Security.ErrorHelper.Safe(ex), false); }
         }
 
         protected void btnIwpSave_Click(object sender, EventArgs e)
@@ -566,7 +566,7 @@ namespace Nexa_ERP.HRMPayroll.Payrollinformation
                 });
                 Toast("Promotion and Increment Save Successful (" + ids.Count + " জন)", true);
             }
-            catch (Exception ex) { Toast(ex.Message, false); }
+            catch (Exception ex) { Toast(Nexa_ERP.Security.ErrorHelper.Safe(ex), false); }
         }
 
         protected void btnIwpExport_Click(object sender, EventArgs e) { Export("dtIwp", "IncrementWithPromotion"); }

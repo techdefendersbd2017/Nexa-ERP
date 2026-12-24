@@ -136,7 +136,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             }
             catch (Exception ex)
             {
-                Msg("ডাটা লোড ব্যর্থ: " + ex.Message);
+                Msg("ডাটা লোড ব্যর্থ: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -414,7 +414,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             }
             catch (Exception ex)
             {
-                msg = ex.Message;
+                msg = Nexa_ERP.Security.ErrorHelper.Safe(ex);
             }
 
             Response.Clear();
@@ -546,7 +546,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             }
             catch (Exception ex)
             {
-                msg = ex.Message;
+                msg = Nexa_ERP.Security.ErrorHelper.Safe(ex);
             }
 
             Response.Clear();

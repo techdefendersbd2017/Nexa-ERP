@@ -127,7 +127,7 @@ namespace Nexa_ERP.SchoolManagementSystem.SubjectManagement
             catch (SqlException ex)
             {
                 ShowMessage(ex.Number == 2601 || ex.Number == 2627
-                    ? "This subject name or code already exists." : "Error: " + ex.Message, false);
+                    ? "This subject name or code already exists." : "Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex), false);
             }
         }
 

@@ -86,7 +86,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
                 foreach (DataRow r in dt.Rows)
                     ddStatus.Items.Add(new ListItem(Convert.ToString(r["Seperation_Name"]).Trim(), Convert.ToString(r["Seperation_Code"])));
             }
-            catch (Exception ex) { loadErrors.Add("status: " + ex.Message); }
+            catch (Exception ex) { loadErrors.Add("status: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
 
             // Line: ডেস্কটপের TB_Line (Text = Line_Name)
             try
@@ -100,7 +100,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
                     ddLine.Items.Add(new ListItem(n, Convert.ToString(r["Line_Code"])));
                 }
             }
-            catch (Exception ex) { loadErrors.Add("line: " + ex.Message); }
+            catch (Exception ex) { loadErrors.Add("line: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
 
             if (AllErrors().Count > 0)
                 Toast("Option load error: " + string.Join(" | ", AllErrors()));
@@ -162,7 +162,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return;
             }
 
@@ -186,7 +186,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -220,7 +220,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
             }
         }
 
@@ -298,7 +298,7 @@ namespace Nexa_ERP.HRMPayroll.EmployeeLifecycle
             }
             catch (Exception ex)
             {
-                Toast("Error: " + ex.Message);
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
                 return false;
             }
 
