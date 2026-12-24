@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Data.SqlClient;
 using System.Web;
 using System.Web.Caching;
@@ -13,7 +14,7 @@ namespace Nexa_ERP.Security
     public class FormPermission
     {
         public int FormId;
-        public bool IsLoggedIn;      // Session["RoleId"] আছে কি না
+        public bool IsLoggedIn;      // Session["User_ID"] আছে কি না
         public bool FormRegistered;  // পেজের URL Form_Information-এ আছে কি না
         public bool CanView;
         public bool CanAdd;          // Add/Save
@@ -38,9 +39,8 @@ namespace Nexa_ERP.Security
             FormPermission p = new FormPermission();
             ctx.Items[RequestItemKey] = p;
 
-            int roleId;
-            object roleObj = ctx.Session == null ? null : ctx.Session["RoleId"];
-            if (roleObj == null || !int.TryParse(roleObj.ToString(), out roleId))
+            // ইউজার লগইন করা আছে কি না (Role না থাকলেও Developer ইউজার ঢুকতে পারবে)
+            if (ctx.Session == null || AccessControl.UserId == 0)
                 return p; // IsLoggedIn = false
 
             p.IsLoggedIn = true;
@@ -51,24 +51,15 @@ namespace Nexa_ERP.Security
             p.FormRegistered = true;
             p.FormId = formId;
 
-            using (SqlConnection con = new Database_Connection().openConnection())
-            using (SqlCommand cmd = new SqlCommand(
-                @"SELECT View_Permission, Add_Permission, Edit_Permission, Delete_Permission
-                  FROM RoleBasedPermission
-                  WHERE Role_ID = @Role_ID AND Form_ID = @Form_ID", con))
+            // মেনুর সাথে একই নিয়ম: নির্বাচিত ব্রাঞ্চ + সব Role + Developer
+            foreach (DataRow r in AccessControl.EffectiveForms().Rows)
             {
-                cmd.Parameters.AddWithValue("@Role_ID", roleId);
-                cmd.Parameters.AddWithValue("@Form_ID", formId);
-                using (SqlDataReader r = cmd.ExecuteReader())
-                {
-                    if (r.Read())
-                    {
-                        p.CanView   = r[0] != DBNull.Value && Convert.ToBoolean(r[0]);
-                        p.CanAdd    = r[1] != DBNull.Value && Convert.ToBoolean(r[1]);
-                        p.CanEdit   = r[2] != DBNull.Value && Convert.ToBoolean(r[2]);
-                        p.CanDelete = r[3] != DBNull.Value && Convert.ToBoolean(r[3]);
-                    }
-                }
+                if (Convert.ToInt32(r["Form_ID"]) != formId) continue;
+
+                p.CanView = true;
+                p.CanAdd |= Convert.ToInt32(r["Can_Add"]) == 1;
+                p.CanEdit |= Convert.ToInt32(r["Can_Edit"]) == 1;
+                p.CanDelete |= Convert.ToInt32(r["Can_Delete"]) == 1;
             }
             return p;
         }
