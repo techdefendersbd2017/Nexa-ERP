@@ -51,10 +51,14 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
             btnSave.Visible = CanSave();
             if (IsPostBack) return;
 
-            Bind(ddlBranch, ManageableBranches(), "Branch_Name", "Branch_ID");
-            Bind(ddlRole, AccessControl.Table(
-                "SELECT role_id, role_name FROM roles WHERE ISNULL(is_active,1)=1 ORDER BY role_name"),
-                "role_name", "role_id");
+            try
+            {
+                Bind(ddlBranch, ManageableBranches(), "Branch_Name", "Branch_ID");
+                Bind(ddlRole, AccessControl.Table(
+                    "SELECT role_id, role_name FROM roles WHERE ISNULL(is_active,1)=1 ORDER BY role_name"),
+                    "role_name", "role_id");
+            }
+            catch (SqlException ex) { ShowSqlError("Branch / Role load করা যায়নি।", ex); }
         }
 
         private bool CanSave()
@@ -109,16 +113,24 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
             int.TryParse(ddlBranch.SelectedValue, out branchId);
             int.TryParse(ddlRole.SelectedValue, out roleId);
 
-            if (!IsValidSelection(branchId, roleId))
+            try
+            {
+                if (!IsValidSelection(branchId, roleId))
+                {
+                    pnlMatrix.Visible = false;
+                    ShowMessage("Please select a branch and a role.", "warning");
+                    return;
+                }
+
+                ViewState["Branch"] = branchId;
+                ViewState["Role"] = roleId;
+                BindTree(branchId, roleId);
+            }
+            catch (SqlException ex)
             {
                 pnlMatrix.Visible = false;
-                ShowMessage("Please select a branch and a role.", "warning");
-                return;
+                ShowSqlError("Permission load করা যায়নি।", ex);
             }
-
-            ViewState["Branch"] = branchId;
-            ViewState["Role"] = roleId;
-            BindTree(branchId, roleId);
         }
 
         private void BindTree(int branchId, int roleId)
@@ -319,11 +331,26 @@ namespace Nexa_ERP.ERPConfiguration.UserAuthorization
                 BindTree(branchId, roleId);
                 ShowMessage("Save Successfully!", "success");
             }
-            catch (SqlException)
+            catch (SqlException ex)
             {
-                BindTree(branchId, roleId);
-                ShowMessage("Save failed. No change was made.", "danger");
+                // transaction rollback হয়েছে; আসল কারণটি দেখানো হয়
+                ShowSqlError("Save failed. No change was made.", ex);
             }
+        }
+
+        // আসল SQL error শুধু Developer দেখবে
+        private void ShowSqlError(string text, SqlException ex)
+        {
+            System.Diagnostics.Trace.TraceError(ex.ToString());
+            if (IsDeveloperSafe(Session["User_ID"]))
+                text += " SQL " + ex.Number + " (" + ex.Procedure + "): " + ex.Message;
+            ShowMessage(text, "danger");
+        }
+
+        private static bool IsDeveloperSafe(object userId)
+        {
+            try { return BranchMenuGuard.IsDeveloper(userId); }
+            catch (SqlException) { return false; }
         }
 
         private void ShowMessage(string text, string type)

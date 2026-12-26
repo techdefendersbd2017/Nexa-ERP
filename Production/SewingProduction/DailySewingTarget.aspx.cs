@@ -50,8 +50,6 @@ namespace Nexa_ERP.Production.SewingProduction
             public int[] Hourly { get; set; }
         }
 
-        public class LookupItem { public string Value; public string Text; }
-
         /// <summary>Result of dbo.usp_SewingTarget_CalcRow (all numbers are calculated in SQL).</summary>
         public class CalcResult
         {
@@ -112,10 +110,6 @@ namespace Nexa_ERP.Production.SewingProduction
         {
             return new SqlParameter(n, SqlDbType.Decimal) { Precision = precision, Scale = scale, Value = v };
         }
-        private static List<LookupItem> ToItems(DataTable dt, string val, string txt)
-        {
-            return dt.Rows.Cast<DataRow>().Select(r => new LookupItem { Value = r[val].ToString(), Text = r[txt].ToString() }).ToList();
-        }
         private static void RequireLogin()
         {
             if (HttpContext.Current.Session == null || HttpContext.Current.Session["UserId"] == null)
@@ -164,20 +158,7 @@ namespace Nexa_ERP.Production.SewingProduction
 
         #endregion
 
-        #region AJAX page methods (dependent dropdowns + live calculation)
-
-        [WebMethod(EnableSession = true)] public static List<LookupItem> GetLines(int floorId) { RequireLogin(); return ToItems(Run("dbo.usp_SewingTarget_GetLines", P("@FloorId", floorId)).Tables[0], "LineId", "LineName"); }
-        [WebMethod(EnableSession = true)] public static List<LookupItem> GetBuyers(int lineId) { RequireLogin(); return ToItems(Run("dbo.usp_SewingTarget_GetBuyers", P("@LineId", lineId)).Tables[0], "BuyerId", "BuyerName"); }
-        [WebMethod(EnableSession = true)] public static List<LookupItem> GetStyles(int lineId, int buyerId) { RequireLogin(); return ToItems(Run("dbo.usp_SewingTarget_GetStyles", P("@LineId", lineId), P("@BuyerId", buyerId)).Tables[0], "StyleId", "StyleText"); }
-        [WebMethod(EnableSession = true)] public static List<LookupItem> GetOrders(int lineId, int styleId) { RequireLogin(); return ToItems(Run("dbo.usp_SewingTarget_GetOrders", P("@LineId", lineId), P("@StyleId", styleId)).Tables[0], "PoId", "PONo"); }
-        [WebMethod(EnableSession = true)] public static List<LookupItem> GetColors(int poId) { RequireLogin(); return ToItems(Run("dbo.usp_SewingTarget_GetColors", P("@PoId", poId)).Tables[0], "ColorCode", "ColorCode"); }
-        [WebMethod(EnableSession = true)]
-        public static decimal GetSMV(int styleId)
-        {
-            RequireLogin();
-            var dt = Run("dbo.usp_SewingTarget_GetSMV", P("@StyleId", styleId)).Tables[0];
-            return dt.Rows.Count == 0 ? 0m : Convert.ToDecimal(dt.Rows[0][0]);
-        }
+        #region AJAX page methods (live calculation)
 
         /// <summary>Live preview for the entry panel: SMV, target, hourly cumulative/%, totals - all from the stored procedure.</summary>
         [WebMethod(EnableSession = true)]
@@ -206,11 +187,6 @@ namespace Nexa_ERP.Production.SewingProduction
                 LoadList();
                 ClearEntry();
                 BindDetails();
-            }
-            else
-            {
-                // dropdown options were filled by JavaScript; rebuild them from the posted values
-                BindCascade(FormInt(ddlFloor), FormInt(ddlLine), FormInt(ddlBuyer), FormInt(ddlStyle), FormInt(ddlOrder), Form(ddlColor));
             }
         }
 
@@ -311,6 +287,17 @@ namespace Nexa_ERP.Production.SewingProduction
             catch (Exception ex) { ShowMessage("Could not load dropdowns. " + ex.Message, false); }
         }
 
+        // Floor > Line > Buyer > Style > Order: উপরেরটা বদলালে নিচেরগুলো reset হয়
+        protected void Cascade_Changed(object sender, EventArgs e)
+        {
+            bool fromFloor = sender == ddlFloor, fromLine = sender == ddlLine, fromStyle = sender == ddlStyle, fromOrder = sender == ddlOrder;
+            BindCascade(SelInt(ddlFloor),
+                fromFloor ? 0 : SelInt(ddlLine),
+                fromFloor || fromLine ? 0 : SelInt(ddlBuyer),
+                fromStyle || fromOrder ? SelInt(ddlStyle) : 0,
+                fromOrder ? SelInt(ddlOrder) : 0, null);
+        }
+
         private void LoadList()
         {
             try
@@ -379,7 +366,7 @@ namespace Nexa_ERP.Production.SewingProduction
         private void ClearEntry(bool keepCascade = true)
         {
             txtManpower.Text = ""; txtWorkHours.Text = "8"; txtEfficiency.Text = ""; txtSMV.Text = ""; txtCalcTarget.Text = "0";
-            txtManualTarget.Text = "0"; chkManual.Checked = false; txtDailyTarget.Text = "0";
+            txtManualTarget.Text = "0"; chkManual.Checked = false; txtDailyTarget.Text = "0"; txtRemarks.Text = "";
             for (int i = 1; i <= 8; i++) { HourBox(i).Text = "0"; HourChk(i).Checked = true; }
             EditIdx = null;
             if (!keepCascade) BindCascade(SelInt(ddlFloor), SelInt(ddlLine), 0, 0, 0, null);
@@ -415,7 +402,7 @@ namespace Nexa_ERP.Production.SewingProduction
                 chkManual.Checked = it.IsManual;
                 txtManualTarget.Text = it.DailyTarget.ToString();
                 txtRemarks.Text = it.Remarks;
-                for (int i = 0; i < 8; i++) HourBox(i + 1).Text = it.Hourly[i].ToString();
+                for (int i = 0; i < 8; i++) { HourBox(i + 1).Text = it.Hourly[i].ToString(); HourChk(i + 1).Checked = it.Hourly[i] > 0; }
                 ShowMessage("Row loaded. Change values and click Add to update the row.", true);
             }
         }
@@ -434,7 +421,7 @@ namespace Nexa_ERP.Production.SewingProduction
             if (chkManual.Checked && R.CanOverride && (!int.TryParse(Form(txtManualTarget), out manualQty) || manualQty < 0)) { ShowMessage("Enter a valid manual target.", false); return; }
 
             int[] h = new int[8]; bool[] work = new bool[8];
-            for (int i = 0; i < 8; i++) { int v; int.TryParse(Form(HourBox(i + 1)), out v); h[i] = v; work[i] = true; }
+            for (int i = 0; i < 8; i++) { int v; int.TryParse(Form(HourBox(i + 1)), out v); h[i] = v; work[i] = HourChk(i + 1).Checked; }
 
             CalcResult r;
             try { r = CallCalc(line, buyer, style, po, color, mp, hrs, eff, chkManual.Checked, manualQty, h, work, false, false, true); }
@@ -466,6 +453,9 @@ namespace Nexa_ERP.Production.SewingProduction
                 Remarks = Form(txtRemarks),
                 Hourly = r.Hourly
             };
+            // একই Style/Order/Color edit করলে Actual ও Ach % হারাবে না
+            if (skip >= 0 && Items[skip].StyleId == style && Items[skip].PoId == po && Items[skip].ColorCode == color)
+            { item.ActualQty = Items[skip].ActualQty; item.Achievement = Items[skip].Achievement; }
             if (skip >= 0) Items[skip] = item; else Items.Add(item);
 
             BindDetails();
@@ -586,15 +576,16 @@ namespace Nexa_ERP.Production.SewingProduction
         protected void gvList_SelectedIndexChanged(object sender, EventArgs e)
         {
             LoadTarget(Convert.ToInt32(gvList.SelectedDataKey.Value));
+            ScriptManager.RegisterStartupScript(this, GetType(), "page", "setPage('Form');", true);
         }
 
         #endregion
 
         private void ShowMessage(string message, bool ok)
         {
-            string safe = (message ?? "").Replace("\\", "\\\\").Replace("'", "\\'").Replace("\r", " ").Replace("\n", " ");
-            Page.ClientScript.RegisterStartupScript(GetType(), "msg_" + Guid.NewGuid().ToString("N"),
-                "alert('" + (ok ? "Success: " : "Error: ") + safe + "');", true);
+            // UpdatePanel এর postback এও alert দেখাতে ScriptManager লাগে
+            ScriptManager.RegisterStartupScript(this, GetType(), "msg_" + Guid.NewGuid().ToString("N"),
+                "setTimeout(function(){alert('" + HttpUtility.JavaScriptStringEncode((ok ? "Success: " : "Error: ") + message) + "');},100);", true);
         }
     }
 }

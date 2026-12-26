@@ -1,4 +1,4 @@
-﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="DailySewingTarget.aspx.cs" Inherits="Nexa_ERP.Production.SewingProduction.DailySewingTarget" EnableEventValidation="false" %>
+﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="DailySewingTarget.aspx.cs" Inherits="Nexa_ERP.Production.SewingProduction.DailySewingTarget" %>
 
 <!DOCTYPE html>
 
@@ -12,6 +12,8 @@
     <!-- icon link -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" />
 
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.default.min.css" />
+    <style>@media print{.noprint,#List{display:none!important}}</style>
     <style type="text/tailwindcss">
         .nx-label { @apply text-sm font-medium text-gray-700; }
         .nx-input { @apply w-full border rounded outline-none border-gray-300 px-2 py-1 bg-white focus:border-[#255C8C] shadow-sm transition duration-200 ease-in-out text-sm; }
@@ -26,12 +28,47 @@
 </head>
 <body class="bg-gray-100">
     <form id="form1" runat="server" class="min-h-screen p-2 mt-2">
-        <div class="max-w-[1320px] w-full m-auto rounded-lg border">
+        <asp:ScriptManager runat="server" />
+        <asp:UpdatePanel runat="server"><ContentTemplate>
+        <div id="List" class="max-w-[1320px] w-full m-auto rounded-lg border bg-white">
+            <div class="bg-[#255C8C] text-white flex justify-between items-center rounded-t-lg px-4 py-2">
+                <p class="text-xl font-medium">Saved Sewing Targets</p>
+                <asp:LinkButton ID="lnkNew" runat="server" OnClick="btnClear_Click" OnClientClick="sessionStorage.setItem('DST_Page','Form');" CssClass="rounded bg-[#16A34A] px-3 py-2 text-sm font-medium">+ Add New</asp:LinkButton>
+            </div>
+            <div class="p-4">
+                <%-- existing targets --%>
+                <div class="nx-card">
+                    <p class="nx-title"><i class="fa-solid fa-list"></i>Existing Targets</p>
+                    <div class="flex flex-wrap items-end gap-2 mb-2">
+                        <div class="flex flex-col gap-0.5"><label class="nx-label">From</label><asp:TextBox ID="txtFromDate" runat="server" TextMode="Date" CssClass="nx-input"></asp:TextBox></div>
+                        <div class="flex flex-col gap-0.5"><label class="nx-label">To</label><asp:TextBox ID="txtToDate" runat="server" TextMode="Date" CssClass="nx-input"></asp:TextBox></div>
+                        <asp:LinkButton ID="btnSearch" runat="server" OnClick="btnSearch_Click" CssClass="nx-btn bg-[#255C8C] hover:bg-[#1c4669]"><i class="fa-solid fa-magnifying-glass"></i><span>Search</span></asp:LinkButton>
+                    </div>
+                    <div class="border border-gray-300 bg-white rounded overflow-auto max-h-[480px]">
+                        <asp:GridView ID="gvList" runat="server" AutoGenerateColumns="false" DataKeyNames="TargetId" CssClass="nx-grid w-full" GridLines="None" ShowHeaderWhenEmpty="true" EmptyDataText="No targets found." OnSelectedIndexChanged="gvList_SelectedIndexChanged">
+                            <Columns>
+                                <asp:BoundField DataField="TargetDate" HeaderText="Date" DataFormatString="{0:dd-MMM-yyyy}" />
+                                <asp:BoundField DataField="FloorName" HeaderText="Floor" />
+                                <asp:BoundField DataField="LineName" HeaderText="Line" />
+                                <asp:BoundField DataField="TotalTarget" HeaderText="Target" />
+                                <asp:BoundField DataField="Status" HeaderText="Status" />
+                                <asp:BoundField DataField="RevisionNo" HeaderText="Rev" />
+                                <asp:CommandField ShowSelectButton="true" SelectText="Open" ControlStyle-CssClass="text-[#255C8C] font-medium" />
+                            </Columns>
+                        </asp:GridView>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div id="Entry" class="max-w-[1320px] w-full m-auto rounded-lg border">
 
             <%-- header --%>
             <div class="bg-[#255C8C] flex flex-wrap justify-between items-center rounded-t-lg px-4 py-2 gap-2">
                 <p class="text-white text-xl font-medium"><i class="fa-solid fa-bullseye mr-2"></i>Daily Sewing Target</p>
                 <div class="flex items-center gap-2 text-xs">
+                    <button type="button" onclick="setPage('List')" class="noprint rounded bg-gray-100 text-gray-700 px-3 py-1.5 font-medium">Back To List</button>
                     <span class="text-white/80">Status:</span>
                     <asp:Label ID="lblStatus" runat="server" Text="Draft" CssClass="px-3 py-0.5 rounded-full bg-gray-200 text-gray-700 font-semibold"></asp:Label>
                     <asp:Label ID="lblRevNo" runat="server" Text="Rev: 0" CssClass="px-3 py-0.5 rounded-full bg-white/20 text-white font-semibold"></asp:Label>
@@ -70,27 +107,27 @@
                         </div>
                         <div class="flex flex-col gap-0.5">
                             <label class="nx-label">Floor</label>
-                            <asp:DropDownList ID="ddlFloor" runat="server" ClientIDMode="Static" CssClass="nx-input"><asp:ListItem Value="">-- Select Floor --</asp:ListItem></asp:DropDownList>
+                            <asp:DropDownList ID="ddlFloor" runat="server" ClientIDMode="Static" CssClass="searchable w-full" AutoPostBack="true" OnSelectedIndexChanged="Cascade_Changed"><asp:ListItem Value="">-- Select Floor --</asp:ListItem></asp:DropDownList>
                         </div>
                         <div class="flex flex-col gap-0.5">
                             <label class="nx-label">Sewing Line</label>
-                            <asp:DropDownList ID="ddlLine" runat="server" ClientIDMode="Static" CssClass="nx-input"><asp:ListItem Value="">-- Select Line --</asp:ListItem></asp:DropDownList>
+                            <asp:DropDownList ID="ddlLine" runat="server" ClientIDMode="Static" CssClass="searchable w-full" AutoPostBack="true" OnSelectedIndexChanged="Cascade_Changed"><asp:ListItem Value="">-- Select Line --</asp:ListItem></asp:DropDownList>
                         </div>
                         <div class="flex flex-col gap-0.5">
                             <label class="nx-label">Buyer</label>
-                            <asp:DropDownList ID="ddlBuyer" runat="server" ClientIDMode="Static" CssClass="nx-input"><asp:ListItem Value="">-- Select Buyer --</asp:ListItem></asp:DropDownList>
+                            <asp:DropDownList ID="ddlBuyer" runat="server" ClientIDMode="Static" CssClass="searchable w-full" AutoPostBack="true" OnSelectedIndexChanged="Cascade_Changed"><asp:ListItem Value="">-- Select Buyer --</asp:ListItem></asp:DropDownList>
                         </div>
                         <div class="flex flex-col gap-0.5">
                             <label class="nx-label">Style</label>
-                            <asp:DropDownList ID="ddlStyle" runat="server" ClientIDMode="Static" CssClass="nx-input"><asp:ListItem Value="">-- Select Style --</asp:ListItem></asp:DropDownList>
+                            <asp:DropDownList ID="ddlStyle" runat="server" ClientIDMode="Static" CssClass="searchable w-full" AutoPostBack="true" OnSelectedIndexChanged="Cascade_Changed"><asp:ListItem Value="">-- Select Style --</asp:ListItem></asp:DropDownList>
                         </div>
                         <div class="flex flex-col gap-0.5">
                             <label class="nx-label">Order No</label>
-                            <asp:DropDownList ID="ddlOrder" runat="server" ClientIDMode="Static" CssClass="nx-input"><asp:ListItem Value="">-- Select Order --</asp:ListItem></asp:DropDownList>
+                            <asp:DropDownList ID="ddlOrder" runat="server" ClientIDMode="Static" CssClass="searchable w-full" AutoPostBack="true" OnSelectedIndexChanged="Cascade_Changed"><asp:ListItem Value="">-- Select Order --</asp:ListItem></asp:DropDownList>
                         </div>
                         <div class="flex flex-col gap-0.5">
                             <label class="nx-label">Color</label>
-                            <asp:DropDownList ID="ddlColor" runat="server" ClientIDMode="Static" CssClass="nx-input"><asp:ListItem Value="">-- Select Color --</asp:ListItem></asp:DropDownList>
+                            <asp:DropDownList ID="ddlColor" runat="server" ClientIDMode="Static" CssClass="searchable w-full"><asp:ListItem Value="">-- Select Color --</asp:ListItem></asp:DropDownList>
                         </div>
                         <div class="flex flex-col gap-0.5">
                             <label class="nx-label">SMV</label>
@@ -263,29 +300,6 @@
                 </div>
 
 
-                <%-- existing targets --%>
-                <div class="nx-card">
-                    <p class="nx-title"><i class="fa-solid fa-list"></i>Existing Targets</p>
-                    <div class="flex flex-wrap items-end gap-2 mb-2">
-                        <div class="flex flex-col gap-0.5"><label class="nx-label">From</label><asp:TextBox ID="txtFromDate" runat="server" TextMode="Date" CssClass="nx-input"></asp:TextBox></div>
-                        <div class="flex flex-col gap-0.5"><label class="nx-label">To</label><asp:TextBox ID="txtToDate" runat="server" TextMode="Date" CssClass="nx-input"></asp:TextBox></div>
-                        <asp:LinkButton ID="btnSearch" runat="server" OnClick="btnSearch_Click" CssClass="nx-btn bg-[#255C8C] hover:bg-[#1c4669]"><i class="fa-solid fa-magnifying-glass"></i><span>Search</span></asp:LinkButton>
-                    </div>
-                    <div class="border border-gray-300 bg-white rounded overflow-auto max-h-56">
-                        <asp:GridView ID="gvList" runat="server" AutoGenerateColumns="false" DataKeyNames="TargetId" CssClass="nx-grid w-full" GridLines="None" ShowHeaderWhenEmpty="true" EmptyDataText="No targets found." OnSelectedIndexChanged="gvList_SelectedIndexChanged">
-                            <Columns>
-                                <asp:BoundField DataField="TargetDate" HeaderText="Date" DataFormatString="{0:dd-MMM-yyyy}" />
-                                <asp:BoundField DataField="FloorName" HeaderText="Floor" />
-                                <asp:BoundField DataField="LineName" HeaderText="Line" />
-                                <asp:BoundField DataField="TotalTarget" HeaderText="Target" />
-                                <asp:BoundField DataField="Status" HeaderText="Status" />
-                                <asp:BoundField DataField="RevisionNo" HeaderText="Rev" />
-                                <asp:CommandField ShowSelectButton="true" SelectText="Open" ControlStyle-CssClass="text-[#255C8C] font-medium" />
-                            </Columns>
-                        </asp:GridView>
-                    </div>
-                </div>
-
                 <%-- action buttons --%>
                 <div class="flex flex-wrap justify-between items-center gap-2 pt-1">
                     <div class="flex flex-wrap gap-2">
@@ -304,9 +318,13 @@
                 </div>
             </div>
         </div>
+        </ContentTemplate></asp:UpdatePanel>
     </form>
 
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
 <script>
+function applyPage() { var f = sessionStorage.getItem('DST_Page') === 'Form'; document.getElementById('Entry').style.display = f ? '' : 'none'; document.getElementById('List').style.display = f ? 'none' : ''; }
+function setPage(p) { sessionStorage.setItem('DST_Page', p); applyPage(); }
 (function () {
     var $ = function (id) { return document.getElementById(id); };
     var toInt = function (v) { var n = parseInt(v, 10); return isNaN(n) ? 0 : n; };
@@ -320,7 +338,6 @@
         }).then(function (r) { if (!r.ok) throw new Error('Request failed: ' + m); return r.json(); })
             .then(function (j) { return j.d; });
     }
-    // dropdown loaders: alert on failure
     function call(m, data) { return post(m, data).catch(function (e) { alert(e.message); return []; }); }
 
     /* ---------- calculation = server (stored procedure) ---------- */
@@ -367,51 +384,26 @@
         post('CalcRow', payload(auto, fromHours)).then(function (r) { if (my === seq) paint(r, auto, fromHours); }).catch(function () { });
     }
     function schedule() { clearTimeout(timer); timer = setTimeout(function () { recalc(false); }, 200); }
-    window.nxCalc = schedule;
+    // প্রতি postback এর পর control গুলো নতুন হয়, তাই event আবার বাঁধতে হয়
+    function init() {
 
-    ['txtManpower', 'txtEfficiency', 'txtManualTarget'].forEach(function (id) { $(id).addEventListener('input', schedule); });
-    // Working Hours changed -> working slots + hourly targets are recalculated by the procedure
-    $('txtWorkHours').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { recalc(true, true); }, 200); });
-    $('chkManual').addEventListener('change', function () { $('txtManualTarget').disabled = !this.checked; schedule(); });
-    $('btnAutoDist').addEventListener('click', function () { recalc(true); });
-    rows().forEach(function (r) {
-        r.querySelector('.hr-val').addEventListener('input', schedule);
-        r.querySelector('.hr-chk input').addEventListener('change', function () { recalc(true); });
-    });
-    $('txtManualTarget').disabled = !$('chkManual').checked;
-    schedule();
-
-    /* ---------- dependent dropdowns (line plan only, no date) ---------- */
-    function fill(id, items, ph) {
-        var s = $(id); s.innerHTML = '';
-        var o = document.createElement('option'); o.value = ''; o.textContent = ph; s.appendChild(o);
-        (items || []).forEach(function (i) { var x = document.createElement('option'); x.value = i.Value; x.textContent = i.Text; s.appendChild(x); });
+        ['txtManpower', 'txtEfficiency', 'txtManualTarget'].forEach(function (id) { $(id).addEventListener('input', schedule); });
+        // Working Hours changed -> working slots + hourly targets are recalculated by the procedure
+        $('txtWorkHours').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { recalc(true, true); }, 200); });
+        $('chkManual').addEventListener('change', function () { $('txtManualTarget').disabled = !this.checked; schedule(); });
+        $('btnAutoDist').addEventListener('click', function () { recalc(true); });
+        rows().forEach(function (r) {
+            r.querySelector('.hr-val').addEventListener('input', schedule);
+            r.querySelector('.hr-chk input').addEventListener('change', function () { recalc(true); });
+        });
+        $('txtManualTarget').disabled = !$('chkManual').checked;
+        $('ddlColor').addEventListener('change', schedule);
+        document.querySelectorAll('select.searchable').forEach(function (el) { if (!el.tomselect) new TomSelect(el, { allowEmptyOption: true, maxOptions: null, sortField: null }); });
+        applyPage();
+        schedule();
     }
-    function reset(list) {
-        var ph = { ddlLine: '-- Select Line --', ddlBuyer: '-- Select Buyer --', ddlStyle: '-- Select Style --', ddlOrder: '-- Select Order --', ddlColor: '-- Select Color --' };
-        list.forEach(function (id) { fill(id, [], ph[id]); });
-    }
-    $('ddlFloor').addEventListener('change', function () {
-        reset(['ddlLine', 'ddlBuyer', 'ddlStyle', 'ddlOrder', 'ddlColor']); schedule();
-        if (this.value) call('GetLines', { floorId: +this.value }).then(function (d) { fill('ddlLine', d, '-- Select Line --'); });
-    });
-    $('ddlLine').addEventListener('change', function () {
-        reset(['ddlBuyer', 'ddlStyle', 'ddlOrder', 'ddlColor']); schedule();
-        if (this.value) call('GetBuyers', { lineId: +this.value }).then(function (d) { fill('ddlBuyer', d, '-- Select Buyer --'); });
-    });
-    $('ddlBuyer').addEventListener('change', function () {
-        reset(['ddlStyle', 'ddlOrder', 'ddlColor']); schedule();
-        if (this.value && $('ddlLine').value) call('GetStyles', { lineId: +$('ddlLine').value, buyerId: +this.value }).then(function (d) { fill('ddlStyle', d, '-- Select Style --'); });
-    });
-    $('ddlStyle').addEventListener('change', function () {
-        reset(['ddlOrder', 'ddlColor']); schedule();            // SMV + target come back from CalcRow
-        if (!this.value) return;
-        call('GetOrders', { lineId: +$('ddlLine').value, styleId: +this.value }).then(function (d) { fill('ddlOrder', d, '-- Select Order --'); });
-    });
-    $('ddlOrder').addEventListener('change', function () {
-        reset(['ddlColor']);
-        if (this.value) call('GetColors', { poId: +this.value }).then(function (d) { fill('ddlColor', d, '-- Select Color --'); });
-    });
+    Sys.WebForms.PageRequestManager.getInstance().add_endRequest(init);
+    init();
 })();
 </script>
 </body>
