@@ -125,10 +125,10 @@
                         <input type="text" id="tableSearch" onkeyup="searchTable()" onkeydown="if(event.key==='Enter')return false;" placeholder="Quick filter table..." class="bg-slate-50 border border-slate-300 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 w-48 sm:w-64">
                         <i class="fa-solid fa-search absolute left-2.5 top-2 text-slate-400 text-xs"></i>
                     </div>
-                    <button type="button" onclick="exportData('excel')" title="Export to Excel" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 p-1.5 rounded-lg text-xs font-medium shadow-2xs transition flex items-center space-x-1 px-3">
+                    <asp:LinkButton ID="btnExcel" runat="server" ClientIDMode="Static" OnClick="btnExcel_Click" OnClientClick="return collectIds();" ToolTip="Export to Excel" CssClass="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 p-1.5 rounded-lg text-xs font-medium shadow-2xs transition flex items-center space-x-1 px-3">
                         <i class="fa-solid fa-file-excel text-emerald-600"></i>
                         <span class="hidden sm:inline">Excel</span>
-                    </button>
+                    </asp:LinkButton>
                     <button type="button" onclick="exportData('pdf')" title="Export to PDF" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 p-1.5 rounded-lg text-xs font-medium shadow-2xs transition flex items-center space-x-1 px-3">
                         <i class="fa-solid fa-file-pdf text-rose-600"></i>
                         <span class="hidden sm:inline">PDF</span>
@@ -222,6 +222,11 @@ function onReportClick() {
     const map = window.RESOLVED_REPORTS || {};
 
     if (!code) { showNotification('একটি রিপোর্ট নির্বাচন করুন।'); return false; }
+
+    // Export To Excel: ডিজাইন লাগে না, একই ট্যাবে ফাইল ডাউনলোড হয়
+    const sel = document.getElementById('ddRType');
+    if (sel.options[sel.selectedIndex].text.trim().toLowerCase() === 'export to excel') return true;
+
     if (!map[code]) { showNotification('এই রিপোর্টের কোনো সক্রিয় ডিফল্ট ডিজাইন নেই।'); return false; }
 
     // তালিকা লোড করা আছে কিন্তু কেউ টিক দেওয়া নেই
@@ -455,6 +460,7 @@ function toggleAllRowCheckboxes(source) {
 }
 
 // ---------- Export / Print ----------
+// Excel সার্ভার থেকে হয় (btnExcel); এটি শুধু PDF এর জন্য
 function exportData(format) { showNotification('Exporting report to ' + format.toUpperCase() + ' format...'); } // TODO: Back-End
 function printReport() { window.print(); }
 

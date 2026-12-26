@@ -4,10 +4,16 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Security;
+using System.Text;
 using System.Web.Script.Serialization;
 using System.Web.UI;
 using System.Web.UI.WebControls;
+using System.Xml;
 
 namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
 {
@@ -224,6 +230,9 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
 
         protected void btnReport_Click(object sender, EventArgs e)
         {
+            // Export To Excel: ডিজাইন ছাড়া সরাসরি ফাইল (নিচের Export To Excel অংশ)
+            if (IsExcelReport()) { ExportExcel(); return; }
+
             string link;
             long reportId;
             if (string.IsNullOrEmpty(ddRType.SelectedValue))
@@ -510,6 +519,154 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             return fallback;
         }
 
+        // ================= Export To Excel =================
+        const string ExcelReportName = "Export To Excel";
+
+        protected void btnExcel_Click(object sender, EventArgs e)
+        {
+            ExportExcel();
+        }
+
+        bool IsExcelReport()
+        {
+            return string.Equals(RTypeText(), ExcelReportName, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Role-এ "Export To Excel" রিপোর্টের View পারমিশন আছে কিনা
+        bool CanExportExcel()
+        {
+            ListItem item = ddRType.Items.Cast<ListItem>().FirstOrDefault(
+                i => string.Equals(i.Text.Trim(), ExcelReportName, StringComparison.OrdinalIgnoreCase));
+            long reportId;
+            return item != null && long.TryParse(item.Value, out reportId)
+                   && Nexa_ERP.Security.ReportPermissionHelper.CanViewReport(RoleId, reportId);
+        }
+
+        void ExportExcel()
+        {
+            if (!CanExportExcel())
+            {
+                Toast("You do not have permission to export to Excel.");
+                return;
+            }
+
+            long[] ticked = ToLongIds(HRFilters.ParseIds(SelectedIdsRaw()));
+            if (rptEmployees.Items.Count > 0 && ticked.Length == 0)
+            {
+                Toast("কমপক্ষে একজন কর্মচারী নির্বাচন করুন।");
+                return;
+            }
+
+            DataTable dt = FetchExcelData();
+            if (dt == null) return;
+
+            if (ticked.Length > 0) dt = KeepTicked(dt, ticked);
+
+            if (dt.Rows.Count == 0)
+            {
+                Toast("Export করার মতো কোনো ডেটা পাওয়া যায়নি।");
+                return;
+            }
+
+            byte[] file;
+            try
+            {
+                file = SimpleXlsx.Create(dt);
+            }
+            catch (Exception ex)
+            {
+                Toast("Excel error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
+                return;
+            }
+
+            Response.Clear();
+            Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            Response.AddHeader("Content-Disposition",
+                "attachment; filename=Employee_List_" + DateTime.Now.ToString("yyyyMMdd_HHmm", CultureInfo.InvariantCulture) + ".xlsx");
+            Response.BinaryWrite(file);
+            Response.Flush();
+            Response.SuppressContent = true;
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+        // ডেস্কটপের button4_Click_1 এর লজিক
+        DataTable FetchExcelData()
+        {
+            string status = string.IsNullOrEmpty(ddStatus.SelectedValue) ? "Active" : ddStatus.SelectedValue;
+
+            try
+            {
+                string[] ids = HRFilters.ParseIds(txtMultiId.Text);
+                if (ids.Length > MaxIds)
+                {
+                    Toast("Too many IDs (max " + MaxIds + ").");
+                    return null;
+                }
+
+                using (SqlConnection con = conn.openConnection())
+                {
+                    if (con.State != ConnectionState.Open) con.Open();
+
+                    // Multi ID দিলে ডেস্কটপের মতো শুধু ID, Name, Designation
+                    if (ids.Length > 0)
+                    {
+                        DataTable byId = QueryByIds(con, ids, status);
+                        byId.Columns.Remove("Resign_Status");
+                        return byId;
+                    }
+
+                    if (UserCode == 0)
+                    {
+                        Toast("User_Code পাওয়া যায়নি (Session)। Login করে আবার চেষ্টা করুন।");
+                        return null;
+                    }
+
+                    filters.SaveSelections(con, UserCode, FromCode);
+
+                    string from = string.IsNullOrWhiteSpace(txtFromDate.Text) ? "1900-01-01" : txtFromDate.Text.Trim();
+                    string till = string.IsNullOrWhiteSpace(txtTillDate.Text) ? DateTime.Today.ToString("yyyy-MM-dd") : txtTillDate.Text.Trim();
+
+                    using (var cmd = new SqlCommand("Pro_Employee_Execl", con))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.CommandTimeout = 180;
+                        cmd.Parameters.AddWithValue("@Employee_Status", status);
+                        cmd.Parameters.AddWithValue("@from_Date", from);
+                        cmd.Parameters.AddWithValue("@till_Date", till);
+                        cmd.Parameters.AddWithValue("@User_Code", UserCode.ToString());
+                        cmd.Parameters.AddWithValue("@From_Code", FromCode.ToString());
+
+                        var dt = new DataTable();
+                        using (var rd = cmd.ExecuteReader()) dt.Load(rd);
+                        return dt;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Toast("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex));
+                return null;
+            }
+        }
+
+        // গ্রিডে টিক দেওয়া কর্মচারীদের রাখা
+        static DataTable KeepTicked(DataTable dt, long[] ticked)
+        {
+            string idColumn = new[] { "ID_no", "ID No", "Emp_ID", "ID" }
+                .FirstOrDefault(n => dt.Columns.Contains(n));
+            if (idColumn == null) return dt;   // ID কলাম না পেলে সব (ডেস্কটপের মতো)
+
+            var set = new HashSet<long>(ticked);
+            DataTable result = dt.Clone();
+            foreach (DataRow row in dt.Rows)
+            {
+                long id;
+                if (long.TryParse(Convert.ToString(row[idColumn]), out id) && set.Contains(id))
+                    result.ImportRow(row);
+            }
+            return result;
+        }
+
         // ================= সাহায্যকারী =================
         void ResetDefaults()
         {
@@ -540,6 +697,118 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             string js = "document.addEventListener('DOMContentLoaded',function(){showNotification(" +
                         new JavaScriptSerializer().Serialize(msg) + ");});";
             ClientScript.RegisterStartupScript(GetType(), "toast" + Guid.NewGuid().ToString("N"), js, true);
+        }
+    }
+
+    // ছোট xlsx writer (Office / NuGet ছাড়া)
+    static class SimpleXlsx
+    {
+        const string Head = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>";
+        const string Main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        const string Rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        const string PkgRel = "http://schemas.openxmlformats.org/package/2006/relationships";
+        const string CType = "application/vnd.openxmlformats-officedocument.spreadsheetml.";
+
+        public static byte[] Create(DataTable dt)
+        {
+            using (var ms = new MemoryStream())
+            {
+                using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, true))
+                {
+                    Add(zip, "[Content_Types].xml",
+                        "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">" +
+                        "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>" +
+                        "<Default Extension=\"xml\" ContentType=\"application/xml\"/>" +
+                        "<Override PartName=\"/xl/workbook.xml\" ContentType=\"" + CType + "sheet.main+xml\"/>" +
+                        "<Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"" + CType + "worksheet+xml\"/>" +
+                        "<Override PartName=\"/xl/styles.xml\" ContentType=\"" + CType + "styles+xml\"/></Types>");
+
+                    Add(zip, "_rels/.rels",
+                        "<Relationships xmlns=\"" + PkgRel + "\"><Relationship Id=\"rId1\" Type=\"" + Rel +
+                        "/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");
+
+                    Add(zip, "xl/workbook.xml",
+                        "<workbook xmlns=\"" + Main + "\" xmlns:r=\"" + Rel + "\"><sheets>" +
+                        "<sheet name=\"Sheet1\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>");
+
+                    Add(zip, "xl/_rels/workbook.xml.rels",
+                        "<Relationships xmlns=\"" + PkgRel + "\">" +
+                        "<Relationship Id=\"rId1\" Type=\"" + Rel + "/worksheet\" Target=\"worksheets/sheet1.xml\"/>" +
+                        "<Relationship Id=\"rId2\" Type=\"" + Rel + "/styles\" Target=\"styles.xml\"/></Relationships>");
+
+                    // style 1 = header (bold, gray), style 2 = date
+                    Add(zip, "xl/styles.xml",
+                        "<styleSheet xmlns=\"" + Main + "\">" +
+                        "<fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts>" +
+                        "<fills count=\"3\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill>" +
+                        "<fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFD3D3D3\"/></patternFill></fill></fills>" +
+                        "<borders count=\"1\"><border/></borders>" +
+                        "<cellStyleXfs count=\"1\"><xf/></cellStyleXfs>" +
+                        "<cellXfs count=\"3\"><xf xfId=\"0\"/>" +
+                        "<xf xfId=\"0\" fontId=\"1\" fillId=\"2\" applyFont=\"1\" applyFill=\"1\"/>" +
+                        "<xf xfId=\"0\" numFmtId=\"15\" applyNumberFormat=\"1\"/></cellXfs></styleSheet>");
+
+                    AddSheet(zip, dt);
+                }
+                return ms.ToArray();
+            }
+        }
+
+        static void AddSheet(ZipArchive zip, DataTable dt)
+        {
+            using (var w = new StreamWriter(zip.CreateEntry("xl/worksheets/sheet1.xml").Open(), new UTF8Encoding(false)))
+            {
+                w.Write(Head + "<worksheet xmlns=\"" + Main + "\">" +
+                        "<sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews>" +
+                        "<cols><col min=\"1\" max=\"" + dt.Columns.Count + "\" width=\"20\" customWidth=\"1\"/></cols><sheetData><row>");
+
+                foreach (DataColumn c in dt.Columns) w.Write(Text(c.ColumnName, 1));
+                w.Write("</row>");
+
+                foreach (DataRow row in dt.Rows)
+                {
+                    w.Write("<row>");
+                    foreach (DataColumn c in dt.Columns) w.Write(Cell(row[c]));
+                    w.Write("</row>");
+                }
+                w.Write("</sheetData></worksheet>");
+            }
+        }
+
+        static string Cell(object v)
+        {
+            if (v == DBNull.Value || v is byte[]) return "<c/>";
+
+            if (v is DateTime)
+            {
+                var d = (DateTime)v;
+                if (d.Year > 1900)
+                    return "<c s=\"2\"><v>" + d.ToOADate().ToString(CultureInfo.InvariantCulture) + "</v></c>";
+                return Text(d.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture), 0);
+            }
+
+            if (v is byte || v is short || v is int || v is long || v is decimal || v is double || v is float)
+            {
+                // ১৫ ডিজিটের বেশি হলে Excel সংখ্যা বদলে ফেলে, তাই টেক্সট
+                if (Math.Abs(Convert.ToDouble(v)) < 1e15)
+                    return "<c><v>" + Convert.ToString(v, CultureInfo.InvariantCulture) + "</v></c>";
+            }
+
+            return Text(Convert.ToString(v), 0);
+        }
+
+        // inline string: শুরুর 0 থাকে, বাংলা ঠিক থাকে, formula হিসেবে চলে না
+        static string Text(string s, int style)
+        {
+            var clean = new string(s.Where(ch => XmlConvert.IsXmlChar(ch) || char.IsSurrogate(ch)).ToArray());
+            return "<c t=\"inlineStr\" s=\"" + style + "\"><is><t xml:space=\"preserve\">" +
+                   SecurityElement.Escape(clean) + "</t></is></c>";
+        }
+
+        static void Add(ZipArchive zip, string name, string xml)
+        {
+            using (var w = new StreamWriter(zip.CreateEntry(name).Open(), new UTF8Encoding(false)))
+                w.Write(Head + xml);
         }
     }
 }

@@ -213,6 +213,15 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
         protected global::System.Web.UI.WebControls.Label lblCount;
 
         /// <summary>
+        /// btnExcel control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.LinkButton btnExcel;
+
+        /// <summary>
         /// rptEmployees control.
         /// </summary>
         /// <remarks>
