@@ -270,7 +270,7 @@
                                 <tfoot><tr class="border-t-2 font-semibold"><td class="px-2 py-1" colspan="2">Total</td><td class="px-2 py-1 text-center" id="tdHourTotal">0</td><td class="px-2 py-1 text-center" colspan="2"><span id="badgeHour" class="px-2 py-0.5 rounded-full text-xs bg-gray-200">—</span></td></tr></tfoot>
                             </table>
                         </div>
-                        <p class="text-xs text-gray-500 mt-1">Sum of hourly targets must equal the daily target.</p>
+                        <p class="text-xs text-gray-500 mt-1">Hourly targets are optional and cannot exceed the daily target.</p>
                     </div>
                 </div>
 
