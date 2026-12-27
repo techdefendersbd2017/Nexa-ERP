@@ -14,10 +14,8 @@ namespace Nexa_ERP.Production.SewingProduction
 {
     public partial class DailySewingTarget : System.Web.UI.Page
     {
-        // 1-2 PM is lunch (the saved slot times are set in usp_SewingTarget_Save). Only the slot clock times live here; every calculation is in the stored procedures.
+        // 1-2 PM is lunch. All calculations are in the stored procedures.
         private static readonly int[] SlotStartHour = { 8, 9, 10, 11, 12, 14, 15, 16 };
-
-        #region Helpers / DTOs
 
         private sealed class ConScope : IDisposable
         {
@@ -50,23 +48,16 @@ namespace Nexa_ERP.Production.SewingProduction
             public int[] Hourly { get; set; }
         }
 
-        /// <summary>Result of dbo.usp_SewingTarget_CalcRow (all numbers are calculated in SQL).</summary>
         public class CalcResult
         {
             public decimal SMV;
-            public int CalcTarget;
-            public int DailyTarget;
+            public int CalcTarget, DailyTarget, HourTotal, Remaining;
             public bool IsManual;
-            public string Formula;
-            public string Message;
+            public string Formula, Message, Badge, BadgeKey;
             public int[] Hourly = new int[8];
             public bool[] Work = new bool[8];
             public int[] Cum = new int[8];
             public int[] Pct = new int[8];
-            public int HourTotal;
-            public int Remaining;
-            public string Badge;
-            public string BadgeKey;
         }
 
         private class Rights { public bool CanApprove, CanRevise, CanOverride; }
@@ -85,6 +76,14 @@ namespace Nexa_ERP.Production.SewingProduction
         private string CurStatus { get { return ViewState["Status"] as string ?? "New"; } set { ViewState["Status"] = value; } }
         private int CurTargetId { get { int i; return int.TryParse(hfTargetId.Value, out i) ? i : 0; } set { hfTargetId.Value = value > 0 ? value.ToString() : ""; } }
         private int UserId { get { return CurUser(); } }
+        private bool CanEdit
+        {
+            get
+            {
+                string s = CurStatus;
+                return s == "New" || s == "Draft" || s == "Rejected" || s == "Revised" || s == "Submitted" || (s == "Approved" && R.CanRevise);
+            }
+        }
 
         private static int CurUser()
         {
@@ -110,13 +109,7 @@ namespace Nexa_ERP.Production.SewingProduction
         {
             return new SqlParameter(n, SqlDbType.Decimal) { Precision = precision, Scale = scale, Value = v };
         }
-        private static void RequireLogin()
-        {
-            if (HttpContext.Current.Session == null || HttpContext.Current.Session["UserId"] == null)
-                throw new UnauthorizedAccessException("Session expired. Please login again.");
-        }
 
-        /// <summary>Calls dbo.usp_SewingTarget_CalcRow. No calculation is done in C#.</summary>
         private static CalcResult CallCalc(int lineId, int buyerId, int styleId, int poId, string color, int manpower, decimal workHours,
                                            decimal efficiency, bool isManual, int manualTarget, int[] hourly, bool[] work, bool autoDist, bool fromHours, bool validate)
         {
@@ -132,14 +125,16 @@ namespace Nexa_ERP.Production.SewingProduction
                 P("@IsManual", isManual), P("@ManualTarget", manualTarget), P("@UserId", CurUser()),
                 P("@AutoDistribute", autoDist), P("@FromHours", fromHours), P("@Validate", validate), ps);
 
-            var r = new CalcResult();
             DataRow m = ds.Tables[0].Rows[0];
-            r.SMV = Convert.ToDecimal(m["SMV"]);
-            r.CalcTarget = Convert.ToInt32(m["CalcTarget"]);
-            r.DailyTarget = Convert.ToInt32(m["DailyTarget"]);
-            r.IsManual = Convert.ToBoolean(m["IsManual"]);
-            r.Formula = m["Formula"].ToString();
-            r.Message = m["ErrMsg"].ToString();
+            var r = new CalcResult
+            {
+                SMV = Convert.ToDecimal(m["SMV"]),
+                CalcTarget = Convert.ToInt32(m["CalcTarget"]),
+                DailyTarget = Convert.ToInt32(m["DailyTarget"]),
+                IsManual = Convert.ToBoolean(m["IsManual"]),
+                Formula = m["Formula"].ToString(),
+                Message = m["ErrMsg"].ToString()
+            };
             foreach (DataRow s in ds.Tables[1].Rows)
             {
                 int k = Convert.ToInt32(s["SlotNo"]) - 1;
@@ -156,28 +151,18 @@ namespace Nexa_ERP.Production.SewingProduction
             return r;
         }
 
-        #endregion
-
-        #region AJAX page methods (live calculation)
-
-        /// <summary>Live preview for the entry panel: SMV, target, hourly cumulative/%, totals - all from the stored procedure.</summary>
         [WebMethod(EnableSession = true)]
         public static CalcResult CalcRow(int lineId, int buyerId, int styleId, int poId, string colorCode, int manpower, decimal workHours,
                                          decimal efficiency, bool isManual, int manualTarget, int[] hourly, bool[] work, bool autoDist, bool fromHours)
         {
-            RequireLogin();
+            if (CurUser() == 0) throw new UnauthorizedAccessException("Session expired. Please login again.");
             return CallCalc(lineId, buyerId, styleId, poId, colorCode, manpower, workHours, efficiency, isManual, manualTarget, hourly, work, autoDist, fromHours, false);
         }
-
-        #endregion
-
-        #region Page events
 
         protected void Page_Load(object sender, EventArgs e)
         {
             hfUserId.Value = UserId.ToString();
             LoadRights();
-
             if (!IsPostBack)
             {
                 txtTargetDate.Text = DateTime.Today.ToString("yyyy-MM-dd");
@@ -193,9 +178,8 @@ namespace Nexa_ERP.Production.SewingProduction
         protected void Page_PreRender(object sender, EventArgs e)
         {
             string s = CurStatus;
-            bool editable = s == "New" || s == "Draft" || s == "Rejected" || s == "Revised";
-            bool canEdit = editable || (s == "Approved" && R.CanRevise);
-            btnAdd.Enabled = canEdit;
+            bool editable = s != "Approved";
+            btnAdd.Enabled = CanEdit;
             btnSave.Visible = editable;
             btnSubmit.Visible = editable;
             btnApprove.Visible = s == "Submitted" && R.CanApprove;
@@ -209,7 +193,6 @@ namespace Nexa_ERP.Production.SewingProduction
                          : s == "Rejected" ? "bg-red-100 text-red-600" : s == "Revised" ? "bg-amber-100 text-amber-700" : "bg-gray-200 text-gray-700";
             lblStatus.CssClass = "px-3 py-0.5 rounded-full font-semibold " + color;
 
-            // totals come from the stored procedure
             int lineTarget = 0, totalMP = 0;
             try
             {
@@ -222,14 +205,9 @@ namespace Nexa_ERP.Production.SewingProduction
                 totalMP = Convert.ToInt32(r["TotalMP"]);
             }
             catch (Exception ex) { ShowMessage("Could not calculate totals. " + ex.Message, false); }
-            lblLineTarget.Text = lineTarget.ToString();
-            txtTotalTarget.Text = lineTarget.ToString();
+            lblLineTarget.Text = txtTotalTarget.Text = lineTarget.ToString();
             lblTotalMP.Text = totalMP.ToString();
         }
-
-        #endregion
-
-        #region Loading
 
         private string Form(Control c) { return (Request.Form[c.UniqueID] ?? "").Trim(); }
         private int FormInt(Control c) { int v; return int.TryParse(Form(c), out v) ? v : 0; }
@@ -254,11 +232,7 @@ namespace Nexa_ERP.Production.SewingProduction
 
         private void LoadFloors()
         {
-            try
-            {
-                var dt = Run("dbo.usp_Floor_GetList").Tables[0];
-                Fill(ddlFloor, dt, "FloorName", "FloorId", "-- Select Floor --", null);
-            }
+            try { Fill(ddlFloor, Run("dbo.usp_Floor_GetList").Tables[0], "FloorName", "FloorId", "-- Select Floor --", null); }
             catch (Exception ex) { ShowMessage("Could not load floors. " + ex.Message, false); }
         }
 
@@ -282,12 +256,12 @@ namespace Nexa_ERP.Production.SewingProduction
                 Fill(ddlStyle, line > 0 && buyer > 0 ? Run("dbo.usp_SewingTarget_GetStyles", P("@LineId", line), P("@BuyerId", buyer)).Tables[0] : null, "StyleText", "StyleId", "-- Select Style --", style.ToString());
                 Fill(ddlOrder, line > 0 && style > 0 ? Run("dbo.usp_SewingTarget_GetOrders", P("@LineId", line), P("@StyleId", style)).Tables[0] : null, "PONo", "PoId", "-- Select Order --", po.ToString());
                 Fill(ddlColor, po > 0 ? Run("dbo.usp_SewingTarget_GetColors", P("@PoId", po)).Tables[0] : null, "ColorCode", "ColorCode", "-- Select Color --", color);
-                if (floor > 0) { var f = ddlFloor.Items.FindByValue(floor.ToString()); if (f != null) { ddlFloor.ClearSelection(); f.Selected = true; } }
+                var f = floor > 0 ? ddlFloor.Items.FindByValue(floor.ToString()) : null;
+                if (f != null) { ddlFloor.ClearSelection(); f.Selected = true; }
             }
             catch (Exception ex) { ShowMessage("Could not load dropdowns. " + ex.Message, false); }
         }
 
-        // Floor > Line > Buyer > Style > Order: উপরেরটা বদলালে নিচেরগুলো reset হয়
         protected void Cascade_Changed(object sender, EventArgs e)
         {
             bool fromFloor = sender == ddlFloor, fromLine = sender == ddlLine, fromStyle = sender == ddlStyle, fromOrder = sender == ddlOrder;
@@ -316,7 +290,6 @@ namespace Nexa_ERP.Production.SewingProduction
             DataSet ds = Run("dbo.usp_SewingTarget_GetById", P("@TargetId", id));
             if (ds.Tables[0].Rows.Count == 0) { ShowMessage("Target not found.", false); return; }
             DataRow m = ds.Tables[0].Rows[0];
-
             CurTargetId = id;
             CurStatus = m["Status"].ToString();
             lblRevNo.Text = "Rev: " + m["RevisionNo"];
@@ -353,8 +326,6 @@ namespace Nexa_ERP.Production.SewingProduction
                 });
             }
             BindCascade(Convert.ToInt32(m["FloorId"]), Convert.ToInt32(m["LineId"]), 0, 0, 0, null);
-            ddlFloor.ClearSelection();
-            var fi = ddlFloor.Items.FindByValue(m["FloorId"].ToString()); if (fi != null) fi.Selected = true;
             ClearEntry(false);
             BindDetails();
             gvHistory.DataSource = Run("dbo.usp_SewingTarget_GetHistory", P("@TargetId", id)).Tables[0];
@@ -372,16 +343,11 @@ namespace Nexa_ERP.Production.SewingProduction
             if (!keepCascade) BindCascade(SelInt(ddlFloor), SelInt(ddlLine), 0, 0, 0, null);
         }
 
-        #endregion
-
-        #region Row grid
-
         protected void gvDetails_RowCommand(object sender, GridViewCommandEventArgs e)
         {
             int idx;
             if (!int.TryParse(e.CommandArgument as string, out idx) || idx < 0 || idx >= Items.Count) return;
-            bool canEdit = CurStatus == "New" || CurStatus == "Draft" || CurStatus == "Rejected" || CurStatus == "Revised" || (CurStatus == "Approved" && R.CanRevise);
-            if (!canEdit) { ShowMessage("This target is locked.", false); return; }
+            if (!CanEdit) { ShowMessage("This target is locked.", false); return; }
 
             if (e.CommandName == "DeleteRow")
             {
@@ -409,10 +375,8 @@ namespace Nexa_ERP.Production.SewingProduction
 
         protected void btnAdd_Click(object sender, EventArgs e)
         {
-            // only read the screen here; validation + calculation are done by dbo.usp_SewingTarget_CalcRow
             int buyer = FormInt(ddlBuyer), style = FormInt(ddlStyle), po = FormInt(ddlOrder), line = FormInt(ddlLine);
             string color = Form(ddlColor);
-
             int mp; int.TryParse(Form(txtManpower), out mp);
             decimal hrs, eff;
             decimal.TryParse(Form(txtWorkHours), NumberStyles.Any, CultureInfo.InvariantCulture, out hrs);
@@ -453,7 +417,6 @@ namespace Nexa_ERP.Production.SewingProduction
                 Remarks = Form(txtRemarks),
                 Hourly = r.Hourly
             };
-            // একই Style/Order/Color edit করলে Actual ও Ach % হারাবে না
             if (skip >= 0 && Items[skip].StyleId == style && Items[skip].PoId == po && Items[skip].ColorCode == color)
             { item.ActualQty = Items[skip].ActualQty; item.Achievement = Items[skip].Achievement; }
             if (skip >= 0) Items[skip] = item; else Items.Add(item);
@@ -463,10 +426,6 @@ namespace Nexa_ERP.Production.SewingProduction
         }
 
         protected void btnClearRow_Click(object sender, EventArgs e) { ClearEntry(false); }
-
-        #endregion
-
-        #region Save / workflow
 
         private DataTable BuildDetailTable()
         {
@@ -489,7 +448,6 @@ namespace Nexa_ERP.Production.SewingProduction
             return t;
         }
 
-        /// <summary>Saves (or revises) the target. The procedure re-validates and re-calculates everything. Returns true on success.</summary>
         private bool DoSave(string reason, bool quiet)
         {
             DateTime date;
@@ -508,7 +466,7 @@ namespace Nexa_ERP.Production.SewingProduction
                     cmd.Parameters.Add("@TargetDate", SqlDbType.Date).Value = date.Date;
                     cmd.Parameters.Add("@FloorId", SqlDbType.Int).Value = floor;
                     cmd.Parameters.Add("@LineId", SqlDbType.Int).Value = line;
-                    cmd.Parameters.Add("@Remarks", SqlDbType.NVarChar, 500).Value = DBNull.Value;   // master remarks not used; row remarks are saved per allocation
+                    cmd.Parameters.Add("@Remarks", SqlDbType.NVarChar, 500).Value = DBNull.Value;
                     cmd.Parameters.Add("@UserId", SqlDbType.Int).Value = UserId;
                     cmd.Parameters.Add("@AllowOverride", SqlDbType.Bit).Value = chkCapOverride.Checked;
                     cmd.Parameters.Add("@Reason", SqlDbType.NVarChar, 500).Value = (object)reason ?? DBNull.Value;
@@ -552,11 +510,7 @@ namespace Nexa_ERP.Production.SewingProduction
             catch (Exception ex) { ShowMessage(action + " failed. " + ex.Message, false); }
         }
 
-        protected void btnSubmit_Click(object sender, EventArgs e)
-        {
-            if (!DoSave(null, true)) return;          // always submit what is on screen
-            SetStatus("Submit");
-        }
+        protected void btnSubmit_Click(object sender, EventArgs e) { if (DoSave(null, true)) SetStatus("Submit"); }
         protected void btnApprove_Click(object sender, EventArgs e) { if (CurTargetId > 0) SetStatus("Approve"); }
         protected void btnReject_Click(object sender, EventArgs e) { if (CurTargetId > 0) SetStatus("Reject"); }
 
@@ -579,11 +533,8 @@ namespace Nexa_ERP.Production.SewingProduction
             ScriptManager.RegisterStartupScript(this, GetType(), "page", "setPage('Form');", true);
         }
 
-        #endregion
-
         private void ShowMessage(string message, bool ok)
         {
-            // UpdatePanel এর postback এও alert দেখাতে ScriptManager লাগে
             ScriptManager.RegisterStartupScript(this, GetType(), "msg_" + Guid.NewGuid().ToString("N"),
                 "setTimeout(function(){alert('" + HttpUtility.JavaScriptStringEncode((ok ? "Success: " : "Error: ") + message) + "');},100);", true);
         }
