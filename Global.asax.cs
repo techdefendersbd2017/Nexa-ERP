@@ -28,6 +28,16 @@ namespace Nexa_ERP
                 return;
             }
 
+            // লগইনের সময় দেওয়া টোকেন ছাড়া শুধু session cookie দিয়ে ঢোকা যাবে না
+            HttpCookie auth = Context.Request.Cookies["NexaAuth"];
+            if (auth == null || auth.Value != Convert.ToString(Context.Session["AuthToken"]))
+            {
+                Context.Session.Clear();
+                Context.Session.Abandon();
+                Go("~/Default.aspx", 401);
+                return;
+            }
+
             int userId;
             if (!int.TryParse(Convert.ToString(Context.Session["User_ID"]), out userId) ||
                 !AccessControl.IsUserActive(userId))

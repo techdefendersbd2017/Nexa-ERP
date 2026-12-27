@@ -87,6 +87,19 @@ namespace Nexa_ERP
             Response.Cookies.Add(cookie);
         }
 
+        // লগইনের সময় নতুন গোপন টোকেন; Global.asax প্রতি রিকোয়েস্টে মিলিয়ে দেখে
+        private void IssueAuthToken()
+        {
+            string token = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
+            Session["AuthToken"] = token;
+            Response.Cookies.Add(new HttpCookie("NexaAuth", token)
+            {
+                HttpOnly = true,
+                Secure = Request.IsSecureConnection,
+                SameSite = SameSiteMode.Lax
+            });
+        }
+
         protected void btnLogin_Click(object sender, EventArgs e)
         {
             string user = txtUser.Text.Trim();
@@ -130,6 +143,14 @@ namespace Nexa_ERP
                     {
                         userId = foundId;
 
+                        // শেষ কখন লগইন করেছে তা রাখা
+                        using (SqlCommand last = new SqlCommand(
+                            "UPDATE User_Information SET last_login=GETDATE() WHERE user_id=@id", c))
+                        {
+                            last.Parameters.Add("@id", SqlDbType.Int).Value = Convert.ToInt32(foundId);
+                            last.ExecuteNonQuery();
+                        }
+
                         // পুরোনো MD5 হলে লগইনের সময় নতুন hash-এ বদলে দেবে
                         if (UserSecurity.UpgradeEnabled && !stored.StartsWith("P2$"))
                         {
@@ -144,8 +165,9 @@ namespace Nexa_ERP
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                ErrorHelper.Safe(ex);   // App_Data/error.log-এ কারণ লেখা থাকবে
                 lblMessage.Text = "Login failed. Please try again.";
                 return;
             }
@@ -156,6 +178,7 @@ namespace Nexa_ERP
                 Session.Clear();               // আগের ইউজারের Branch/Role যেন না থাকে
                 Session["Username"] = user;   // আসল নাম, hash না
                 Session["User_ID"] = userId;
+                IssueAuthToken();             // session fixation বন্ধ
                 SaveRememberedUser(user);
                 Response.Redirect("SelectBranch.aspx", false);
                 Context.ApplicationInstance.CompleteRequest();
