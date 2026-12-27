@@ -333,7 +333,7 @@
                                 <a onclick="toggleMenu('mod_<%# Eval("Module_ID") %>', this); return false;"
                                    class="d-flex justify-content-between align-items-center">
                                     <span>
-                                        <i class='<%# Eval("Icon_Class") %> me-1'></i>
+                                        <i class='<%#: Eval("Icon_Class") %> me-1'></i>
                                         <%#: Eval("Module_Name") %>
                                     </span>
                                     <i class="bi bi-chevron-down toggle-icon"></i>
@@ -348,7 +348,7 @@
                                                 <a onclick="toggleMenu('menu_<%# Eval("Menu_ID") %>', this); return false;"
                                                    class="d-flex justify-content-between align-items-center">
                                                     <span>
-                                                        <i class='<%# Eval("Icon_Class") %> me-1'></i>
+                                                        <i class='<%#: Eval("Icon_Class") %> me-1'></i>
                                                         <%#: Eval("Menu_Name") %>
                                                     </span>
                                                     <i class="bi bi-chevron-down toggle-icon"></i>
@@ -362,9 +362,9 @@
                                                             <li>
 
                                                                 <a href='Deahboard.aspx?form=<%# System.Web.HttpUtility.UrlEncode(Eval("Form_Url").ToString()) %>'
-                                                                   data-formurl='<%# Eval("Form_Url") %>'
+                                                                   data-formurl='<%#: Eval("Form_Url") %>'
                                                                    onclick="return loadPage(event, this);">
-                                                                    <i class='<%# Eval("Icon_Class") %> me-1'></i>
+                                                                    <i class='<%#: Eval("Icon_Class") %> me-1'></i>
                                                                     <%#: Eval("Form_Name") %>
                                                                 </a>
                                                             </li>
@@ -433,10 +433,11 @@
             col.innerHTML =
                 '<div class="module-card" onclick="selectModule(\'' + moduleId + '\')">' +
                     '<div class="module-card-icon"><i class="' + iconClass + '"></i></div>' +
-            '<div class="module-card-title">' + moduleName + '</div>' +
+            '<div class="module-card-title"></div>' +
             '<div class="module-card-sub">' + menuCount + ' Total Menus:</div>' +
                 '</div>';
 
+            col.querySelector(".module-card-title").textContent = moduleName;
             dashboard.appendChild(col);
         });
     }
@@ -476,8 +477,9 @@
         var dashUrl = DASHBOARD_PAGES[modName];
         if (!dashUrl && /procurement/i.test(modName)) dashUrl = DASHBOARD_PAGES["Procurement"];
         if (dashUrl) {
-            document.getElementById("pageTitleBar").innerHTML =
-                '<i class="bi bi-speedometer2 text-primary"></i> ' + modName + ' / Dashboard';
+            var bar = document.getElementById("pageTitleBar");
+            bar.innerHTML = '<i class="bi bi-speedometer2 text-primary"></i> ';
+            bar.appendChild(document.createTextNode(modName + ' / Dashboard'));
             document.getElementById("mainFrame").src = dashUrl;
         }
     }
@@ -546,8 +548,9 @@
         var titleBar = document.getElementById('pageTitleBar');
         if (titleBar) {
             titleBar.innerHTML = breadcrumb
-                ? '<i class="bi bi-file-earmark-text text-primary"></i> ' + breadcrumb
+                ? '<i class="bi bi-file-earmark-text text-primary"></i> '
                 : '';
+            titleBar.appendChild(document.createTextNode(breadcrumb));
         }
 
         document.getElementById('moduleDashboard').style.display = 'none';
