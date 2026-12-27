@@ -166,8 +166,8 @@ namespace Nexa_ERP.Production.SewingProduction
             if (!IsPostBack)
             {
                 txtTargetDate.Text = DateTime.Today.ToString("yyyy-MM-dd");
-                txtFromDate.Text = DateTime.Today.AddDays(-7).ToString("yyyy-MM-dd");
-                txtToDate.Text = DateTime.Today.ToString("yyyy-MM-dd");
+                txtFromDate.Text = DateTime.Today.AddDays(-30).ToString("yyyy-MM-dd");
+                txtToDate.Text = DateTime.Today.AddDays(7).ToString("yyyy-MM-dd");
                 LoadFloors();
                 LoadList();
                 ClearEntry();
@@ -270,6 +270,30 @@ namespace Nexa_ERP.Production.SewingProduction
                 fromFloor || fromLine ? 0 : SelInt(ddlBuyer),
                 fromStyle || fromOrder ? SelInt(ddlStyle) : 0,
                 fromOrder ? SelInt(ddlOrder) : 0, null);
+            if (fromFloor) CheckLines();
+            else if (fromLine) CheckBuyers();
+        }
+
+        // Dropdown খালি থাকলে কারণটা user-কে জানানো
+        private void CheckLines()
+        {
+            if (SelInt(ddlFloor) > 0 && ddlLine.Items.Count <= 1)
+                ShowMessage("এই Floor-এ কোনো Active Sewing Line নেই। Line setup চেক করুন।", false);
+        }
+
+        private void CheckBuyers()
+        {
+            int line = SelInt(ddlLine);
+            if (line == 0) return;
+            try
+            {
+                DataTable dt = Run("dbo.usp_SewingTarget_GetBuyers", P("@LineId", line)).Tables[0];
+                if (dt.Rows.Count == 0)
+                    ShowMessage("এই Line-এর জন্য কোনো Buyer পাওয়া যায়নি। Approved Production Plan অথবা Active Order আছে কিনা দেখুন।", false);
+                else if (dt.Columns.Contains("IsPlanned") && !Convert.ToBoolean(dt.Rows[0]["IsPlanned"]))
+                    ShowMessage("এই Line-এ Approved Production Plan নেই, তাই সব Active Order দেখানো হচ্ছে।", true);
+            }
+            catch (Exception ex) { ShowMessage("Could not load buyers. " + ex.Message, false); }
         }
 
         private void LoadList()
@@ -277,8 +301,8 @@ namespace Nexa_ERP.Production.SewingProduction
             try
             {
                 DateTime f, t;
-                if (!DateTime.TryParse(txtFromDate.Text, out f)) f = DateTime.Today.AddDays(-7);
-                if (!DateTime.TryParse(txtToDate.Text, out t)) t = DateTime.Today;
+                if (!DateTime.TryParse(txtFromDate.Text, out f)) f = DateTime.Today.AddDays(-30);
+                if (!DateTime.TryParse(txtToDate.Text, out t)) t = DateTime.Today.AddDays(7);
                 gvList.DataSource = Run("dbo.usp_SewingTarget_GetList", P("@FromDate", f), P("@ToDate", t)).Tables[0];
                 gvList.DataBind();
             }
@@ -510,7 +534,13 @@ namespace Nexa_ERP.Production.SewingProduction
             catch (Exception ex) { ShowMessage(action + " failed. " + ex.Message, false); }
         }
 
-        protected void btnSubmit_Click(object sender, EventArgs e) { if (DoSave(null, true)) SetStatus("Submit"); }
+        protected void btnSubmit_Click(object sender, EventArgs e)
+        {
+            if (!DoSave(null, true)) return;
+            SetStatus("Submit");
+            if (CurStatus == "Submitted" && !R.CanApprove)
+                ShowMessage("Submit হয়েছে। Approve না হওয়া পর্যন্ত Hourly Production পেজে আসবে না, আর আপনার Approve অনুমতি নেই।", true);
+        }
         protected void btnApprove_Click(object sender, EventArgs e) { if (CurTargetId > 0) SetStatus("Approve"); }
         protected void btnReject_Click(object sender, EventArgs e) { if (CurTargetId > 0) SetStatus("Reject"); }
 

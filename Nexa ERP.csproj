@@ -209,6 +209,7 @@
   <ItemGroup>
     <Content Include="AccountsModule\MasterData\bankInformation.aspx" />
     <Content Include="AccountsModule\MasterData\ChartOfAccounts.aspx" />
+    <Content Include="Approval\IE\SewingTargetPermission.aspx" />
     <Content Include="Approval\purchaseRequisitionApproval.aspx" />
     <Content Include="Assets\CompanyInformationHR.js" />
     <Content Include="Assets\EmployeeEntry.js" />
@@ -677,6 +678,13 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="AccountsModule\MasterData\ChartOfAccounts.aspx.designer.cs">
       <DependentUpon>ChartOfAccounts.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Approval\IE\SewingTargetPermission.aspx.cs">
+      <DependentUpon>SewingTargetPermission.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Approval\IE\SewingTargetPermission.aspx.designer.cs">
+      <DependentUpon>SewingTargetPermission.aspx</DependentUpon>
     </Compile>
     <Compile Include="Approval\purchaseRequisitionApproval.aspx.cs">
       <DependentUpon>purchaseRequisitionApproval.aspx</DependentUpon>

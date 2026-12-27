@@ -11,6 +11,9 @@ namespace Nexa_ERP.Production.SewingProduction
 {
     public partial class DailyHourlyProduction : Nexa_ERP.Security.SecurePage
     {
+        // সমস্যা খোঁজার জন্য আসল SQL error দেখাবে। কাজ ঠিক হলে false করে দিন।
+        const bool ShowSqlError = true;
+
         protected void Page_Load(object sender, EventArgs e)
         {
             ApplyButtonPermissions(btnSave, null);
@@ -45,43 +48,71 @@ namespace Nexa_ERP.Production.SewingProduction
         void ResetFrom(int index)
         {
             string[] levels = { "Floor", "Line", "Buyer", "Style", "PO", "Color", "Size" };
+
+            // আগে সব নিচের dropdown খালি করা, যাতে error হলেও পুরনো selection না থাকে
+            for (int i = index; i < 7; i++)
+            {
+                Chain[i].Items.Clear();
+                Chain[i].Items.Add(new ListItem("-- Select " + levels[i] + " --", ""));
+            }
+
+            // শুধু সেই level load হবে যার আগেরটা select করা আছে
+            if (index >= 7 || (index > 0 && Chain[index - 1].SelectedValue == "")) return;
+
             try
             {
-                for (int i = index; i < 7; i++)
+                DataSet ds = Run("dbo.usp_HP_List", P("@Level", levels[index]), P("@Date", Date),
+                    P("@FloorId", Id(ddlFloor)), P("@LineId", Id(ddlLine)), P("@BuyerId", Id(ddlBuyer)),
+                    P("@StyleId", Id(ddlStyle)), P("@PoId", Id(ddlPO)), P("@Color", ddlColor.SelectedValue));
+
+                if (ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
                 {
-                    DropDownList d = Chain[i];
-                    d.Items.Clear();
-                    if (i == 0 || Chain[i - 1].SelectedValue != "")
-                    {
-                        d.DataSource = Run("dbo.usp_HP_List", P("@Level", levels[i]), P("@Date", Date),
-                            P("@FloorId", Id(ddlFloor)), P("@LineId", Id(ddlLine)), P("@BuyerId", Id(ddlBuyer)),
-                            P("@StyleId", Id(ddlStyle)), P("@PoId", Id(ddlPO)), P("@Color", ddlColor.SelectedValue)).Tables[0];
-                        d.DataTextField = "Name";
-                        d.DataValueField = "Id";
-                        d.DataBind();
-                    }
-                    d.Items.Insert(0, new ListItem("-- Select " + levels[i] + " --", ""));
+                    ShowAlert(index == 0
+                        ? Date.ToString("dd-MMM-yyyy") + " তারিখে কোনো Approved Sewing Target নেই। Daily Sewing Target পেজে Save, Submit ও Approve করুন।"
+                        : "No " + levels[index] + " data found for this selection.");
+                    return;
                 }
+
+                foreach (DataRow r in ds.Tables[0].Rows)
+                    Chain[index].Items.Add(new ListItem(Convert.ToString(r["Name"]), Convert.ToString(r["Id"])));
             }
-            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
+            catch (Exception ex) { ShowError("usp_HP_List (" + levels[index] + ")", ex); }
         }
 
         void LoadData()
         {
+            litHours.Text = litTarget.Text = litMP.Text = litOutput.Text = "0";
+            chkContract.Checked = false;
+            rptHours.DataSource = null;
+            rptHours.DataBind();
+
+            // Line select না করা পর্যন্ত data আনার কিছু নেই
+            if (Id(ddlLine) == 0)
+            {
+                gv.DataSource = new DataTable();
+                gv.DataBind();
+                return;
+            }
+
             try
             {
-                DataSet ds = Run("dbo.usp_HP_Load", P("@Date", Date), P("@LineId", Id(ddlLine)), P("@HourNo", Hour),
-                    P("@BuyerId", Id(ddlBuyer)), P("@StyleId", Id(ddlStyle)), P("@PoId", Id(ddlPO)),
-                    P("@Color", ddlColor.SelectedValue), P("@Size", ddlSize.SelectedValue));
-                DataRow s = ds.Tables[0].Rows[0];
-                int hours = Convert.ToInt32(s["TargetHours"]);
-                litHours.Text = hours.ToString();
-                litTarget.Text = s["DailyTarget"].ToString();
-                litMP.Text = s["Manpower"].ToString();
-                litOutput.Text = s["TodayOutput"].ToString();
+                DataSet ds = RunLoad();
+                if (ds.Tables.Count < 3)
+                    throw new Exception("usp_HP_Load must return 3 result sets, but returned " + ds.Tables.Count + ".");
 
-                var saved = ds.Tables[1].Rows.Cast<DataRow>().Select(r => Convert.ToInt32(r["HourNo"])).ToList();
-                rptHours.DataSource = Enumerable.Range(1, hours).Select(n => new
+                int hours = 0;
+                if (ds.Tables[0].Rows.Count > 0)
+                {
+                    DataRow s = ds.Tables[0].Rows[0];
+                    hours = Num(s["TargetHours"]);
+                    litHours.Text = hours.ToString();
+                    litTarget.Text = Num(s["DailyTarget"]).ToString();
+                    litMP.Text = Num(s["Manpower"]).ToString();
+                    litOutput.Text = Num(s["TodayOutput"]).ToString();
+                }
+
+                var saved = SavedHours(ds);
+                rptHours.DataSource = Enumerable.Range(1, Math.Max(hours, 0)).Select(n => new
                 {
                     No = n,
                     Css = "hr" + (saved.Contains(n) ? " done" : "") + (n == Hour ? " cur" : "")
@@ -93,8 +124,31 @@ namespace Nexa_ERP.Production.SewingProduction
 
                 DataRow old = ds.Tables[2].Rows.Cast<DataRow>().FirstOrDefault(r => r["IsContract"] != DBNull.Value);
                 chkContract.Checked = old != null && Convert.ToBoolean(old["IsContract"]);
+
+                if (hours == 0) ShowAlert("No sewing target found for this Line and Date.");
+                else if (ds.Tables[2].Rows.Count == 0) ShowAlert("Target আছে, কিন্তু এই Line, PO ও Color-এর কোনো Sewing Input পাওয়া যায়নি।");
             }
-            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
+            catch (Exception ex) { ShowError("usp_HP_Load", ex); }
+        }
+
+        DataSet RunLoad()
+        {
+            return Run("dbo.usp_HP_Load", P("@Date", Date), P("@LineId", Id(ddlLine)), P("@HourNo", Hour),
+                P("@BuyerId", Id(ddlBuyer)), P("@StyleId", Id(ddlStyle)), P("@PoId", Id(ddlPO)),
+                P("@Color", ddlColor.SelectedValue), P("@Size", ddlSize.SelectedValue));
+        }
+
+        static int Num(object v) { return v == DBNull.Value ? 0 : Convert.ToInt32(v); }
+
+        static int[] SavedHours(DataSet ds)
+        {
+            return ds.Tables[1].Rows.Cast<DataRow>().Select(r => Num(r["HourNo"])).ToArray();
+        }
+
+        void ShowError(string where, Exception ex)
+        {
+            string safe = Nexa_ERP.Security.ErrorHelper.Safe(ex);   // App_Data/error.log এ লেখা হয়
+            ShowAlert(where + ": " + (ShowSqlError ? ex.Message : safe));
         }
 
         protected void Cascade_Changed(object sender, EventArgs e)
@@ -141,8 +195,7 @@ namespace Nexa_ERP.Production.SewingProduction
                 }
                 if (rows.Rows.Count == 0) { ShowAlert("No rows to save."); return false; }
 
-                bool isNew = !Run("dbo.usp_HP_Load", P("@Date", Date), P("@LineId", Id(ddlLine)), P("@HourNo", Hour))
-                    .Tables[1].Rows.Cast<DataRow>().Any(x => Convert.ToInt32(x["HourNo"]) == Hour);
+                bool isNew = !SavedHours(RunLoad()).Contains(Hour);
                 if (!EnsureSave(isNew)) return false;
 
                 Run("dbo.usp_HP_Save", P("@Date", Date), P("@LineId", Id(ddlLine)), P("@HourNo", Hour),
@@ -152,7 +205,7 @@ namespace Nexa_ERP.Production.SewingProduction
                 return true;
             }
             catch (SqlException ex) when (ex.Number >= 50000) { ShowAlert(ex.Message); return false; }
-            catch (Exception ex) { ShowAlert(Nexa_ERP.Security.ErrorHelper.Safe(ex)); return false; }
+            catch (Exception ex) { ShowError("Save", ex); return false; }
         }
 
         protected void btnSave_Click(object sender, EventArgs e) { if (Save()) LoadData(); }
