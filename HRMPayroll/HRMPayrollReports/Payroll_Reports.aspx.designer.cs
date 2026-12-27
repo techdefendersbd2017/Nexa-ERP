@@ -204,6 +204,24 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
         protected global::System.Web.UI.WebControls.LinkButton btnOrgReport;
 
         /// <summary>
+        /// btnSalaryData control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.LinkButton btnSalaryData;
+
+        /// <summary>
+        /// btnSalaryExcel control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.LinkButton btnSalaryExcel;
+
+        /// <summary>
         /// btnClear control.
         /// </summary>
         /// <remarks>
@@ -231,6 +249,15 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
         protected global::System.Web.UI.WebControls.Label lblCount;
 
         /// <summary>
+        /// phEmployees control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.PlaceHolder phEmployees;
+
+        /// <summary>
         /// rptEmployees control.
         /// </summary>
         /// <remarks>
@@ -256,5 +283,23 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Literal litPaging;
+
+        /// <summary>
+        /// phSalary control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.PlaceHolder phSalary;
+
+        /// <summary>
+        /// litSalary control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Literal litSalary;
     }
 }

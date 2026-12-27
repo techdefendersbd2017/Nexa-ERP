@@ -111,6 +111,13 @@
             <asp:LinkButton ID="btnOrgReport" runat="server" ClientIDMode="Static" OnClick="btnOrgReport_Click" OnClientClick="return onOrgReportClick();" style="display:none" CssClass="h-9 px-5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium flex items-center gap-2 shadow-sm transition">
                 <i class="fa-solid fa-building text-xs"></i><span>Org Report</span>
             </asp:LinkButton>
+            <%-- Salary Data ও Salary Excel: ডেস্কটপের button1 ও button3। Org Report এর সাথে Alt+O তে দেখায়/লুকায় --%>
+            <asp:LinkButton ID="btnSalaryData" runat="server" ClientIDMode="Static" OnClick="btnSalaryData_Click" style="display:none" CssClass="h-9 px-5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium flex items-center gap-2 shadow-sm transition">
+                <i class="fa-solid fa-table text-xs"></i><span>Salary Data</span>
+            </asp:LinkButton>
+            <asp:LinkButton ID="btnSalaryExcel" runat="server" ClientIDMode="Static" OnClick="btnSalaryExcel_Click" style="display:none" CssClass="h-9 px-5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium flex items-center gap-2 shadow-sm transition">
+                <i class="fa-solid fa-file-excel text-xs"></i><span>Salary Excel</span>
+            </asp:LinkButton>
             <asp:LinkButton ID="btnClear" runat="server" ClientIDMode="Static" OnClick="btnClear_Click" CssClass="h-9 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium flex items-center gap-2 transition">
                 <i class="fa-solid fa-eraser text-xs"></i><span>Clear</span>
             </asp:LinkButton>
@@ -152,6 +159,7 @@
 
             <!-- Data Table Container -->
             <div class="flex-1 p-6 overflow-auto">
+                <asp:PlaceHolder ID="phEmployees" runat="server">
                 <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col h-full">
                     <div class="overflow-x-auto flex-1">
                         <table id="reportTable" class="w-full text-left border-collapse">
@@ -198,6 +206,12 @@
                         </div>
                     </div>
                 </div>
+                </asp:PlaceHolder>
+                <asp:PlaceHolder ID="phSalary" runat="server" Visible="false">
+                    <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-auto h-full">
+                        <asp:Literal ID="litSalary" runat="server" EnableViewState="false" />
+                    </div>
+                </asp:PlaceHolder>
             </div>
         </main>
     </div>
@@ -276,9 +290,17 @@ function showRptLink() {
 // নিচের sessionStorage কে localStorage করুন)।
 var ORG_KEY = 'attRpt_orgBtnVisible';
 
+var ORG_BUTTONS = ['btnOrgReport', 'btnSalaryData', 'btnSalaryExcel'];
+
+function showOrgButtons(show) {
+    ORG_BUTTONS.forEach(function (id) {
+        var b = document.getElementById(id);
+        if (b) b.style.display = show ? 'flex' : 'none';
+    });
+}
+
 function setOrgBtn(show) {
-    var b = document.getElementById('btnOrgReport');
-    if (b) b.style.display = show ? 'flex' : 'none';
+    showOrgButtons(show);
     try { sessionStorage.setItem(ORG_KEY, show ? '1' : '0'); } catch (err) { }
 }
 
@@ -291,10 +313,7 @@ function orgBtnVisible() {
 (function restoreOrgBtn() {
     var saved = null;
     try { saved = sessionStorage.getItem(ORG_KEY); } catch (err) { }
-    if (saved === '1') {
-        var b = document.getElementById('btnOrgReport');
-        if (b) b.style.display = 'flex';
-    }
+    if (saved === '1') showOrgButtons(true);
 })();
 
 document.addEventListener('keydown', function (e) {
