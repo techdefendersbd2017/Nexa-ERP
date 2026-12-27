@@ -15,7 +15,7 @@ namespace Nexa_ERP.Inventory
     ///   Requisition → (Purchase Manager) PO → (Store) Goods Receive → Stock Ledger
     /// শুধু সেই PO দেখা ও Receive করা যায় যার Receiving Store এ লগইন User এর CanReceive Permission আছে।
     /// </summary>
-    public partial class GoodsReceive : System.Web.UI.Page
+    public partial class GoodsReceive : Nexa_ERP.Security.SecurePage
     {
         SqlConnection con;
         DatabaseConnectionMerchandising conn = new DatabaseConnectionMerchandising();
@@ -301,6 +301,8 @@ namespace Nexa_ERP.Inventory
         // =============================================================
         protected void btnReceive_Click(object sender, EventArgs e)
         {
+            if (!EnsureAdd()) return;
+
             int poId;
             if (!int.TryParse(hfPoId.Value, out poId)) { ShowAlert("No purchase order selected."); return; }
 
@@ -352,6 +354,7 @@ namespace Nexa_ERP.Inventory
         protected void ListView3_ItemCommand(object sender, ListViewCommandEventArgs e)
         {
             if (e.CommandName != "CancelRcv") return;
+            if (!EnsureDelete()) return;
 
             int poId;
             if (!int.TryParse(hfPoId.Value, out poId)) return;
