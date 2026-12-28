@@ -12,7 +12,7 @@ using System.Web.UI.WebControls;
 
 namespace Nexa_ERP.Production.SewingProduction
 {
-    public partial class DailySewingTarget : System.Web.UI.Page
+    public partial class DailySewingTarget : Nexa_ERP.Security.SecurePage
     {
         // 1-2 PM is lunch. All calculations are in the stored procedures.
         private static readonly int[] SlotStartHour = { 8, 9, 10, 11, 12, 14, 15, 16 };
@@ -89,7 +89,8 @@ namespace Nexa_ERP.Production.SewingProduction
         {
             var s = HttpContext.Current != null ? HttpContext.Current.Session : null;
             int i;
-            return s != null && s["UserId"] != null && int.TryParse(s["UserId"].ToString(), out i) ? i : 0;
+            if (s == null) return 0;
+            return int.TryParse(Convert.ToString(s["User_ID"] ?? s["UserId"]), out i) ? i : 0;
         }
 
         private static DataSet Run(string sp, params SqlParameter[] p)
@@ -163,11 +164,14 @@ namespace Nexa_ERP.Production.SewingProduction
         {
             hfUserId.Value = UserId.ToString();
             LoadRights();
+            // Working Hours ৮ এর বেশি হলে Skip করার মেসেজ; OK দিলে Target এন্ট্রি হবে
+            btnAdd.OnClientClick = "var h=parseFloat(document.getElementById('txtWorkHours').value)||0;"
+                + "return h<=8 || confirm('Planning Hour ' + h + ' ঘণ্টা, যা ৮ ঘণ্টার বেশি। Skip করে Target এন্ট্রি নেবেন?');";
             if (!IsPostBack)
             {
                 txtTargetDate.Text = DateTime.Today.ToString("yyyy-MM-dd");
-                txtFromDate.Text = DateTime.Today.AddDays(-30).ToString("yyyy-MM-dd");
-                txtToDate.Text = DateTime.Today.AddDays(7).ToString("yyyy-MM-dd");
+                txtFromDate.Text = DateTime.Today.AddDays(-7).ToString("yyyy-MM-dd");
+                txtToDate.Text = DateTime.Today.ToString("yyyy-MM-dd");
                 LoadFloors();
                 LoadList();
                 ClearEntry();
@@ -188,7 +192,8 @@ namespace Nexa_ERP.Production.SewingProduction
             chkManual.Enabled = R.CanOverride;
             chkCapOverride.Visible = R.CanOverride;
 
-            lblStatus.Text = s;
+            // Approve বাটন না দেখালে কারণটি Status-এর পাশেই দেখা যাবে
+            lblStatus.Text = s == "Submitted" && !R.CanApprove ? s + " (Approve অনুমতি নেই, User ID: " + UserId + ")" : s;
             string color = s == "Approved" ? "bg-green-100 text-green-700" : s == "Submitted" ? "bg-blue-100 text-blue-700"
                          : s == "Rejected" ? "bg-red-100 text-red-600" : s == "Revised" ? "bg-amber-100 text-amber-700" : "bg-gray-200 text-gray-700";
             lblStatus.CssClass = "px-3 py-0.5 rounded-full font-semibold " + color;
@@ -270,30 +275,6 @@ namespace Nexa_ERP.Production.SewingProduction
                 fromFloor || fromLine ? 0 : SelInt(ddlBuyer),
                 fromStyle || fromOrder ? SelInt(ddlStyle) : 0,
                 fromOrder ? SelInt(ddlOrder) : 0, null);
-            if (fromFloor) CheckLines();
-            else if (fromLine) CheckBuyers();
-        }
-
-        // Dropdown খালি থাকলে কারণটা user-কে জানানো
-        private void CheckLines()
-        {
-            if (SelInt(ddlFloor) > 0 && ddlLine.Items.Count <= 1)
-                ShowMessage("এই Floor-এ কোনো Active Sewing Line নেই। Line setup চেক করুন।", false);
-        }
-
-        private void CheckBuyers()
-        {
-            int line = SelInt(ddlLine);
-            if (line == 0) return;
-            try
-            {
-                DataTable dt = Run("dbo.usp_SewingTarget_GetBuyers", P("@LineId", line)).Tables[0];
-                if (dt.Rows.Count == 0)
-                    ShowMessage("এই Line-এর জন্য কোনো Buyer পাওয়া যায়নি। Approved Production Plan অথবা Active Order আছে কিনা দেখুন।", false);
-                else if (dt.Columns.Contains("IsPlanned") && !Convert.ToBoolean(dt.Rows[0]["IsPlanned"]))
-                    ShowMessage("এই Line-এ Approved Production Plan নেই, তাই সব Active Order দেখানো হচ্ছে।", true);
-            }
-            catch (Exception ex) { ShowMessage("Could not load buyers. " + ex.Message, false); }
         }
 
         private void LoadList()
@@ -301,8 +282,8 @@ namespace Nexa_ERP.Production.SewingProduction
             try
             {
                 DateTime f, t;
-                if (!DateTime.TryParse(txtFromDate.Text, out f)) f = DateTime.Today.AddDays(-30);
-                if (!DateTime.TryParse(txtToDate.Text, out t)) t = DateTime.Today.AddDays(7);
+                if (!DateTime.TryParse(txtFromDate.Text, out f)) f = DateTime.Today.AddDays(-7);
+                if (!DateTime.TryParse(txtToDate.Text, out t)) t = DateTime.Today;
                 gvList.DataSource = Run("dbo.usp_SewingTarget_GetList", P("@FromDate", f), P("@ToDate", t)).Tables[0];
                 gvList.DataBind();
             }
@@ -392,7 +373,7 @@ namespace Nexa_ERP.Production.SewingProduction
                 chkManual.Checked = it.IsManual;
                 txtManualTarget.Text = it.DailyTarget.ToString();
                 txtRemarks.Text = it.Remarks;
-                for (int i = 0; i < 8; i++) { HourBox(i + 1).Text = it.Hourly[i].ToString(); HourChk(i + 1).Checked = it.Hourly[i] > 0; }
+                for (int i = 0; i < 8; i++) { HourBox(i + 1).Text = it.Hourly[i].ToString(); HourChk(i + 1).Checked = it.Hourly[i] > 0 || it.Hourly.All(q => q == 0); }
                 ShowMessage("Row loaded. Change values and click Add to update the row.", true);
             }
         }
@@ -480,6 +461,8 @@ namespace Nexa_ERP.Production.SewingProduction
             if (floor == 0 || line == 0) { ShowMessage("Select Floor and Line.", false); return false; }
             if (Items.Count == 0) { ShowMessage("Add at least one style allocation.", false); return false; }
 
+            if (!EnsureSave(CurTargetId == 0)) return false;
+
             try
             {
                 var conn = new DatabaseConnectionMerchandising();
@@ -534,13 +517,7 @@ namespace Nexa_ERP.Production.SewingProduction
             catch (Exception ex) { ShowMessage(action + " failed. " + ex.Message, false); }
         }
 
-        protected void btnSubmit_Click(object sender, EventArgs e)
-        {
-            if (!DoSave(null, true)) return;
-            SetStatus("Submit");
-            if (CurStatus == "Submitted" && !R.CanApprove)
-                ShowMessage("Submit হয়েছে। Approve না হওয়া পর্যন্ত Hourly Production পেজে আসবে না, আর আপনার Approve অনুমতি নেই।", true);
-        }
+        protected void btnSubmit_Click(object sender, EventArgs e) { if (DoSave(null, true)) SetStatus("Submit"); }
         protected void btnApprove_Click(object sender, EventArgs e) { if (CurTargetId > 0) SetStatus("Approve"); }
         protected void btnReject_Click(object sender, EventArgs e) { if (CurTargetId > 0) SetStatus("Reject"); }
 

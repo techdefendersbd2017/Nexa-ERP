@@ -9,17 +9,24 @@ namespace Nexa_ERP.Approval.IE
 {
     public partial class SewingTargetPermission : System.Web.UI.Page
     {
-        // অন্য admin পেজগুলোর মতো। আপনার Admin Role Id আলাদা হলে বদলান।
         private const int AdminRoleId = 1;
 
+        // অনুমতি পাবে: Developer, অথবা Admin Role (ইউজারের যেকোনো Role), অথবা এই ফর্মে Edit অনুমতি আছে এমন Role
         private bool IsAdmin
         {
             get
             {
-                if (Session["UserId"] == null) return false;
+                if (Session["User_ID"] == null) return false;
                 if (BranchMenuGuard.IsDeveloper(Session["User_ID"])) return true;
-                int role;
-                return int.TryParse(Convert.ToString(Session["RoleId"]), out role) && role == AdminRoleId;
+
+                int adminRoles = AccessControl.Scalar(
+                    @"SELECT COUNT(*) FROM dbo.UserToRolePermission
+                      WHERE User_ID=@U AND Branch_ID=@B AND Role_ID=@R AND Permission_Status=1",
+                    new SqlParameter("@U", Convert.ToInt32(Session["User_ID"])),
+                    new SqlParameter("@B", Convert.ToInt32(Session["BranchId"])),
+                    new SqlParameter("@R", AdminRoleId));
+
+                return adminRoles > 0 || AccessControl.CurrentPage().Edit;
             }
         }
 

@@ -72,7 +72,7 @@ body{background:#eef2f6;font-size:13px}
     <div class="col-6 col-md"><label class="form-label">Size</label><asp:DropDownList ID="ddlSize" runat="server" CssClass="form-select" AutoPostBack="true" OnSelectedIndexChanged="Filter_Changed" /></div>
   </div>
   <div class="table-responsive">
-    <asp:GridView ID="gv" runat="server" AutoGenerateColumns="false" DataKeyNames="PoId,ColorCode,SizeName" CssClass="table table-bordered table-hover grid mb-0" ShowHeaderWhenEmpty="true" EmptyDataText="Date, Floor ও Line সিলেক্ট করুন।">
+    <asp:GridView ID="gv" runat="server" AutoGenerateColumns="false" DataKeyNames="PoId,ColorCode,SizeName" CssClass="table table-bordered table-hover grid mb-0" ShowHeaderWhenEmpty="true" EmptyDataText="কোনো ডাটা নেই। এই তারিখ ও Line-এর Approved Target আছে কিনা দেখুন।">
       <Columns>
         <asp:BoundField DataField="BuyerName" HeaderText="Buyer" />
         <asp:BoundField DataField="StyleNo" HeaderText="Style" />
