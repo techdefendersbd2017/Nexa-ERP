@@ -522,12 +522,17 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
                 string[] keys = Request.Form.GetValues("rowChk");
                 if (keys == null || keys.Length == 0) { Alert("কমপক্ষে একটি রো সিলেক্ট করুন।"); Reload(); return; }
 
-                if (!chkIn.Checked && !chkOut.Checked) { Alert("In অথবা Out টিক দিন।"); Reload(); return; }
+                // Delete এ In/Out/Time/Full Night কিছুই লাগে না: In ও Out দুটোই Delete হয়
+                bool useIn = isDelete || chkIn.Checked;
+                bool useOut = isDelete || chkOut.Checked;
+                bool fullNight = !isDelete && chkFullNight.Checked;
+
+                if (!useIn && !useOut) { Alert("In অথবা Out টিক দিন।"); Reload(); return; }
 
                 TimeSpan tIn = TimeSpan.Zero, tOut = TimeSpan.Zero;
-                if (chkIn.Checked && !TimeSpan.TryParse(txtInTime.Text, CultureInfo.InvariantCulture, out tIn))
+                if (!isDelete && useIn && !TimeSpan.TryParse(txtInTime.Text, CultureInfo.InvariantCulture, out tIn))
                 { Alert("In Time সঠিক নয়।"); Reload(); return; }
-                if (chkOut.Checked && !TimeSpan.TryParse(txtOutTime.Text, CultureInfo.InvariantCulture, out tOut))
+                if (!isDelete && useOut && !TimeSpan.TryParse(txtOutTime.Text, CultureInfo.InvariantCulture, out tOut))
                 { Alert("Out Time সঠিক নয়।"); Reload(); return; }
 
                 long userId = HRFilters.UserCode;
@@ -551,6 +556,7 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
                 DateTime punchOut = baseDate.Add(tOut);
 
                 int ok = 0;
+                int pending = 0;   // Approval এর অপেক্ষায় থাকা Delete request
                 var fails = new List<string>();
 
                 using (SqlConnection con = conn.openConnection())
@@ -581,12 +587,23 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
                                 cmd.Parameters.Add("@From_Date", SqlDbType.DateTime).Value = r.Value;
                                 cmd.Parameters.Add("@Punch_Time", SqlDbType.DateTime).Value = punchIn;
                                 cmd.Parameters.Add("@Punch_Time2", SqlDbType.DateTime).Value = punchOut;
-                                cmd.Parameters.Add("@in", SqlDbType.Bit).Value = chkIn.Checked;
-                                cmd.Parameters.Add("@out", SqlDbType.Bit).Value = chkOut.Checked;
-                                cmd.Parameters.Add("@full_night", SqlDbType.Bit).Value = chkFullNight.Checked;
+                                cmd.Parameters.Add("@in", SqlDbType.Bit).Value = useIn;
+                                cmd.Parameters.Add("@out", SqlDbType.Bit).Value = useOut;
+                                cmd.Parameters.Add("@full_night", SqlDbType.Bit).Value = fullNight;
                                 cmd.Parameters.Add("@user_ID", SqlDbType.BigInt).Value = userId;
                                 cmd.ExecuteNonQuery();
                                 ok++;   // exception না হলেই সফল (proc এ NOCOUNT থাকলে return value -1 আসে)
+                            }
+                            if (isDelete)
+                            {
+                                using (var count = new SqlCommand(
+                                    "SELECT COUNT(*) FROM Manual_Attendance_Data_Delete_History " +
+                                    "WHERE ID_No = @id AND Work_Date = @d AND Operation_Status = 0", con))
+                                {
+                                    count.Parameters.Add("@id", SqlDbType.BigInt).Value = r.Key;
+                                    count.Parameters.Add("@d", SqlDbType.DateTime).Value = r.Value;
+                                    pending += Convert.ToInt32(count.ExecuteScalar());
+                                }
                             }
                         }
                         catch (Exception ex)
@@ -598,6 +615,10 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
 
                 string what = isDelete ? "Delete" : "Save";
                 string msg = what + " সফল: " + ok + " টি রো";
+                if (isDelete)
+                    msg = pending > 0
+                        ? "Delete request জমা আছে: " + pending + " টি।\nAttendance Delete Approval পেজে Confirm করলে ডাটা ডিলেট হবে।"
+                        : "Approval এর অপেক্ষায় কোনো request নেই। আগে Confirm করা হয়ে থাকলে Approval পেজে Approved লিস্ট দেখুন।";
                 if (fails.Count > 0)
                     msg += "\nব্যর্থ: " + fails.Count + " টি\n" + string.Join("\n", fails.Take(5));
                 Alert(msg);

@@ -1,5 +1,35 @@
 ﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="TableViewer.aspx.cs" Inherits="Nexa_ERP.Tools.TableViewer" %>
 
+<script runat="server">
+    // নির্বাচিত ব্রাঞ্চের ডাটাবেজের নাম
+    private static string BranchDb(string key)
+    {
+        try
+        {
+            return new System.Data.SqlClient.SqlConnectionStringBuilder(Nexa_ERP.Security.BranchContext.BranchConnectionString(key)).InitialCatalog;
+        }
+        catch (Exception)
+        {
+            return "সেট করা নেই";
+        }
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+
+        string branch = System.Convert.ToString(Session["BranchId"]);
+        // অন্য ট্যাবে ব্রাঞ্চ বদলালে আগের ব্রাঞ্চের টেবিল দিয়ে Update হবে না
+        if (IsPostBack && System.Convert.ToString(ViewState["BranchId"]) != branch)
+            ddlDatabase_SelectedIndexChanged(this, e);
+        ViewState["BranchId"] = branch;
+
+        ddlDatabase.Items.FindByValue("ACC").Text = "Accounts (" + BranchDb("Accounts") + ")";
+        ddlDatabase.Items.FindByValue("MER").Text = "Merchandising (" + BranchDb("Merchandising") + ")";
+        ddlDatabase.Items.FindByValue("PAY").Text = "Payroll (" + BranchDb("Payroll") + ")";
+    }
+</script>
+
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head runat="server">
@@ -42,6 +72,7 @@
     <form id="form1" runat="server">
         <div class="wrap">
             <h1>Database Table Viewer</h1>
+            <p class="sub">ব্রাঞ্চ: <strong><%: System.Convert.ToString(Session["BranchName"]) %></strong></p>
             <p class="sub">টেবিল সিলেক্ট করুন, তারপর Load Data চাপুন।</p>
 
             <div class="card">
@@ -53,7 +84,7 @@
                             <asp:ListItem Text="Accounts (nexa_acc)" Value="ACC" Selected="True" />
                             <asp:ListItem Text="Merchandising (NexaDBs)" Value="MER" />
                             <asp:ListItem Text="Payroll (Tech_Pay)" Value="PAY" />
-                            <asp:ListItem Text="Master (NexaMaster)" Value="MST" />
+                            <asp:ListItem Text="Master (NexaMaster) - সব ব্রাঞ্চের" Value="MST" />
                         </asp:DropDownList>
                     </div>
                     <div class="field">

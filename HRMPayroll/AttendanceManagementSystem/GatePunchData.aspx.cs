@@ -5,6 +5,9 @@ using System.Data.SqlClient;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Web;
+using System.Web.Caching;
+using System.Web.Services;
 using System.Web.Script.Serialization;
 using System.Web.UI;
 using Nexa_ERP.Connection;
@@ -30,6 +33,37 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
                 txtFrom.Text = DateTime.Today.ToString("yyyy-MM-dd");
                 txtTill.Text = DateTime.Today.ToString("yyyy-MM-dd");
             }
+        }
+
+        // পেজে দেখানোর জন্য নির্বাচিত ব্রাঞ্চের ডাটাবেজের নাম
+        protected string DbName(string key)
+        {
+            try
+            {
+                return new SqlConnectionStringBuilder(Nexa_ERP.Security.BranchContext.BranchConnectionString(key)).InitialCatalog;
+            }
+            catch (Exception)
+            {
+                return "(not set)";
+            }
+        }
+
+        /* =========================================================
+           Transfer progress
+           ========================================================= */
+        [WebMethod]
+        public static object GetProgress(string jobId)
+        {
+            var p = HttpRuntime.Cache["punchjob:" + jobId] as object[];
+            if (p == null) return new { found = false };
+            return new { found = true, stage = (string)p[0], done = (int)p[1], total = (int)p[2] };
+        }
+
+        private void SetProgress(string stage, int done, int total)
+        {
+            if (!Regex.IsMatch(hfJobId.Value ?? "", "^j[a-z0-9]{1,40}$")) return;
+            HttpRuntime.Cache.Insert("punchjob:" + hfJobId.Value, new object[] { stage, done, total },
+                null, DateTime.UtcNow.AddMinutes(10), Cache.NoSlidingExpiration);
         }
 
         /* =========================================================
@@ -203,6 +237,8 @@ namespace Nexa_ERP.HRMPayroll.AttendanceManagementSystem
                                     pId.Value = ids[i];
                                     pTime.Value = times[i];
                                     cmd.ExecuteNonQuery();
+                                    if ((i + 1) % 25 == 0 || i + 1 == ids.Count)
+                                        SetProgress("Saving records...", i + 1, ids.Count);
                                 }
                             }
                             tx.Commit();

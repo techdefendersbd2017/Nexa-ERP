@@ -45,13 +45,11 @@ namespace Nexa_ERP.HRMPayroll.HRMApproval
         {
             if (!IsPostBack)
             {
-                // WinForms এর মতো: শুরুতে দুই তারিখেই আজকের তারিখ, গ্রিড খালি
-                string today = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-                txtFromDate.Text = today;
-                txtTillDate.Text = today;
+                // তারিখ খালি = সব তারিখের Pending রেকর্ড। পেজ খুললেই লোড হয়, টিক ছাড়া
+                txtFromDate.Text = "";
+                txtTillDate.Text = "";
                 hfSelIds.Value = "";
-                trEmpty.Visible = false;
-                litPaging.Text = "Showing 0 entries";
+                ShowData(false);
             }
         }
 
@@ -134,6 +132,8 @@ namespace Nexa_ERP.HRMPayroll.HRMApproval
         bool ShowData(bool checkAll)
         {
             DataTable dt;
+            int otherDates = 0;
+            string database = "";
 
             try
             {
@@ -165,7 +165,12 @@ namespace Nexa_ERP.HRMPayroll.HRMApproval
                 using (SqlConnection con = conn.openConnection())
                 {
                     if (con.State != ConnectionState.Open) con.Open();
+                    database = con.Database;
                     dt = QueryRows(con, status, ids, hasFrom, from, hasTill, till);
+
+                    // তারিখের কারণে খালি হলে বাকি তারিখে কতটি আছে
+                    if (dt.Rows.Count == 0 && (hasFrom || hasTill))
+                        otherDates = QueryRows(con, status, ids, false, from, false, till).Rows.Count;
                 }
             }
             catch (Exception ex)
@@ -175,6 +180,11 @@ namespace Nexa_ERP.HRMPayroll.HRMApproval
             }
 
             BindTable(dt, checkAll);
+
+            if (dt.Rows.Count == 0)
+                Toast("ডাটাবেস '" + database + "' এ " + (otherDates > 0
+                    ? "এই তারিখে কোনো রেকর্ড নেই, অন্য তারিখে " + otherDates + " টি আছে। তারিখ ঘর খালি করে Show দিন।"
+                    : "এই Type/ID এর কোনো রেকর্ড পাওয়া যায়নি।"));
             return true;
         }
 

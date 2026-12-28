@@ -87,6 +87,8 @@
     .pd-control:disabled { cursor: not-allowed; }
     textarea.pd-control { resize: vertical; min-height: 90px; }
 
+    .pd-db { padding: 10px 14px; border-radius: 8px; background: #eef5ff; border: 1px solid #cfe0fb; font-size: 0.85rem; }
+
     .pd-hint { margin: 6px 0 0; font-size: 0.78rem; color: var(--text-muted); }
 
     .pd-alert {
@@ -285,6 +287,12 @@
 
                 <div class="pd-left-panel">
                     <div class="pd-fields">
+
+                        <div class="pd-span2 pd-db">
+                            Branch: <strong><%: Convert.ToString(Session["BranchName"]) %></strong><br />
+                            Load from: <strong>ZK <%: DbName("ZK") %></strong> / <strong>Hikvision <%: DbName("Hik") %></strong><br />
+                            Save to: <strong><%: DbName("Payroll") %></strong>
+                        </div>
 
                         <div class="pd-span2">
                             <label for="ddlMachine">Punch Machine Database</label>

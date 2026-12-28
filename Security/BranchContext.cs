@@ -102,15 +102,27 @@ namespace Nexa_ERP.Security
         {
             ConnectionStringSettings cs = ConfigurationManager.ConnectionStrings[name];
             if (cs == null || string.IsNullOrWhiteSpace(cs.ConnectionString))
-                throw new ConfigurationErrorsException("Connection string '" + name + "' is missing in ConnectionStrings.config");
+                // ApplicationException হলে ErrorHelper বার্তাটি ইউজারকে দেখায়
+                throw new ApplicationException("Connection string '" + name + "' is missing in ConnectionStrings.config");
             return cs.ConnectionString;
         }
 
         private static SqlConnection Open(string connectionString)
         {
             SqlConnection con = new SqlConnection(connectionString);
-            con.Open();
-            return con;
+            try
+            {
+                con.Open();
+                return con;
+            }
+            catch (SqlException ex)
+            {
+                string database = con.Database;
+                con.Dispose();
+                // আসল error App_Data/error.log এ যায়, পেজে শুধু ডাটাবেজের নাম ও error নম্বর
+                throw new ApplicationException("Cannot connect to database '" + database +
+                    "' (SQL error " + ex.Number + "). " + ErrorHelper.Safe(ex), ex);
+            }
         }
     }
 }
