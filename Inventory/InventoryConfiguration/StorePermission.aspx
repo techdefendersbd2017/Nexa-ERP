@@ -40,7 +40,7 @@
                         </asp:Panel>
                         <asp:Panel ID="pnlUser" runat="server" Visible="false" CssClass="flex flex-col gap-0.5">
                             <label class="text-sm font-medium">User Id</label>
-                            <asp:TextBox ID="txtUserId" runat="server" placeholder="e.g User Id" CssClass="w-full border rounded outline-none border-gray-300 px-2 py-1 focus:border-[#255C8C] shadow-sm"></asp:TextBox>
+                            <asp:TextBox ID="txtUserId" runat="server" placeholder="User Id or Username" CssClass="w-full border rounded outline-none border-gray-300 px-2 py-1 focus:border-[#255C8C] shadow-sm"></asp:TextBox>
                         </asp:Panel>
                         <div class="flex flex-col gap-0.5">
                             <label class="text-sm font-medium">Store</label>
@@ -87,8 +87,8 @@
                             <ItemTemplate>
                                 <tr class="border-b border-gray-200 hover:bg-blue-50">
                                     <td class="px-2 py-1"><span class='px-2 py-0.5 rounded text-xs font-medium <%# Eval("PermType").ToString() == "User" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700" %>'><%# Eval("PermType") %></span></td>
-                                    <td class="px-2 py-1"><%# Eval("Target") %></td>
-                                    <td class="px-2 py-1"><%# Eval("StoreName") %></td>
+                                    <td class="px-2 py-1"><%#: Eval("Target") %></td>
+                                    <td class="px-2 py-1"><%#: Eval("StoreName") %></td>
                                     <td class="px-2 py-1 text-center"><%# Yes(Eval("CanRequisition")) %></td>
                                     <td class="px-2 py-1 text-center"><%# Yes(Eval("CanReceive")) %></td>
                                     <td class="px-2 py-1 text-center"><%# Yes(Eval("CanIssue")) %></td>
@@ -115,3 +115,6 @@ document.querySelectorAll('select.searchable').forEach(function (el) {
 </script>
 </body>
 </html>
+
+
+
