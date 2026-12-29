@@ -521,15 +521,12 @@ namespace Nexa_ERP.Production.SewingProduction
             BindDetails();
             gvHistory.DataSource = null; gvHistory.DataBind();
         }
-
         protected void btnSearch_Click(object sender, EventArgs e) { LoadList(); }
-
         protected void gvList_SelectedIndexChanged(object sender, EventArgs e)
         {
             LoadTarget(Convert.ToInt32(gvList.SelectedDataKey.Value));
             ScriptManager.RegisterStartupScript(this, GetType(), "page", "setPage('Form');", true);
         }
-
         private void ShowMessage(string message, bool ok)
         {
             ScriptManager.RegisterStartupScript(this, GetType(), "msg_" + Guid.NewGuid().ToString("N"),
