@@ -63,8 +63,8 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
         static readonly string[] BnMonths = { "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর" };
         static readonly CultureInfo CI = CultureInfo.InvariantCulture;
 
-        // PDF এর মতো প্রতি পৃষ্ঠায় ১০টি সারি (শেষ পৃষ্ঠায় "মোট" সারিও একটি সারি ধরা হয়)
-        const int RowsPerPage = 10;
+        // PDF এর মতো প্রতি পৃষ্ঠায় ৭টি সারি (শেষ পৃষ্ঠায় "মোট" সারিও একটি সারি ধরা হয়)
+        const int RowsPerPage = 7;
 
         // ওভার টাইমের "মোট ঘন্টা" কলাম কিভাবে দেখাবে:
         //   true  -> ঘন্টা.মিনিট ফরম্যাট (২ ঘন্টা ৩০ মিনিট = ২.৩০)  [পেরোলের প্রচলিত নিয়ম]

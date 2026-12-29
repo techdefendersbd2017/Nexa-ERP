@@ -41,12 +41,12 @@
         .vt { max-height: 64px; }
         .vt2 { max-height: 46px; }
 
-        tr.dr { height: 54px; }
+        tr.dr { height: 70px; }
         tr.dr td { font-size: 9.5px; text-align: center; vertical-align: middle; }
         tr.dr td.l { text-align: left; vertical-align: top; padding: 2px; }
         td.b { font-weight: bold; }
         td.stk { padding: 0; }
-        td.stk .s { height: 17px; line-height: 17px; border-bottom: 1px solid #000; text-align: center; font-size: 9.5px; white-space: nowrap; }
+        td.stk .s { height: 19px; line-height: 19px; border-bottom: 1px solid #000; text-align: center; font-size: 9.5px; white-space: nowrap; }
         td.stk .s:last-child { border-bottom: 0; }
         .rv { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; line-height: 1; white-space: nowrap; }
 

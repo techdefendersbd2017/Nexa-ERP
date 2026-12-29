@@ -42,20 +42,20 @@
         .vt { max-height: 64px; }
         .vt2 { max-height: 46px; }
 
-        tr.dr { height: 54px; }
+        tr.dr { height: 70px; }
         tr.dr td { font-size: 9.5px; text-align: center; vertical-align: middle; }
-        tr.dr td.l { text-align: left; vertical-align: top; padding: 2px; }
+        tr.dr td.l { text-align: left; vertical-align: top; padding: 2px; font-size: 14px !important; line-height: 1.15; }
         td.b { font-weight: bold; }
         td.stk { padding: 0; }
-        td.stk .s { height: 17px; line-height: 17px; border-bottom: 1px solid #000; text-align: center; font-size: 9.5px; white-space: nowrap; }
+        td.stk .s { height: 19px; line-height: 19px; border-bottom: 1px solid #000; text-align: center; font-size: 9.5px; white-space: nowrap; }
         td.stk .s:last-child { border-bottom: 0; }
         .rv { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; line-height: 1; white-space: nowrap; }
 
-        tr.tr td { height: 44px; font-size: 9.5px; font-weight: bold; text-align: center; vertical-align: middle; }
+        tr.tr td { height: 40px; font-size: 9.5px; font-weight: bold; text-align: center; vertical-align: middle; }
         tr.tr td.tl { font-size: 17px; }
 
         /* ---- স্বাক্ষর (ইউজারের তৈরি করা, যত খুশি) ---- */
-        .sign { position: absolute; left: 0; right: 0; bottom: 6mm; display: flex; justify-content: space-between; gap: 8px; padding: 0 4px; font: bold 12px Arial, 'Noto Sans Bengali', 'Kalpurush', sans-serif; }
+        .sign { position: absolute; left: 0; right: 0; bottom: 3mm; display: flex; justify-content: space-between; gap: 8px; padding: 0 4px; font: bold 12px Arial, 'Noto Sans Bengali', 'Kalpurush', sans-serif; }
         .sign div { flex: 0 1 112px; min-width: 0; border-top: 1px solid #000; text-align: center; padding-top: 3px; line-height: 1.15; word-break: break-word; }
 
         /* ---- সারসংক্ষেপ পৃষ্ঠা ---- */

@@ -56,8 +56,8 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
         static readonly string[] BnMonths = { "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর" };
         static readonly CultureInfo CI = CultureInfo.InvariantCulture;
 
-        // PDF এর মতো প্রতি পৃষ্ঠায় ১০টি সারি (শেষ পৃষ্ঠায় "মোট" সারিও একটি সারি ধরা হয়)
-        const int RowsPerPage = 10;
+        // PDF এর মতো প্রতি পৃষ্ঠায় ৭টি সারি (শেষ পৃষ্ঠায় "মোট" সারিও একটি সারি ধরা হয়)
+        const int RowsPerPage = 7;
 
         // ---------- সেটিং (NexaMaster ডাটাবেসে সেভ হয়) ----------
         // একই ReportKey + UserCode এর জন্য: কলামের সেটিং Report_Column_Settings এ, স্বাক্ষরের সেটিং Report_Signature_Settings এ।
