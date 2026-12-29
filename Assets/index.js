@@ -5,6 +5,12 @@
 ];
 
 function navigateTo(pageId) {
+    // নতুন: Login বাটনে ক্লিক করলে ERP-র লগইন পেজ খুলবে
+    if (pageId === 'user-login' || pageId === 'admin-login') {
+        window.location.href = 'Default.aspx';
+        return;
+    }
+
     if (!validPages.includes(pageId)) pageId = 'home';
 
     // Hide all page views (Bootstrap-এ 'd-none' ক্লাস ব্যবহার করা হয়)
