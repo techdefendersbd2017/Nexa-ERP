@@ -76,14 +76,6 @@ namespace Nexa_ERP.Production.SewingProduction
         private string CurStatus { get { return ViewState["Status"] as string ?? "New"; } set { ViewState["Status"] = value; } }
         private int CurTargetId { get { int i; return int.TryParse(hfTargetId.Value, out i) ? i : 0; } set { hfTargetId.Value = value > 0 ? value.ToString() : ""; } }
         private int UserId { get { return CurUser(); } }
-        private bool CanEdit
-        {
-            get
-            {
-                string s = CurStatus;
-                return s == "New" || s == "Draft" || s == "Rejected" || s == "Revised" || s == "Submitted" || (s == "Approved" && R.CanRevise);
-            }
-        }
 
         private static int CurUser()
         {
@@ -164,9 +156,6 @@ namespace Nexa_ERP.Production.SewingProduction
         {
             hfUserId.Value = UserId.ToString();
             LoadRights();
-            // Working Hours ৮ এর বেশি হলে Skip করার মেসেজ; OK দিলে Target এন্ট্রি হবে
-            btnAdd.OnClientClick = "var h=parseFloat(document.getElementById('txtWorkHours').value)||0;"
-                + "return h<=8 || confirm('Planning Hour ' + h + ' ঘণ্টা, যা ৮ ঘণ্টার বেশি। Skip করে Target এন্ট্রি নেবেন?');";
             if (!IsPostBack)
             {
                 txtTargetDate.Text = DateTime.Today.ToString("yyyy-MM-dd");
@@ -182,15 +171,14 @@ namespace Nexa_ERP.Production.SewingProduction
         protected void Page_PreRender(object sender, EventArgs e)
         {
             string s = CurStatus;
-            bool editable = s != "Approved";
-            btnAdd.Enabled = CanEdit;
-            btnSave.Visible = editable;
-            btnSubmit.Visible = editable;
+            btnAdd.Enabled = true;
+            btnSave.Visible = true;
+            btnSubmit.Visible = s != "Approved";
             btnApprove.Visible = s == "Submitted" && R.CanApprove;
             btnReject.Visible = s == "Submitted" && R.CanApprove;
-            btnRevise.Visible = s == "Approved" && R.CanRevise;
-            chkManual.Enabled = R.CanOverride;
-            chkCapOverride.Visible = R.CanOverride;
+            btnRevise.Visible = false;
+            chkManual.Enabled = true;
+            chkCapOverride.Visible = false;
 
             // Approve বাটন না দেখালে কারণটি Status-এর পাশেই দেখা যাবে
             lblStatus.Text = s == "Submitted" && !R.CanApprove ? s + " (Approve অনুমতি নেই, User ID: " + UserId + ")" : s;
@@ -352,7 +340,6 @@ namespace Nexa_ERP.Production.SewingProduction
         {
             int idx;
             if (!int.TryParse(e.CommandArgument as string, out idx) || idx < 0 || idx >= Items.Count) return;
-            if (!CanEdit) { ShowMessage("This target is locked.", false); return; }
 
             if (e.CommandName == "DeleteRow")
             {
@@ -386,16 +373,17 @@ namespace Nexa_ERP.Production.SewingProduction
             decimal hrs, eff;
             decimal.TryParse(Form(txtWorkHours), NumberStyles.Any, CultureInfo.InvariantCulture, out hrs);
             decimal.TryParse(Form(txtEfficiency), NumberStyles.Any, CultureInfo.InvariantCulture, out eff);
+            if (line == 0 || buyer == 0 || style == 0 || po == 0 || color == "")
+            { ShowMessage("Select Line, Buyer, Style, Order and Color.", false); return; }
             int manualQty = 0;
-            if (chkManual.Checked && R.CanOverride && (!int.TryParse(Form(txtManualTarget), out manualQty) || manualQty < 0)) { ShowMessage("Enter a valid manual target.", false); return; }
+            if (chkManual.Checked) int.TryParse(Form(txtManualTarget), out manualQty);
 
             int[] h = new int[8]; bool[] work = new bool[8];
             for (int i = 0; i < 8; i++) { int v; int.TryParse(Form(HourBox(i + 1)), out v); h[i] = v; work[i] = HourChk(i + 1).Checked; }
 
             CalcResult r;
-            try { r = CallCalc(line, buyer, style, po, color, mp, hrs, eff, chkManual.Checked, manualQty, h, work, false, false, true); }
+            try { r = CallCalc(line, buyer, style, po, color, mp, hrs, eff, chkManual.Checked, manualQty, h, work, false, false, false); }
             catch (Exception ex) { ShowMessage("Calculation failed. " + ex.Message, false); return; }
-            if (!string.IsNullOrEmpty(r.Message)) { ShowMessage(r.Message, false); return; }
 
             int skip = EditIdx ?? -1;
             for (int i = 0; i < Items.Count; i++)
@@ -475,7 +463,7 @@ namespace Nexa_ERP.Production.SewingProduction
                     cmd.Parameters.Add("@LineId", SqlDbType.Int).Value = line;
                     cmd.Parameters.Add("@Remarks", SqlDbType.NVarChar, 500).Value = DBNull.Value;
                     cmd.Parameters.Add("@UserId", SqlDbType.Int).Value = UserId;
-                    cmd.Parameters.Add("@AllowOverride", SqlDbType.Bit).Value = chkCapOverride.Checked;
+                    cmd.Parameters.Add("@AllowOverride", SqlDbType.Bit).Value = true;
                     cmd.Parameters.Add("@Reason", SqlDbType.NVarChar, 500).Value = (object)reason ?? DBNull.Value;
                     var pd = cmd.Parameters.Add("@Details", SqlDbType.Structured); pd.TypeName = "dbo.SewingTargetDetailType"; pd.Value = BuildDetailTable();
                     var ph = cmd.Parameters.Add("@Hourly", SqlDbType.Structured); ph.TypeName = "dbo.SewingHourlyType"; ph.Value = BuildHourlyTable();
@@ -494,15 +482,17 @@ namespace Nexa_ERP.Production.SewingProduction
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
-            if (CurStatus == "Approved") { ShowMessage("This target is approved. Use Revise with a reason.", false); return; }
-            DoSave(null, false);
+            string reason = null;
+            if (CurStatus == "Approved")
+            {
+                reason = Form(txtRevisionReason);
+                if (reason == "") reason = "Updated";
+            }
+            DoSave(reason, false);
         }
 
-        protected void btnRevise_Click(object sender, EventArgs e)
-        {
-            if (CurStatus != "Approved") { ShowMessage("Only approved targets are revised.", false); return; }
-            DoSave(Form(txtRevisionReason), false);
-        }
+        // বাটনটি লুকানো, কিন্তু .aspx-এ OnClick আছে বলে মেথডটি রাখতে হবে
+        protected void btnRevise_Click(object sender, EventArgs e) { btnSave_Click(sender, e); }
 
         private void SetStatus(string action)
         {

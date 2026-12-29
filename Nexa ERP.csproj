@@ -621,6 +621,7 @@ function showNotification%28message%29 {
     <Content Include="Production\ProductionReports\DailyCutting_Reports.aspx" />
     <Content Include="Industrial_Engineering\DailyProductionTarget\DailySewingTarget.aspx" />
     <Content Include="Production\SewingProduction\DailyHourlyProduction.aspx" />
+    <Content Include="Production\SewingProduction\SewingLineToLineTransfer.aspx" />
     <Content Include="SchoolManagementSystem\ClassManagement\CreateClass.aspx" />
     <Content Include="SchoolManagementSystem\ExaminationManagement\CreateExamination.aspx" />
     <Content Include="SchoolManagementSystem\ExaminationManagement\MarksEntry.aspx" />
@@ -2132,6 +2133,13 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="Production\SewingProduction\DailyHourlyProduction.aspx.designer.cs">
       <DependentUpon>DailyHourlyProduction.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Production\SewingProduction\SewingLineToLineTransfer.aspx.cs">
+      <DependentUpon>SewingLineToLineTransfer.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Production\SewingProduction\SewingLineToLineTransfer.aspx.designer.cs">
+      <DependentUpon>SewingLineToLineTransfer.aspx</DependentUpon>
     </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="SchoolManagementSystem\ClassManagement\CreateClass.aspx.cs">
