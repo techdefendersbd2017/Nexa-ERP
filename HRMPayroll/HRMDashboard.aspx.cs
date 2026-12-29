@@ -34,10 +34,12 @@ namespace Nexa_ERP.HRMPayroll
             "SELECT COUNT(DISTINCT a.EMP_NO) FROM emp_Attendance a " +
             "WHERE CAST(a.Work_date AS date) = @Today AND a.att_status = 'Absent' AND " + NotHoliday;
         const string SqlHoliday =
-            "SELECT COUNT(DISTINCT ID_no) FROM emp_Attendance " +
+            // আগে: "SELECT COUNT(DISTINCT ID_no) FROM emp_Attendance " +
+            "SELECT COUNT(DISTINCT EMP_NO) FROM emp_Attendance " +
             "WHERE CAST(Work_date AS date) = @Today AND att_status IN ('WO','FH','GH')";
         const string SqlLeave =
-            "SELECT COUNT(DISTINCT ID_no) FROM emp_Attendance " +
+            // আগে: "SELECT COUNT(DISTINCT ID_no) FROM emp_Attendance " +
+            "SELECT COUNT(DISTINCT EMP_NO) FROM emp_Attendance " +
             "WHERE CAST(Work_date AS date) = @Today AND att_status IN ('CL','SL','EL')";
         const string SqlIncrement =
             "SELECT COUNT(DISTINCT ID_No) FROM View_Increment_History WHERE Status_Name = 'Confirm' " +
@@ -53,7 +55,8 @@ namespace Nexa_ERP.HRMPayroll
             "AND Resign_Date >= @MonthStart AND Resign_Date < @MonthEnd";
 
         const string SqlAtt7 =
-            "SELECT CAST(Work_date AS date) AS d, att_status, COUNT(DISTINCT ID_no) AS c FROM emp_Attendance " +
+            // আগে: "SELECT CAST(Work_date AS date) AS d, att_status, COUNT(DISTINCT ID_no) AS c FROM emp_Attendance " +
+            "SELECT CAST(Work_date AS date) AS d, att_status, COUNT(DISTINCT EMP_NO) AS c FROM emp_Attendance " +
             "WHERE Work_date >= @From AND Work_date < @To AND att_status IN ('Present','Late','Absent') " +
             "GROUP BY CAST(Work_date AS date), att_status";
         const string SqlJoin6 =
@@ -261,9 +264,20 @@ namespace Nexa_ERP.HRMPayroll
             }
             catch (Exception ex)
             {
-                errors.Append("• ").Append(title).Append(": ").Append(Server.HtmlEncode(Nexa_ERP.Security.ErrorHelper.Safe(ex))).Append("<br/>");
+                errors.Append("• ").Append(title).Append(": ").Append(Server.HtmlEncode(Nexa_ERP.Security.ErrorHelper.Safe(ex))).Append(Detail(con, ex)).Append("<br/>");
                 return "0";
             }
+        }
+
+        // নতুন: কোন ডাটাবেস, কোন table/column পাওয়া যাচ্ছে না তা দেখায়
+        string Detail(SqlConnection con, Exception ex)
+        {
+            string text = " [DB: " + con.Database + "]";
+            var sql = ex as SqlException;
+            // 207 = Invalid column name, 208 = Invalid object name
+            if (sql != null && (sql.Number == 207 || sql.Number == 208))
+                text += " " + sql.Message;
+            return Server.HtmlEncode(text);
         }
 
         // ---------- চার্ট (নির্বাচিত তারিখ পর্যন্ত) ----------
@@ -286,7 +300,7 @@ namespace Nexa_ERP.HRMPayroll
             }
             catch (Exception ex)
             {
-                errors.Append("• Attendance 7 Days: ").Append(Server.HtmlEncode(Nexa_ERP.Security.ErrorHelper.Safe(ex))).Append("<br/>");
+                errors.Append("• Attendance 7 Days: ").Append(Server.HtmlEncode(Nexa_ERP.Security.ErrorHelper.Safe(ex))).Append(Detail(con, ex)).Append("<br/>");
             }
 
             var days = Enumerable.Range(0, 7).Select(i => attFrom.AddDays(i)).ToList();

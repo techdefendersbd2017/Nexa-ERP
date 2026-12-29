@@ -541,8 +541,8 @@ ORDER BY z_Test_ID.ID_No";
             sb.Append(R41("স্ত্রীর নাম", E(S(r, "Wife_Bangla"))));
             sb.Append(R41("জন্ম তারিখ", D(r, "Date_of_Birth")));
             sb.Append(R41("শিক্ষাগত যোগ্যতা", Edu(r)));
-            sb.Append(A41("বর্তমান ঠিকানা", S(r, "B_Village"), S(r, "B_Post"), S(r, "B_Thana"), S(r, "B_District")));
-            sb.Append(A41("স্থায়ী ঠিকানা", S(r, "B_P_Village"), S(r, "B_P_Post"), S(r, "B_P_Thana"), S(r, "B_P_District")));
+            sb.Append(A41("স্থায়ী ঠিকানা ", S(r, "B_Village"), S(r, "B_Post"), S(r, "B_Thana"), S(r, "B_District")));
+            sb.Append(A41("বর্তমান ঠিকানা", S(r, "B_P_Village"), S(r, "B_P_Post"), S(r, "B_P_Thana"), S(r, "B_P_District")));
             sb.Append(R41("সনাক্তকরণ চিহ্ন (যদি থাকে", ""));
             sb.Append(R41("চাকরিতে নিযুক্তির তারিখ", jd));
             sb.Append(R41("পদের নাম", E(S(r, "Designation_Bangla"))));
@@ -553,10 +553,10 @@ ORDER BY z_Test_ID.ID_No";
 
             // মনোনীত ব্যক্তির ঘর
             string nomCell = "<div>" + nm + "</div><div style='margin:6px 0'>" + Bn(E(S(r, "N_NID"))) + "</div>" +
-                "<table class='ad'><tr><td style='width:30%'>গ্রাম-</td><td>ঃ " + E(S(r, "N_Village_Ba")) + "</td></tr>" +
-                "<tr><td>ডাকঘর</td><td>ঃ " + E(S(r, "N_Post_Ba")) + "</td></tr>" +
-                "<tr><td>থানা</td><td>ঃ " + E(S(r, "N_Thana_Ba")) + "</td></tr>" +
-                "<tr><td>জেলা</td><td>ঃ " + E(S(r, "N_District_Ba")) + "</td></tr></table>";
+                "<table class='ad'><tr><td style='width:30%'>গ্রাম-</td><td>ঃ " + E(S(r, "B_P_Village")) + "</td></tr>" +
+                "<tr><td>ডাকঘর</td><td>ঃ " + E(S(r, "B_P_Post")) + "</td></tr>" +
+                "<tr><td>থানা</td><td>ঃ " + E(S(r, "B_P_Thana")) + "</td></tr>" +
+                "<tr><td>জেলা</td><td>ঃ " + E(S(r, "B_P_District")) + "</td></tr></table>";
             string ageTxt = age != "" ? age + " বছর" : "";
 
             sb.Append("<table class='bd f41t'>");

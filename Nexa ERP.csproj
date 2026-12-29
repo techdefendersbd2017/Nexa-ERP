@@ -467,6 +467,7 @@ function showNotification%28message%29 {
     <Content Include="HRMPayroll\HRMPayrollReports\PayrollReports\SalarySheetBanglaPecockCompliance.aspx" />
     <Content Include="HRMPayroll\HRMPayrollReports\Payroll_Reports.aspx" />
     <Content Include="HRMPayroll\Payrollinformation\BankAccountNumberUpload.aspx" />
+    <Content Include="Index.html" />
     <Content Include="Inventory\GoodsReceive.aspx" />
     <Content Include="Inventory\InventoryConfiguration\StorePermission.aspx" />
     <Content Include="Inventory\StoreReports\StockReport.aspx" />
