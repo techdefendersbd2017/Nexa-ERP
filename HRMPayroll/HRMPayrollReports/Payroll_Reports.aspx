@@ -42,6 +42,9 @@
         /* ListBox (multiple): JS সফল হলে লুকানো হয়; JS ব্যর্থ হলে এটিই কাজ করে (Ctrl+Click) */
         select.ms-src{width:100%;min-height:32px;font-size:13px;border:1px solid #d9dce5;border-radius:6px}
 
+        /* Searchable single-select (Report Type) */
+        select.ss-src{display:block;width:100%;height:32px;font-size:13px;border:1px solid #d9dce5;border-radius:6px;padding:0 6px;color:#1e293b}
+
         .panel{position:absolute;left:0;top:calc(100% + 4px);min-width:100%;width:260px;background:#fff;border:1px solid #e2e8f0;
                border-radius:8px;box-shadow:0 10px 25px -5px rgba(15,23,42,.18),0 4px 10px -6px rgba(15,23,42,.12);z-index:60}
         .panel.right{left:auto;right:0}
@@ -54,7 +57,7 @@
         .panel .pl{max-height:224px;overflow-y:auto;padding:6px}
         .panel .sec{font-size:11px;font-weight:600;color:#64748b;padding:6px 8px 4px}
         .panel .it{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:6px;font-size:13px;color:#1e293b;cursor:pointer}
-        .panel .it:hover{background:#f1f5f9}
+        .panel .it:hover,.panel .it.hl{background:#f1f5f9}
         .panel .it.sel-single{background:#eff6ff;color:#1d4ed8;font-weight:500}
         .panel .empty{padding:14px 8px;font-size:12px;color:#94a3b8;text-align:center}
         .cb{width:16px;height:16px;border-radius:4px;border:1.5px solid #cbd5e1;background:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff;font-size:9px}
@@ -91,7 +94,7 @@
                     <div class="dt-wrap"><asp:TextBox ID="txtFromDate" runat="server" ClientIDMode="Static" CssClass="fld date" placeholder="Pick a date" autocomplete="off" onfocus="this.type='date'; try{this.showPicker()}catch(e){}" onblur="if(!this.value)this.type='text'" /><i class="fa-regular fa-calendar"></i></div></div>
                 <div><label class="lbl sm">Till Date</label>
                     <div class="dt-wrap"><asp:TextBox ID="txtTillDate" runat="server" ClientIDMode="Static" CssClass="fld date" placeholder="Pick a date" autocomplete="off" onfocus="this.type='date'; try{this.showPicker()}catch(e){}" onblur="if(!this.value)this.type='text'" /><i class="fa-regular fa-calendar"></i></div></div>
-                <div><label class="lbl">Report Type</label><asp:DropDownList ID="ddRType" runat="server" ClientIDMode="Static" CssClass="fld" />
+                <div><label class="lbl">Report Type</label><asp:DropDownList ID="ddRType" runat="server" ClientIDMode="Static" CssClass="ss-src" />
                     <%-- Report Type বাছলে এখানে সেই রিপোর্টের লিংক দেখায় (JS দিয়ে, পোস্টব্যাক ছাড়াই) --%>
                     <div id="lblRptLink" class="rptlink"></div></div>
                 <div><label class="lbl">Multi ID No</label>
@@ -239,13 +242,13 @@ function collectIds() {
 }
 
 // Report View ও Org Report দুটোর জন্য একই লজিক, শুধু তালিকা (map) আলাদা।
-// map = { "Report_Code": কর্মচারী-লাগবে-কিনা }, সার্ভার (code-behind এর Page_PreRender) থেকে আসে।
-// তাই নতুন রিপোর্ট যোগ করলে এখানে কিছু বদলাতে হয় না, শুধু টেবিলে লিংক দিলেই হয়।
+// map = { "Report_ID": কর্মচারী-লাগবে-কিনা }, সার্ভার (code-behind এর Page_PreRender) থেকে আসে।
+// তাই নতুন রিপোর্ট যোগ করলে এখানে কিছু বদলাতে হয় না, শুধু Report_Design এ লিংক দিলেই হয়।
 function openReportCheck(map) {
     collectIds();
     const f = document.forms[0];
     const dd = document.getElementById('ddRType');
-    const code = (dd.value || '').trim();        // Report_Code দিয়ে মেলানো হয়
+    const code = (dd.value || '').trim();        // Report_ID দিয়ে মেলানো হয়
 
     // লিংক নেই: নতুন ট্যাব নয়, এই পেজেই চলবে (নইলে HRMReports নিজেই নতুন ট্যাবে খুলে যায়)
     if (!Object.prototype.hasOwnProperty.call(map, code)) return true;
@@ -260,14 +263,14 @@ function openReportCheck(map) {
     return true;
 }
 
-// Report View: Soft_Reports এর Reports_Name_Comp কলামের লিংক নতুন ট্যাবে খোলে
+// Report View: Report_Design এর Design_Url কলামের লিংক নতুন ট্যাবে খোলে
 function onReportClick() { return openReportCheck(window.RESOLVED_REPORTS || {}); }
 
-// Org Report: Soft_Reports এর ReportPageLink কলামের লিংক নতুন ট্যাবে খোলে
+// Org Report: Report_Design এর Compliance_Url কলামের লিংক নতুন ট্যাবে খোলে
 function onOrgReportClick() { return openReportCheck(window.RESOLVED_ORG_REPORTS || {}); }
 
 // ---------- Report Type বাছার পর লিংক দেখানো ----------
-// window.REPORT_LINKS / window.ORG_LINKS সার্ভার (Page_PreRender) থেকে আসে: { "Report_Code": "লিংক" }
+// window.REPORT_LINKS / window.ORG_LINKS সার্ভার (Page_PreRender) থেকে আসে: { "Report_ID": "লিংক" }
 function showRptLink() {
     var dd = document.getElementById('ddRType');
     var box = document.getElementById('lblRptLink');
@@ -278,7 +281,7 @@ function showRptLink() {
     function line(label, v) {
         return label + ': ' + (v ? '<b>' + esc(v) + '</b>' : '<span class="none">লিংক নেই</span>');
     }
-    box.innerHTML = 'Code: <b>' + esc(code || '-') + '</b><br>' +
+    box.innerHTML = 'Report ID: <b>' + esc(code || '-') + '</b><br>' +
         line('Report View', rl) + '<br>' +
         line('Org Report', ol);
 }
@@ -399,8 +402,117 @@ function initMulti() {
     });
 }
 
+// ---------- Searchable single-select (Report Type): DropDownList → সার্চ বক্সসহ প্যানেল ----------
+// টাইপ করলে তালিকা ফিল্টার হয়; ↑ ↓ দিয়ে ঘুরে Enter চাপলে বাছাই হয়; Esc এ বন্ধ হয়।
+function initSingle() {
+    document.querySelectorAll('select.ss-src').forEach(function (sel) {
+        try {
+            var wrap = document.createElement('div');
+            wrap.style.position = 'relative';
+            sel.parentNode.insertBefore(wrap, sel);
+            wrap.appendChild(sel);
+
+            var fld = document.createElement('div');
+            fld.className = 'fld'; fld.tabIndex = 0;
+            fld.innerHTML = '<span class="txt"></span><i class="fa-solid fa-xmark clr" title="Clear"></i><i class="fa-solid fa-chevron-down chev"></i>';
+            wrap.appendChild(fld);
+
+            var panel = document.createElement('div');
+            panel.className = 'panel'; panel.style.display = 'none';
+            panel.innerHTML =
+                '<div class="ps"><i class="fa-solid fa-search"></i><input type="text" placeholder="Type to search..."></div>' +
+                '<div class="pl"></div>';
+            wrap.appendChild(panel);
+
+            var txt = fld.querySelector('.txt'), list = panel.querySelector('.pl'), q = panel.querySelector('input');
+            var visible = [], hl = -1;   // visible: এই মুহূর্তে দেখানো option এর index; hl: কীবোর্ডে হাইলাইট করা সারি
+
+            function placeholder() { return sel.options.length ? sel.options[0].text : '-- Select --'; }
+
+            function render() {
+                var term = q.value.toLowerCase(), html = '';
+                visible = [];
+                for (var i = 0; i < sel.options.length; i++) {
+                    var o = sel.options[i];
+                    if (!o.value) continue;                                   // ফাঁকা (placeholder) option তালিকায় নয়
+                    if (term && o.text.toLowerCase().indexOf(term) < 0) continue;
+                    visible.push(i);
+                }
+                if (hl >= visible.length) hl = visible.length - 1;
+                for (var k = 0; k < visible.length; k++) {
+                    var oo = sel.options[visible[k]];
+                    html += '<div class="it' + (oo.selected ? ' sel-single' : '') + (k === hl ? ' hl' : '') +
+                        '" data-i="' + visible[k] + '"><span>' + esc(oo.text) + '</span></div>';
+                }
+                list.innerHTML = html || '<div class="empty">No matching report</div>';
+
+                var cur = sel.options[sel.selectedIndex];
+                txt.textContent = (cur && cur.value) ? cur.text : placeholder();
+                fld.classList.toggle('has', !!(cur && cur.value));
+
+                var h = list.querySelector('.hl');
+                if (h && h.scrollIntoView) h.scrollIntoView({ block: 'nearest' });
+            }
+
+            function closePanel() {
+                panel.style.display = 'none';
+                fld.classList.remove('open');
+            }
+
+            function openPanel() {
+                document.querySelectorAll('.panel').forEach(function (p) { p.style.display = 'none'; });
+                document.querySelectorAll('.fld.open').forEach(function (f) { f.classList.remove('open'); });
+                panel.style.display = 'block';
+                fld.classList.add('open');
+                q.value = ''; hl = -1; render(); q.focus();
+            }
+
+            function choose(i) {
+                sel.selectedIndex = i;
+                sel.dispatchEvent(new Event('change'));   // লিংক লেবেল হালনাগাদ
+                closePanel();
+                render();
+            }
+
+            list.addEventListener('click', function (e) {
+                var it = e.target.closest('.it'); if (!it) return;
+                choose(+it.getAttribute('data-i'));
+            });
+            fld.querySelector('.clr').addEventListener('click', function (e) {
+                e.stopPropagation();
+                sel.selectedIndex = 0;
+                sel.dispatchEvent(new Event('change'));
+                render();
+            });
+            fld.addEventListener('click', function () {
+                if (panel.style.display === 'none') openPanel(); else closePanel();
+            });
+            fld.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); if (panel.style.display === 'none') openPanel(); }
+            });
+            panel.addEventListener('click', function (e) { e.stopPropagation(); });
+
+            q.addEventListener('input', function () { hl = q.value ? 0 : -1; render(); });
+            q.addEventListener('keydown', function (e) {
+                if (e.key === 'ArrowDown') { e.preventDefault(); if (visible.length) { hl = (hl + 1) % visible.length; render(); } }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); if (visible.length) { hl = (hl <= 0 ? visible.length : hl) - 1; render(); } }
+                else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (hl >= 0 && visible[hl] !== undefined) choose(visible[hl]);
+                    else if (visible.length === 1) choose(visible[0]);
+                }
+                else if (e.key === 'Escape') { e.preventDefault(); closePanel(); fld.focus(); }
+            });
+
+            render();
+            sel.style.display = 'none';          // আসল select লুকানো, কিন্তু সার্ভারে ঠিকই যায়
+        } catch (err) { console.error('single-select init failed for', sel.id, err); sel.style.display = ''; }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     try { initMulti(); } catch (err) { console.error('initMulti error:', err); }
+    try { initSingle(); } catch (err) { console.error('initSingle error:', err); }
 
     // তারিখ ঘরে মান থাকলে date হিসেবে দেখাও
     document.querySelectorAll('input.date').forEach(i => { if (i.value) i.type = 'date'; });

@@ -18,6 +18,11 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
     public partial class Payroll_Reports : System.Web.UI.Page
     {
         PayrollDB conn = new PayrollDB();
+        // রিপোর্ট কনফিগারেশন: Report_Information, Report_Design (NexaMaster)
+        Database_Connection masterConn = new Database_Connection();
+
+        // TODO: Report_Information টেবিলে Payroll Reports ফর্মের Form_ID এখানে দিন (HRMReports এ "192")
+        const string ReportForm_ID = "209";
 
         // পাবলিক ফিল্টার ক্লাস
         HRFilters filters;
@@ -30,11 +35,11 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
         const bool ShowDebug = true;
         readonly List<string> debug = new List<string>();
 
-        // Soft_Reports টেবিলে রিপোর্ট পেজের লিংকের কলাম (Report View বাটন = btnReport)
-        const string LinkColumn = "Reports_Name_Comp";
+        // Report_Design টেবিলে Report View বাটনের লিংকের কলাম
+        const string LinkColumn = "Design_Url";
 
-        // Soft_Reports টেবিলে Org Report পেজের লিংকের কলাম (Alt+O দিয়ে দেখানো btnOrgReport বাটন)
-        const string OrgLinkColumn = "ReportPageLink";
+        // Report_Design টেবিলে Org Report বাটনের লিংকের কলাম
+        const string OrgLinkColumn = "Compliance_Url";
 
         // একই request এ বারবার DB তে না গিয়ে লিংকের তালিকা একবারই লোড
         Dictionary<string, string> reportLinks;
@@ -113,34 +118,38 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
 
             LoadReportTypes();
 
+            if (ddRType.Items.Count == 1 && AllErrors().Count == 0)
+                Toast("No report permission is assigned to your role. Please contact the administrator.");
+
             if (AllErrors().Count > 0)
                 Toast("Option load error: " + string.Join(" | ", AllErrors()));
         }
 
-        // Text = Report_Name, Value = Report_Code (Trim করা)
+        // Text = Report_Name, Value = Report_ID (পারমিশন অনুযায়ী, HRMReports এর মত)
         void LoadReportTypes()
         {
             ddRType.Items.Clear();
+            ddRType.Items.Add(new ListItem("-- Select Report --", ""));
             try
             {
-                using (SqlConnection con = conn.openConnection())
+                using (SqlConnection con = masterConn.openConnection())
+                using (var cmd = new SqlCommand(
+                    "SELECT r.Report_ID, r.Report_Name FROM Report_Information r " +
+                    "INNER JOIN dbo.fn_EffectiveReportPermission(@User_ID,@Branch_ID) rp ON rp.Report_ID=r.Report_ID " +
+                    "WHERE r.Form_ID=@Form_ID AND r.is_active=1 ORDER BY r.SortingNo, r.Report_Name", con))
                 {
-                    if (con.State != ConnectionState.Open) con.Open();
+                    cmd.Parameters.Add("@Form_ID", SqlDbType.VarChar, 50).Value = ReportForm_ID;
+                    cmd.Parameters.Add("@User_ID", SqlDbType.Int).Value = Nexa_ERP.Security.AccessControl.UserId;
+                    cmd.Parameters.Add("@Branch_ID", SqlDbType.Int).Value = Nexa_ERP.Security.BranchContext.VerifiedBranchId();
 
-                    using (var cmd = new SqlCommand(
-                        "SELECT Report_Code, Report_Name FROM Soft_Reports " +
-                        "WHERE Menu=4   ORDER BY Report_Name ASC", con))// AND user_id=@uid
+                    using (SqlDataReader r = cmd.ExecuteReader())
                     {
-                        cmd.Parameters.Add("@uid", SqlDbType.NVarChar, 50).Value = UserCode.ToString();
-
-                        var dt = new DataTable();
-                        using (var da = new SqlDataAdapter(cmd)) da.Fill(dt);
-
-                        foreach (DataRow r in dt.Rows)
+                        while (r.Read())
                         {
-                            string name = Convert.ToString(r["Report_Name"]);
-                            if (string.IsNullOrWhiteSpace(name)) continue;
-                            ddRType.Items.Add(new ListItem(name.Trim(), Convert.ToString(r["Report_Code"]).Trim()));
+                            string name = Convert.ToString(r["Report_Name"]).Trim();
+                            if (name.Length == 0) continue;
+
+                            ddRType.Items.Add(new ListItem(name, Convert.ToString(r["Report_ID"])));
                         }
                     }
                 }
@@ -151,46 +160,45 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             }
         }
 
-        // ===== btnReport: Soft_Reports এর Reports_Name_Comp কলাম থেকে: Report_Code -> রিপোর্ট পেজের লিংক =====
-        // লিংক ফাঁকা থাকলে সেই রিপোর্ট ধরা হয় "রিপোর্ট পেজ নেই", তখন আগের মতোই এই পেজে Show এর কাজ করে।
-        // লিংক এই পেজের ফোল্ডারের সাপেক্ষে লিখুন, যেমন: HRReports/AttendanceReportView.aspx?report=Absent
-        // (অথবা ~/ দিয়ে শুরু করে পুরো পথ)
+        // ===== btnReport: Report_Design.Design_Url থেকে: Report_ID -> রিপোর্ট পেজের লিংক =====
+        // লিংক ফাঁকা থাকলে Report View এই পেজে Show এর কাজ করে।
         Dictionary<string, string> ReportLinks()
         {
             if (reportLinks == null) reportLinks = LoadLinks(LinkColumn, "reportLink");
             return reportLinks;
         }
 
-        // ===== btnOrgReport: Soft_Reports এর ReportPageLink কলাম থেকে: Report_Code -> Org Report পেজের লিংক =====
-        // লিংক লেখার নিয়ম একই।
+        // ===== btnOrgReport: Report_Design.Compliance_Url থেকে: Report_ID -> Org Report পেজের লিংক =====
         Dictionary<string, string> OrgLinks()
         {
             if (orgLinks == null) orgLinks = LoadLinks(OrgLinkColumn, "orgReportLink");
             return orgLinks;
         }
 
-        // Soft_Reports থেকে নির্দিষ্ট কলামের লিংক পড়ে: Report_Code -> লিংক
+        // ডিফল্ট ও সক্রিয় ডিজাইন থেকে নির্দিষ্ট কলামের লিংক পড়ে: Report_ID -> লিংক
         Dictionary<string, string> LoadLinks(string column, string errTag)
         {
             var result = new Dictionary<string, string>();
             try
             {
-                using (SqlConnection con = conn.openConnection())
+                using (SqlConnection con = masterConn.openConnection())
+                using (var cmd = new SqlCommand(
+                    "SELECT r.Report_ID, d.[" + column + "] AS Link FROM Report_Information r " +
+                    "INNER JOIN Report_Design d ON d.Report_ID=r.Report_ID AND d.Is_Default=1 AND d.is_active=1 " +
+                    "INNER JOIN dbo.fn_EffectiveReportPermission(@User_ID,@Branch_ID) rp ON rp.Report_ID=r.Report_ID " +
+                    "WHERE r.Form_ID=@Form_ID AND r.is_active=1", con))
                 {
-                    if (con.State != ConnectionState.Open) con.Open();
+                    cmd.Parameters.Add("@Form_ID", SqlDbType.VarChar, 50).Value = ReportForm_ID;
+                    cmd.Parameters.Add("@User_ID", SqlDbType.Int).Value = Nexa_ERP.Security.AccessControl.UserId;
+                    cmd.Parameters.Add("@Branch_ID", SqlDbType.Int).Value = Nexa_ERP.Security.BranchContext.VerifiedBranchId();
 
-                    using (var cmd = new SqlCommand(
-                        "SELECT Report_Code, [" + column + "] AS Link FROM Soft_Reports WHERE Menu=4", con))
+                    using (SqlDataReader r = cmd.ExecuteReader())
                     {
-                        var dt = new DataTable();
-                        using (var da = new SqlDataAdapter(cmd)) da.Fill(dt);
-
-                        foreach (DataRow r in dt.Rows)
+                        while (r.Read())
                         {
                             string link = Convert.ToString(r["Link"]).Trim();
-                            if (link.Length == 0) continue;
-                            // key Trim করা: char/nchar কলামের শেষের স্পেসে যেন না আটকায়
-                            result[Convert.ToString(r["Report_Code"]).Trim()] = link;
+                            if (link.Length > 0)
+                                result[Convert.ToString(r["Report_ID"])] = link;
                         }
                     }
                 }
@@ -205,7 +213,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
         // নির্বাচিত Report Type এর নাম (Value এখন কোড, তাই Text নিতে হয়)
         string RTypeText()
         {
-            return ddRType.SelectedItem != null ? ddRType.SelectedItem.Text.Trim() : "";
+            return string.IsNullOrEmpty(ddRType.SelectedValue) ? "" : ddRType.SelectedItem.Text.Trim();
         }
 
         // নির্বাচিত Report Type এর কোড (Trim করা)
@@ -227,8 +235,8 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             ShowData();
         }
 
-        // কোন কোন Report Type এর লিংক আছে তার তালিকা (Report_Code ধরে) JS এ পাঠানো হয়।
-        // JS এ আলাদা তালিকা রাখতে হয় না: Soft_Reports এ লিংক দিলেই রিপোর্ট নতুন ট্যাবে খুলবে।
+        // কোন কোন Report Type এর লিংক আছে তার তালিকা (Report_ID ধরে) JS এ পাঠানো হয়।
+        // JS এ আলাদা তালিকা রাখতে হয় না: Report_Design এ লিংক দিলেই রিপোর্ট নতুন ট্যাবে খুলবে।
         // RESOLVED_REPORTS = Report View বাটনের জন্য, RESOLVED_ORG_REPORTS = Org Report বাটনের জন্য।
         protected void Page_PreRender(object sender, EventArgs e)
         {
@@ -258,7 +266,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
             ClientScript.RegisterStartupScript(GetType(), "orgrpts",
                 "window.RESOLVED_ORG_REPORTS=" + ser.Serialize(omap) + ";", true);
 
-            // Report Type বাছার পর লেবেলে দেখানোর জন্য: Report_Code -> আসল লিংক লেখা
+            // Report Type বাছার পর লেবেলে দেখানোর জন্য: Report_ID -> আসল লিংক লেখা
             var rl = new Dictionary<string, string>();
             var ol = new Dictionary<string, string>();
             foreach (ListItem it in ddRType.Items)
@@ -289,7 +297,7 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
                 Toast("Report generated successfully! (Type: " + rt + ")");
         }
 
-        // Org Report: ReportPageLink এর লিংকের পেজ খোলে
+        // Org Report: Compliance_Url এর লিংকের পেজ খোলে
         protected void btnOrgReport_Click(object sender, EventArgs e)
         {
             string code = RTypeCode();
@@ -302,36 +310,9 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports
                 return;
             }
 
-            // ---- সাময়িক ডিবাগ: অ্যাপ কোন ডাটাবেসে যাচ্ছে এবং সেখানে লিংকের মান কী ----
-            // সমস্যা মিটে গেলে এই ব্লক সরিয়ে শুধু Toast রাখুন।
-            string info = "";
-            try
-            {
-                using (SqlConnection con = conn.openConnection())
-                {
-                    if (con.State != ConnectionState.Open) con.Open();
-                    using (var cmd = new SqlCommand(
-                        "SELECT DB_NAME() AS Db, @@SERVERNAME AS Srv, " +
-                        "(SELECT COUNT(*) FROM Soft_Reports WHERE Menu=4) AS Cnt, " +
-                        "(SELECT TOP 1 ISNULL(CAST(ReportPageLink AS nvarchar(300)),'<NULL>') FROM Soft_Reports WHERE LTRIM(RTRIM(Report_Code))=@c) AS Lnk", con))
-                    {
-                        cmd.Parameters.Add("@c", SqlDbType.NVarChar, 50).Value = code;
-                        using (var rd = cmd.ExecuteReader())
-                        {
-                            if (rd.Read())
-                                info = "DB=" + rd["Db"] + ", Server=" + rd["Srv"] +
-                                       ", Menu4 rows=" + rd["Cnt"] + ", Link=[" + rd["Lnk"] + "]";
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                info = "debug error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex);
-            }
-
-            Toast("Org link পাওয়া যায়নি। code=[" + code + "], loaded=" + links.Count +
-                  (loadErrors.Count > 0 ? ", errors: " + string.Join(" | ", loadErrors) : "") + " | " + info);
+            Toast(code.Length == 0
+                ? "একটি রিপোর্ট নির্বাচন করুন।"
+                : "এই রিপোর্টের কোনো Org Report লিংক (Compliance_Url) নেই।");
         }
 
         // টিক দেওয়া ID গুলো: প্রথমে চেকবক্সের name="selId", না পেলে hfSelIds
