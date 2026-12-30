@@ -1,4 +1,5 @@
 ﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="Deahboard.aspx.cs" Inherits="Nexa_ERP.Deahboard" %>
+<%@ Register Src="~/ERPConfiguration/BillingSystem/BillingPopup.ascx" TagPrefix="nx" TagName="BillingPopup" %>
 
 <!DOCTYPE html>
 <html>
@@ -398,6 +399,7 @@
 
     </div>
 
+    <nx:BillingPopup runat="server" ID="billingPopup" />
 </form>
 
 <script>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- এই ফাইলটি কপি করে প্রজেক্টের root এ (Web.config এর পাশে) "Billing.config" নামে রাখুন।
+     Billing.config কখনো Git এ কমিট করবেন না। -->
+<appSettings>
+  <add key="Billing.SmtpHost" value="smtp.gmail.com" />
+  <add key="Billing.SmtpPort" value="587" />
+  <add key="Billing.SmtpUser" value="yourmail@gmail.com" />
+  <add key="Billing.SmtpPassword" value="APP-PASSWORD" />
+  <add key="Billing.SmtpFrom" value="yourmail@gmail.com" />
+</appSettings>

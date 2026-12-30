@@ -2467,6 +2467,85 @@ function showNotification%28message%29 {
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>
     <VSToolsPath Condition="'$(VSToolsPath)' == ''">$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)</VSToolsPath>
   </PropertyGroup>
+  <ItemGroup>
+    <Content Include="ERPConfiguration\BillingSystem\BillDownload.ashx" />
+    <Content Include="ERPConfiguration\BillingSystem\BillGenerate.aspx" />
+    <Content Include="ERPConfiguration\BillingSystem\BillList.aspx" />
+    <Content Include="ERPConfiguration\BillingSystem\BillType.aspx" />
+    <Content Include="ERPConfiguration\BillingSystem\Billing.css" />
+    <Content Include="ERPConfiguration\BillingSystem\BillingPopup.ascx" />
+    <Content Include="ERPConfiguration\BillingSystem\BillingSettings.aspx" />
+    <Content Include="ERPConfiguration\BillingSystem\BillingSetup.aspx" />
+    <Content Include="ERPConfiguration\BillingSystem\ClientLedger.aspx" />
+    <Content Include="ERPConfiguration\BillingSystem\PaymentReceive.aspx" />
+    <Content Include="Billing.config" Condition="Exists('Billing.config')" />
+    <None Include="ERPConfiguration\BillingSystem\SQL\01_BillingSystem.sql" />
+    <Compile Include="ERPConfiguration\BillingSystem\BillDownload.ashx.cs">
+      <DependentUpon>BillDownload.ashx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\BillGenerate.aspx.cs">
+      <DependentUpon>BillGenerate.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\BillGenerate.aspx.designer.cs">
+      <DependentUpon>BillGenerate.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\BillList.aspx.cs">
+      <DependentUpon>BillList.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\BillList.aspx.designer.cs">
+      <DependentUpon>BillList.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\BillType.aspx.cs">
+      <DependentUpon>BillType.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\BillType.aspx.designer.cs">
+      <DependentUpon>BillType.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\BillingData.cs" />
+    <Compile Include="ERPConfiguration\BillingSystem\BillingNotify.cs" />
+    <Compile Include="ERPConfiguration\BillingSystem\BillingPage.cs">
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\BillingPopup.ascx.cs">
+      <DependentUpon>BillingPopup.ascx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\BillingPopup.ascx.designer.cs">
+      <DependentUpon>BillingPopup.ascx</DependentUpon>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\BillingSettings.aspx.cs">
+      <DependentUpon>BillingSettings.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\BillingSettings.aspx.designer.cs">
+      <DependentUpon>BillingSettings.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\BillingSetup.aspx.cs">
+      <DependentUpon>BillingSetup.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\BillingSetup.aspx.designer.cs">
+      <DependentUpon>BillingSetup.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\ClientLedger.aspx.cs">
+      <DependentUpon>ClientLedger.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\ClientLedger.aspx.designer.cs">
+      <DependentUpon>ClientLedger.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\PaymentReceive.aspx.cs">
+      <DependentUpon>PaymentReceive.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\PaymentReceive.aspx.designer.cs">
+      <DependentUpon>PaymentReceive.aspx</DependentUpon>
+    </Compile>
+  </ItemGroup>
   <Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />
   <Import Project="$(VSToolsPath)\WebApplications\Microsoft.WebApplication.targets" Condition="'$(VSToolsPath)' != ''" />
   <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v10.0\WebApplications\Microsoft.WebApplication.targets" Condition="false" />
