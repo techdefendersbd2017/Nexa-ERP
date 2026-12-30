@@ -4,6 +4,7 @@
 <html>
 <head runat="server">
     <title>ERP Dashboard</title>
+    <base href="<%= ResolveUrl("~/") %>" />
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
@@ -403,7 +404,9 @@
 
     document.addEventListener("DOMContentLoaded", function () {
         buildModuleDashboard();
-        autoOpenFromQueryString();
+        buildRoutes();
+        applyRoute();
+        window.addEventListener("popstate", applyRoute);
     });
 
     function buildModuleDashboard() {
@@ -451,6 +454,8 @@
     };
 
     function selectModule(moduleId) {
+        var modLi = document.querySelector('li.module-item[data-module-id="' + moduleId + '"]');
+        if (modLi) go(modLi.getAttribute("data-route"));
 
         document.querySelectorAll(".tree-root > li.module-item").forEach(function (li) {
             li.style.display = (li.getAttribute("data-module-id") === moduleId) ? "" : "none";
@@ -470,7 +475,7 @@
         document.getElementById("pageViewWrapper").style.display = "block";
         document.getElementById("pageTitleBar").innerHTML =
             '<i class="bi bi-info-circle text-primary"></i> Please select a form from the left menu.';
-        document.getElementById("mainFrame").src = "about:blank";
+        setFrame("about:blank");
 
         // ===== [নতুন] এই মডিউলের ড্যাশবোর্ড পেজ থাকলে সেটি দেখানো =====
         var modName = submenu ? (submenu.getAttribute("data-module-name") || "").trim() : "";
@@ -480,11 +485,12 @@
             var bar = document.getElementById("pageTitleBar");
             bar.innerHTML = '<i class="bi bi-speedometer2 text-primary"></i> ';
             bar.appendChild(document.createTextNode(modName + ' / Dashboard'));
-            document.getElementById("mainFrame").src = dashUrl;
+            setFrame(dashUrl);
         }
     }
 
     function backToModules() {
+        go("dashboard");
         document.querySelectorAll(".tree-root > li.module-item").forEach(function (li) {li.style.display = "";
             var link = li.querySelector(":scope > a");
             var submenu = li.querySelector(":scope > ul.submenu");
@@ -495,7 +501,7 @@
         document.getElementById("backToModulesBtn").style.display = "none";
         document.getElementById("moduleDashboard").style.display = "flex";
         document.getElementById("pageViewWrapper").style.display = "none";
-        document.getElementById("mainFrame").src = "about:blank";
+        setFrame("about:blank");
     }
 
     /**
@@ -557,43 +563,90 @@
         document.getElementById('pageViewWrapper').style.display = 'block';
 
         var sep = url.indexOf('?') > -1 ? '&' : '?';
-        document.getElementById("mainFrame").src = url + sep + "user=" + encodeURIComponent(userName);
+        setFrame(url + sep + "user=" + encodeURIComponent(userName));
+        if (el) go(el.getAttribute('data-route'));
     }
 
-    /**
-     * If the dashboard was opened as Deahboard.aspx?form=<url> (i.e. from Ctrl+Click /
-     * "Open in new tab" on a menu link), automatically expand the right module/menu in
-     * the sidebar and load that page into the iframe - so the new tab looks exactly like
-     * the original tab would after clicking that same link.
-     */
-    function autoOpenFromQueryString() {
-        var params = new URLSearchParams(window.location.search);
-        var formUrl = params.get('form');
-        if (!formUrl) return;
+    // ===== URL রাউটিং: dashboard/{module}/{page} =====
+    var isRouting = false;
 
-        var links = document.querySelectorAll('.pages a[data-formurl]');
-        var target = null;
-        links.forEach(function (a) {
-            if (a.getAttribute('data-formurl') === formUrl) target = a;
+    function slug(text) {
+        return text.trim().toLowerCase()
+            .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
+            .replace(/^-+|-+$/g, '');
+    }
+
+    function buildRoutes() {
+        var used = {};
+        function unique(route) {
+            var result = route, n = 2;
+            while (used[result]) result = route + '-' + n++;
+            used[result] = true;
+            return result;
+        }
+
+        document.querySelectorAll('.tree-root > li.module-item').forEach(function (modLi) {
+            var submenu = modLi.querySelector(':scope > ul.submenu');
+            var modRoute = unique('dashboard/' + slug(submenu.getAttribute('data-module-name')));
+            modLi.setAttribute('data-route', modRoute);
+
+            modLi.querySelectorAll('.pages a[data-formurl]').forEach(function (a) {
+                var route = unique(modRoute + '/' + slug(a.textContent));
+                a.setAttribute('data-route', route);
+                a.setAttribute('href', route);
+            });
+        });
+    }
+
+    function currentRoute() {
+        var basePath = new URL(document.baseURI).pathname;
+        return decodeURIComponent(location.pathname.substring(basePath.length)).replace(/\/+$/, '');
+    }
+
+    // ব্রাউজারের অ্যাড্রেস বার বদলায় (পেজ রিলোড ছাড়া)
+    function go(route) {
+        if (!isRouting && route && currentRoute() !== route) history.pushState(null, '', route);
+    }
+
+    // iframe-এর নিজের history যোগ হবে না, তাই Back বাটন ঠিকমতো কাজ করবে
+    function setFrame(url) {
+        var frame = document.getElementById('mainFrame');
+        frame.contentWindow.location.replace(new URL(url, document.baseURI).href);
+    }
+
+    // রিফ্রেশ, বুকমার্ক, Back/Forward এবং পুরনো ?form= লিংক
+    function applyRoute() {
+        var route = currentRoute().toLowerCase();
+        var formUrl = new URLSearchParams(location.search).get('form');
+        var links = Array.from(document.querySelectorAll('.pages a[data-formurl]'));
+
+        // অনুমোদিত মেনুতে না থাকলে কিছুই লোড হবে না
+        var target = links.find(function (a) {
+            return formUrl ? a.getAttribute('data-formurl') === formUrl
+                           : a.getAttribute('data-route') === route;
         });
 
-        // অনুমোদিত মেনুতে না থাকলে কিছুই লোড হবে না (?form= দিয়ে script/বাইরের লিংক ঢোকানো বন্ধ)
-        if (!target) return;
+        var modRoute = route.split('/').slice(0, 2).join('/');
+        var moduleLi = target ? target.closest('li.module-item')
+            : Array.from(document.querySelectorAll('li.module-item')).find(function (li) {
+                  return li.getAttribute('data-route') === modRoute;
+              });
 
-        var moduleLi = target.closest('li.module-item');
-        if (moduleLi) {
-            selectModule(moduleLi.getAttribute('data-module-id'));
-        }
-
-        var pagesUl = target.closest('.pages');
-        if (pagesUl) {
+        isRouting = true;
+        backToModules();
+        if (moduleLi) selectModule(moduleLi.getAttribute('data-module-id'));
+        if (target) {
+            var pagesUl = target.closest('.pages');
             pagesUl.style.display = 'block';
-            var menuLink = pagesUl.previousElementSibling;
-            var icon = menuLink ? menuLink.querySelector('.toggle-icon') : null;
+            var icon = pagesUl.previousElementSibling.querySelector('.toggle-icon');
             if (icon) icon.classList.add('rotate');
+            openFormInDashboard(target.getAttribute('data-formurl'), target);
         }
+        isRouting = false;
 
-        openFormInDashboard(formUrl, target);
+        var clean = target ? target.getAttribute('data-route')
+            : moduleLi ? moduleLi.getAttribute('data-route') : 'dashboard';
+        history.replaceState(null, '', clean);
     }
 
     function toggleMenu(id, el) {

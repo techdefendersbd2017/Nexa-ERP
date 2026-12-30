@@ -26,6 +26,10 @@ namespace Nexa_ERP
                 return;
             }
             User_ID = Session["User_ID"].ToString();
+
+            // /dashboard/... ঠিকানা থেকেও Logout postback যেন ঠিক থাকে
+            Form.Action = Request.RawUrl;
+
             try
             {
                 con = conn.openConnection();
@@ -126,7 +130,7 @@ namespace Nexa_ERP
                 Expires = DateTime.Now.AddDays(-1),
                 HttpOnly = true
             });
-            Response.Redirect("Default.aspx");
+            Response.Redirect("~/Default.aspx");
         }
 
         private void ShowError(Exception ex)

@@ -11,6 +11,14 @@ namespace Nexa_ERP
         {
             // অন্য সাইটের iframe-এ এই ERP খোলা যাবে না
             Response.AppendHeader("X-Frame-Options", "SAMEORIGIN");
+
+            // /dashboard/{module}/{page} ঠিকানায় ড্যাশবোর্ড পেজই চলবে
+            string path = Request.AppRelativeCurrentExecutionFilePath + Request.PathInfo;
+            if (path.Equals("~/dashboard", StringComparison.OrdinalIgnoreCase) ||
+                path.StartsWith("~/dashboard/", StringComparison.OrdinalIgnoreCase))
+            {
+                Context.RewritePath("~/Deahboard.aspx");
+            }
         }
 
         // AcquireRequestState ব্যবহার করা হয়েছে, যাতে [WebMethod] কলও (ScriptModule চালানোর আগে) যাচাই হয়
