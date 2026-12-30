@@ -24,6 +24,15 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting
         protected global::System.Web.UI.HtmlControls.HtmlForm form1;
 
         /// <summary>
+        /// ScriptManager1 control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.ScriptManager ScriptManager1;
+
+        /// <summary>
         /// hfPolicyId control.
         /// </summary>
         /// <remarks>
@@ -31,15 +40,6 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.HiddenField hfPolicyId;
-
-        /// <summary>
-        /// txtPolicyId control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtPolicyId;
 
         /// <summary>
         /// txtPolicyName control.
@@ -87,6 +87,15 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting
         protected global::System.Web.UI.WebControls.TextBox txtMedicalPercent;
 
         /// <summary>
+        /// txtFoodAllowance control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtFoodAllowance;
+
+        /// <summary>
         /// txtConveyancePercent control.
         /// </summary>
         /// <remarks>
@@ -96,13 +105,31 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting
         protected global::System.Web.UI.WebControls.TextBox txtConveyancePercent;
 
         /// <summary>
-        /// txtFoodAllowance control.
+        /// ddlAbsentDeduction control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtFoodAllowance;
+        protected global::System.Web.UI.WebControls.DropDownList ddlAbsentDeduction;
+
+        /// <summary>
+        /// txtDays control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtDays;
+
+        /// <summary>
+        /// ddlOTRate control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlOTRate;
 
         /// <summary>
         /// chkIsActive control.

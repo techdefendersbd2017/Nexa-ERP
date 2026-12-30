@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
-using System.Linq;
+using System.Globalization;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
@@ -12,173 +12,168 @@ namespace Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting
 {
     public partial class CreateSalaryBreakdownPolicy : System.Web.UI.Page
     {
-        SqlConnection con;
         PayrollDB conn = new PayrollDB();
-        SqlCommand cmd;
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (!IsPostBack)
-            {
-                string user = Request.QueryString["user"];
-                LoadBrackdownRulls();
-            }
-        }
-        private void LoadBrackdownRulls()
-        {
-            try
-            {
-                con = conn.openConnection();
-                {
-                    SqlDataAdapter da = new SqlDataAdapter("SELECT * FROM Brackdown_Policy Order by Brackdown_Code asc", con);
-                    DataTable dt = new DataTable();
-                    da.Fill(dt);
-                    gvSalaryPolicy.DataSource = dt;
-                    gvSalaryPolicy.DataBind();
-                }
-                con.Close();
-            }
-            catch (Exception ex)
-            {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
-                    "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'") + "');", true);
-            }
-            finally
-            {
-                if (con != null && con.State == ConnectionState.Open)
-                {
-                    con.Close();
-                }
-            }
+            if (!IsPostBack) Run(LoadGrid);
         }
 
-        protected void btnRefresh_Click(object sender, EventArgs e)
+        void Run(Action work)
         {
-
+            try { work(); }
+            catch (Exception ex) { Alert("Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex)); }
         }
 
-        protected void btnSave_Click(object sender, EventArgs e)
+        void Alert(string message)
         {
-            try
+            ScriptManager.RegisterStartupScript(this, GetType(), "alert",
+                "alert('" + HttpUtility.JavaScriptStringEncode(message) + "');", true);
+        }
+
+        SqlConnection Open()
+        {
+            SqlConnection con = conn.openConnection();
+            if (con.State != ConnectionState.Open) con.Open();
+            return con;
+        }
+
+        DataTable Query(string sql, string code = null)
+        {
+            var dt = new DataTable();
+            using (SqlConnection con = Open())
+            using (var cmd = new SqlCommand(sql, con))
             {
-                // 1. Connection sudhu ekhane ekbar open hobe
-                con = conn.openConnection();
-
-                using (SqlCommand cmd = new SqlCommand("Pro_Brackdown_Policy", con))
-                {
-                    cmd.CommandType = CommandType.StoredProcedure;
-
-                    long categoryId = 0;
-                    if (!string.IsNullOrEmpty(txtPolicyId.Text.Trim()))
-                    {
-                        long.TryParse(txtPolicyId.Text.Trim(), out categoryId);
-                    }
-
-                    cmd.Parameters.AddWithValue("@Brackdown_Code", categoryId);
-                    cmd.Parameters.AddWithValue("@Brackdown_Name", string.IsNullOrEmpty(txtPolicyName.Text.Trim()) ? (object)DBNull.Value : txtPolicyName.Text.Trim());
-                    cmd.Parameters.AddWithValue("@Brackdown_Type", Convert.ToInt32(ddlPolicyType.SelectedValue));
-                    cmd.Parameters.AddWithValue("@Basic_Salary", string.IsNullOrEmpty(txtBasicPercent.Text.Trim()) ? (object)DBNull.Value : txtBasicPercent.Text.Trim());
-                    cmd.Parameters.AddWithValue("@Hous_Rant", string.IsNullOrEmpty(txtHouseRentPercent.Text.Trim()) ? (object)DBNull.Value : txtHouseRentPercent.Text.Trim());
-                    cmd.Parameters.AddWithValue("@Medical_Allowance", string.IsNullOrEmpty(txtMedicalPercent.Text.Trim()) ? (object)DBNull.Value : txtMedicalPercent.Text.Trim());
-                    cmd.Parameters.AddWithValue("@Food_Allowance", string.IsNullOrEmpty(txtFoodAllowance.Text.Trim()) ? (object)DBNull.Value : txtFoodAllowance.Text.Trim());
-                    cmd.Parameters.AddWithValue("@Transport_allowance", string.IsNullOrEmpty(txtConveyancePercent.Text.Trim()) ? (object)DBNull.Value : txtConveyancePercent.Text.Trim());
-                    cmd.Parameters.AddWithValue("@IsActive", chkIsActive.Checked);
-
-                    using (SqlDataReader rdr = cmd.ExecuteReader())
-                    {
-                        if (rdr.Read())
-                        {
-                            string actionResult = rdr["Action"].ToString();
-                            string newId = rdr["ResultCode"].ToString();
-
-                            if (actionResult == "INSERTED")
-                            {
-                                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Salary Breakdown Policy Saved Successfully! New ID: " + newId + "');", true);
-
-                            }
-                            else if (actionResult == "UPDATED")
-                            {
-                                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Salary Breakdown Policy Updated Successfully!');", true);
-                            }
-                        }
-                    }
-
-                    clearform();
-                    LoadBrackdownRulls();
-                }
+                if (code != null) cmd.Parameters.AddWithValue("@code", code);
+                using (var da = new SqlDataAdapter(cmd)) da.Fill(dt);
             }
-            catch (Exception ex)
-            {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Error: " + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "\\'") + "');", true);
-            }
-            finally
-            {
-                // 2. Error hok ba na hok, connection jeno bondho hoy tai finally block-e close kora bhalo
-                if (con != null && con.State == ConnectionState.Open)
-                {
-                    con.Close();
-                }
-            }
+            return dt;
+        }
 
+        void LoadGrid()
+        {
+            gvSalaryPolicy.DataSource = Query("SELECT * FROM Brackdown_Policy ORDER BY Brackdown_Code");
+            gvSalaryPolicy.DataBind();
         }
 
         protected void gvSalaryPolicy_SelectedIndexChanged(object sender, EventArgs e)
         {
-            txtPolicyId.Text = gvSalaryPolicy.SelectedRow.Cells[1].Text;
-            try
+            Run(() =>
             {
-                string sql = "Select * from Brackdown_Policy where Brackdown_Code =@p1";
-                con = conn.openConnection();
-                cmd = new SqlCommand(sql, con);
-                cmd.Parameters.AddWithValue("@p1", txtPolicyId.Text);
-                SqlDataReader reader = cmd.ExecuteReader();
-                if (reader.HasRows)
-                {
-                    while (reader.Read())
-                    {
-                        txtPolicyName.Text = reader[1].ToString();
-                        ddlPolicyType.SelectedValue = reader[2].ToString();
-                        txtBasicPercent.Text = reader[3].ToString();
-                        txtHouseRentPercent.Text = reader[4].ToString();
-                        txtMedicalPercent.Text = reader[5].ToString();
-                        txtConveyancePercent.Text = reader[7].ToString();
-                        txtFoodAllowance.Text = reader[6].ToString();
-                        chkIsActive.Checked = reader[11] != DBNull.Value && Convert.ToBoolean(reader[11]); // ✅ CheckBox
-                    }
-                }
-                else
-                {
-                    txtPolicyName.Text = string.Empty;
-                    ddlPolicyType.SelectedValue = "0";
-                    txtBasicPercent.Text = "0";
-                    txtHouseRentPercent.Text = "0";
-                    txtMedicalPercent.Text = "0";
-                    txtConveyancePercent.Text = "0";
-                    chkIsActive.Checked = false;
-                }
-                con.Close();
-            }
-            catch (Exception ex)
-            {
-                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('" + Nexa_ERP.Security.ErrorHelper.Safe(ex).Replace("'", "") + "');", true);
-            }
-            finally
-            {
-                if (con != null && con.State == ConnectionState.Open)
-                {
-                    con.Close();
-                }
-            }
+                string code = Convert.ToString(gvSalaryPolicy.SelectedDataKey.Value);
+                DataTable dt = Query("SELECT * FROM Brackdown_Policy WHERE Brackdown_Code=@code", code);
+                if (dt.Rows.Count == 0) return;
+
+                // কলামের ক্রম ডেস্কটপ ফর্মের মতো
+                DataRow r = dt.Rows[0];
+                hfPolicyId.Value = code;
+                txtPolicyName.Text = r[1].ToString();
+                Select(ddlPolicyType, r[2]);
+                txtBasicPercent.Text = Number(r[3]);
+                txtHouseRentPercent.Text = Number(r[4]);
+                txtMedicalPercent.Text = Number(r[5]);
+                txtFoodAllowance.Text = Number(r[6]);
+                txtConveyancePercent.Text = Number(r[7]);
+                Select(ddlOTRate, r[8]);
+                Select(ddlAbsentDeduction, r[9]);
+                txtDays.Text = r[10].ToString();
+                chkIsActive.Checked = dt.Columns.Count > 11 && r[11] != DBNull.Value && Convert.ToBoolean(r[11]);
+                btnSave.Text = "Update";
+            });
         }
-        private void clearform()
+
+        // ডাটাবেজে তালিকার বাইরের মান থাকলে সেটিও দেখাবে
+        static void Select(DropDownList ddl, object value)
         {
-            txtPolicyName.Text = string.Empty;
-            ddlPolicyType.SelectedValue = "0";
-            txtBasicPercent.Text = string.Empty;
-            txtHouseRentPercent.Text = string.Empty;
-            txtMedicalPercent.Text = string.Empty;
-            txtConveyancePercent.Text = string.Empty;
+            string v = Convert.ToString(value).Trim();
+            if (ddl.Items.FindByValue(v) == null) ddl.Items.Add(new ListItem(v, v));
+            ddl.SelectedValue = v;
+        }
+
+        static string Number(object value)
+        {
+            return value == DBNull.Value ? "" : Convert.ToString(value, CultureInfo.InvariantCulture);
+        }
+
+        protected void btnSave_Click(object sender, EventArgs e)
+        {
+            if (txtPolicyName.Text.Trim() == "" || ddlPolicyType.SelectedValue == "" ||
+                ddlAbsentDeduction.SelectedValue == "" || ddlOTRate.SelectedValue == "")
+            {
+                Alert("Name, Breakdown Type, Absent Deduction ও OT Rate দিন।");
+                return;
+            }
+
+            var values = new Dictionary<string, string>
+            {
+                { "@Brackdown_Code", hfPolicyId.Value == "" ? "0" : hfPolicyId.Value },
+                { "@Brackdown_Name", txtPolicyName.Text.Trim() },
+                { "@Brackdown_Type", ddlPolicyType.SelectedValue },
+                { "@Basic_Salary", txtBasicPercent.Text.Trim() },
+                { "@Hous_Rant", txtHouseRentPercent.Text.Trim() },
+                { "@Medical_Allowance", txtMedicalPercent.Text.Trim() },
+                { "@Food_Allowance", txtFoodAllowance.Text.Trim() },
+                { "@Transport_allowance", txtConveyancePercent.Text.Trim() },
+                { "@absent_Deduction", ddlAbsentDeduction.SelectedValue },
+                { "@ot_Rate", ddlOTRate.SelectedValue },
+                { "@Days", txtDays.Text.Trim() },
+                { "@IsActive", chkIsActive.Checked ? "True" : "False" }
+            };
+
+            Run(() =>
+            {
+                using (SqlConnection con = Open())
+                using (var cmd = new SqlCommand("Pro_Brackdown_Policy", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    // প্রোসিডিউরে যে প্যারামিটার আছে শুধু সেগুলোতে মান যাবে
+                    SqlCommandBuilder.DeriveParameters(cmd);
+
+                    var missing = new List<string>();
+                    foreach (var item in values)
+                    {
+                        if (!cmd.Parameters.Contains(item.Key))
+                        {
+                            if (item.Key != "@IsActive") missing.Add(item.Key);
+                            continue;
+                        }
+                        SqlParameter p = cmd.Parameters[item.Key];
+                        if (item.Value == "") p.Value = DBNull.Value;
+                        else if (p.SqlDbType == SqlDbType.Bit) p.Value = item.Value == "True" || item.Value == "1";
+                        else p.Value = item.Value;
+                    }
+
+                    // কোনো ফিল্ড বাদ পড়লে অসম্পূর্ণ ডাটা সেভ না করে থামবে
+                    if (missing.Count > 0)
+                    {
+                        Alert("Pro_Brackdown_Policy তে এই প্যারামিটার নেই: " + string.Join(", ", missing));
+                        return;
+                    }
+
+                    cmd.ExecuteNonQuery();
+                }
+
+                Alert(hfPolicyId.Value == "" ? "Save Successful" : "Update Successful");
+                ClearForm();
+                LoadGrid();
+            });
+        }
+
+        protected void btnRefresh_Click(object sender, EventArgs e)
+        {
+            ClearForm();
+            Run(LoadGrid);
+        }
+
+        void ClearForm()
+        {
+            hfPolicyId.Value = "";
+            txtPolicyName.Text = txtBasicPercent.Text = txtHouseRentPercent.Text = "";
+            txtMedicalPercent.Text = txtFoodAllowance.Text = txtConveyancePercent.Text = txtDays.Text = "";
+            ddlPolicyType.SelectedIndex = ddlAbsentDeduction.SelectedIndex = ddlOTRate.SelectedIndex = 0;
             chkIsActive.Checked = true;
+            gvSalaryPolicy.SelectedIndex = -1;
+            btnSave.Text = "Save";
         }
     }
 }

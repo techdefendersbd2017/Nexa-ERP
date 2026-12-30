@@ -16,37 +16,22 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
         // বাংলা লেখা হিজিবিজি দেখালে "SutonnyMJ" দিন
         protected const string DbFont = "inherit";
 
-        protected string SignHtml = "", SealHtml = "";
         long rc;
-
-        private string UserId { get { return Convert.ToString(HRFilters.UserCode); } }
 
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!long.TryParse(Request.QueryString["rc"], out rc))
             {
                 lblMsg.Text = "রিপোর্ট ব্যাচ নম্বর (rc) পাওয়া যায়নি। Payroll_Reports পেজ থেকে রিপোর্ট খুলুন।";
-                btnSave.Enabled = false;
                 return;
             }
-            if (!IsPostBack) Run(() => { LoadSignature(true); BindReport(); });
-        }
-
-        protected void btnSave_Click(object sender, EventArgs e)
-        {
-            if (!btnSave.Enabled) return;
-            Run(() =>
-            {
-                Save();
-                LoadSignature(false);
-                BindReport();
-            });
+            if (!IsPostBack) Run(BindReport);
         }
 
         void Run(Action work)
         {
             try { work(); }
-            catch (Exception ex) { lblMsg.Text = "ডাটা লোড/সেভ ব্যর্থ: " + Server.HtmlEncode(ex.Message); }
+            catch (Exception ex) { lblMsg.Text = "ডাটা লোড ব্যর্থ: " + Server.HtmlEncode(ex.Message); }
         }
 
         // Pay_slip_bangla_original পেজের মতো একই কানেকশন
@@ -55,52 +40,6 @@ namespace Nexa_ERP.HRMPayroll.HRMPayrollReports.PayrollReports
             SqlConnection con = conn.openConnection();
             if (con.State != ConnectionState.Open) con.Open();
             return con;
-        }
-
-        void Save()
-        {
-            int signW, sealW;
-            if (!int.TryParse(txtSignW.Text, out signW) || signW < 10 || signW > 60 ||
-                !int.TryParse(txtSealW.Text, out sealW) || sealW < 10 || sealW > 50)
-            {
-                lblMsg.Text = "সিগনেচারের প্রস্থ ১০-৬০ এবং সিলের প্রস্থ ১০-৫০ mm দিন।";
-                return;
-            }
-            if (!ValidImage(fuSign) || !ValidImage(fuSeal))
-            {
-                lblMsg.Text = "শুধু PNG বা JPG ছবি দিন (সর্বোচ্চ ১ MB)।";
-                return;
-            }
-
-            const string sql = @"
-UPDATE Report_Signature SET SignImage = ISNULL(@sign, SignImage), SealImage = ISNULL(@seal, SealImage),
-    SignWidth=@sw, SealWidth=@lw, ShowSign=@ss, ShowSeal=@sl, Updated_At=GETDATE() WHERE User_ID=@u;
-IF @@ROWCOUNT = 0
-    INSERT INTO Report_Signature (User_ID, SignImage, SealImage, SignWidth, SealWidth, ShowSign, ShowSeal)
-    VALUES (@u, @sign, @seal, @sw, @lw, @ss, @sl);";
-
-            using (SqlConnection con = Open())
-            using (var cmd = new SqlCommand(sql, con))
-            {
-                cmd.Parameters.Add("@u", SqlDbType.NVarChar, 50).Value = UserId;
-                cmd.Parameters.Add("@sign", SqlDbType.VarBinary, -1).Value = fuSign.HasFile ? (object)fuSign.FileBytes : DBNull.Value;
-                cmd.Parameters.Add("@seal", SqlDbType.VarBinary, -1).Value = fuSeal.HasFile ? (object)fuSeal.FileBytes : DBNull.Value;
-                cmd.Parameters.Add("@sw", SqlDbType.Int).Value = signW;
-                cmd.Parameters.Add("@lw", SqlDbType.Int).Value = sealW;
-                cmd.Parameters.Add("@ss", SqlDbType.Bit).Value = chkSign.Checked;
-                cmd.Parameters.Add("@sl", SqlDbType.Bit).Value = chkSeal.Checked;
-                cmd.ExecuteNonQuery();
-            }
-            lblMsg.Text = "সংরক্ষণ হয়েছে।";
-        }
-
-        static bool ValidImage(System.Web.UI.WebControls.FileUpload f)
-        {
-            if (!f.HasFile) return true;
-            byte[] b = f.FileBytes;
-            if (b.Length <= 4 || b.Length > 1024 * 1024) return false;
-            string m = Mime(b);
-            return m == "image/png" || m == "image/jpeg";
         }
 
         static string Mime(byte[] b)
@@ -119,38 +58,18 @@ IF @@ROWCOUNT = 0
             return "<img alt='' style='" + style + "' src='data:" + Mime(b) + ";base64," + Convert.ToBase64String(b) + "' />";
         }
 
-        void LoadSignature(bool fillControls)
-        {
-            var t = new DataTable();
-            using (SqlConnection con = Open())
-            using (var cmd = new SqlCommand("SELECT * FROM Report_Signature WHERE User_ID=@u", con))
-            {
-                cmd.Parameters.Add("@u", SqlDbType.NVarChar, 50).Value = UserId;
-                using (var da = new SqlDataAdapter(cmd)) da.Fill(t);
-            }
-            if (t.Rows.Count == 0) return;
-            DataRow r = t.Rows[0];
-            if (fillControls)
-            {
-                txtSignW.Text = r["SignWidth"].ToString();
-                txtSealW.Text = r["SealWidth"].ToString();
-                chkSign.Checked = (bool)r["ShowSign"];
-                chkSeal.Checked = (bool)r["ShowSeal"];
-            }
-            if ((bool)r["ShowSign"]) SignHtml = Img(r["SignImage"], "width:" + (int)r["SignWidth"] + "mm;max-height:22mm");
-            if ((bool)r["ShowSeal"]) SealHtml = Img(r["SealImage"], "width:" + (int)r["SealWidth"] + "mm;max-height:35mm");
-        }
-
         void BindReport()
         {
             const string sql = @"
+SELECT * FROM (
 SELECT n.ID_no, n.Bangla_name, n.Joining_Date,
     od.Designation_Bangla AS Old_Designation_Bangla, nd.Designation_Bangla AS New_Designation_Bangla,
     d.Bangla_Name AS Old_Department_Name_Bangla, s.Section_bangla_Name AS Old_Section_bangla_Name,
     m.Efective_Date, m.Old_Gross_Salary, m.Increment_Amount, m.New_Gross, m.Increment_Status, m.Promotion_Status,
     b.Basic_Salary, b.Hous_Rant, b.Food_Allowance, b.Medicl_Allowance, b.Transport_Allowance, b.OT_Rate,
     c.Conmany_Bangla, c.Bangla_Address, c.Company_Logo, z.User_ID, z.From_Code,
-    od.Old_Grade AS Old_Grade, nd.Grade AS New_Grade
+    od.Old_Grade AS Old_Grade, nd.Grade AS New_Grade,
+    ROW_NUMBER() OVER (PARTITION BY n.ID_no ORDER BY m.Efective_Date DESC) AS rn
 FROM Employee_information_new n
 INNER JOIN Employee_information_With_Code w ON n.ID_no = w.ID_no
 INNER JOIN Monthly_Increment m ON w.ID_no = m.ID_no
@@ -162,7 +81,9 @@ INNER JOIN Brack_Down_System b ON w.ID_no = b.ID_no
 INNER JOIN TB_Company c ON w.Company_Code = c.Company_Code
 INNER JOIN z_Test_ID z ON n.ID_no = z.ID_No
 WHERE z.User_ID = @u AND z.From_Code = @rc
-ORDER BY n.ID_no";
+) t
+WHERE rn = 1
+ORDER BY ID_no";
 
             var t = new DataTable();
             using (SqlConnection con = Open())
@@ -180,7 +101,7 @@ ORDER BY n.ID_no";
                 decimal gross = Num(r["Old_Gross_Salary"]);
 
                 // ২০২৩ গেজেটের আগের ভাতা। সাধারণ ইনক্রিমেন্টে Brack_Down_System এর বর্তমান ভাতা ব্যবহার করুন
-                decimal medical = 600, food = 900, transport = 350;
+                decimal medical = 750, food = 1250, transport = 450;
 
                 // বাড়ী ভাড়া = মূলের ৫০%। বাকি পয়সা বাড়ী ভাড়ায় যায়, যাতে মোট ঠিক থাকে
                 decimal fixedPart = medical + food + transport;

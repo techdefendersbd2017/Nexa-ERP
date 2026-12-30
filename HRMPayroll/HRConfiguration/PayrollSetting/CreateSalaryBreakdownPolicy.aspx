@@ -1,9 +1,9 @@
-﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="OTPaymentPolicy.aspx.cs" Inherits="Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting.OTPaymentPolicy" %>
+﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="CreateSalaryBreakdownPolicy.aspx.cs" Inherits="Nexa_ERP.HRMPayroll.HRConfiguration.PayrollSetting.CreateSalaryBreakdownPolicy" %>
 
 <!DOCTYPE html>
 <html>
 <head runat="server">
-    <title>Over Time Payment Policy Setup - NexaERP</title>
+    <title>Salary Breakdown Policy - NexaERP</title>
 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
@@ -328,8 +328,8 @@
     <div class="page-heading">
         <i class="bi bi-clock-history"></i>
         <div>
-            <h3>Over Time Payment Policy Setup</h3>
-            <small>HRM Configuration &rsaquo; HRM Setting &rsaquo; OT Payment Policy</small>
+            <h3>Salary Breakdown Policy Setup</h3>
+            <small>HRM Configuration &rsaquo; Payroll Setting &rsaquo; Salary Breakdown Policy</small>
         </div>
     </div>
 
@@ -347,59 +347,71 @@
 
                 <div class="card-body left-panel">
 
-                    <asp:HiddenField ID="hfOTPolicyId" runat="server" />
+                    <asp:HiddenField ID="hfPolicyId" runat="server" />
 
                     <div class="row g-3">
-
-                        <div class="col-md-6">
-                            <label>OT Policy Name <span class="text-danger">*</span></label>
-                            <asp:TextBox ID="txtOTPolicyName" runat="server" CssClass="form-control" placeholder="e.g., General Shift OT" />
+                        <div class="col-12">
+                            <label>Name Of Breakdown <span class="text-danger">*</span></label>
+                            <asp:TextBox ID="txtPolicyName" runat="server" CssClass="form-control" MaxLength="100" />
                         </div>
-
                         <div class="col-md-6">
-                            <label>OT Payment Type <span class="text-danger">*</span></label>
-                            <asp:DropDownList ID="ddlOTPaymentType" runat="server" CssClass="form-select">
-                                <asp:ListItem Value="1">Fixed Rate Per Hour</asp:ListItem>
-                                <asp:ListItem Value="2">% of Basic Salary</asp:ListItem>
-                                <asp:ListItem Value="3">% of Gross Salary</asp:ListItem>
-                                <asp:ListItem Value="4">Formula Driven</asp:ListItem>
+                            <label>Breakdown Type <span class="text-danger">*</span></label>
+                            <asp:DropDownList ID="ddlPolicyType" runat="server" CssClass="form-select">
+                                <asp:ListItem Text="-- Select --" Value="" />
+                                <asp:ListItem Text="Percentage (%)" Value="1" />
+                                <asp:ListItem Text="Fixed Amount" Value="2" />
                             </asp:DropDownList>
                         </div>
-
                         <div class="col-md-6">
-                            <label>Rate / Percentage Value <span class="text-danger">*</span></label>
-                            <asp:TextBox ID="txtOTValue" runat="server" CssClass="form-control" type="number" step="0.01" placeholder="0.00" Text="0.00" />
+                            <label>Basic Salary</label>
+                            <asp:TextBox ID="txtBasicPercent" runat="server" CssClass="form-control" TextMode="Number" step="0.01" min="0" placeholder="0.00" />
                         </div>
-
+                        <div class="col-md-6">
+                            <label>House Rent</label>
+                            <asp:TextBox ID="txtHouseRentPercent" runat="server" CssClass="form-control" TextMode="Number" step="0.01" min="0" placeholder="0.00" />
+                        </div>
+                        <div class="col-md-6">
+                            <label>Medical Allow.</label>
+                            <asp:TextBox ID="txtMedicalPercent" runat="server" CssClass="form-control" TextMode="Number" step="0.01" min="0" placeholder="0.00" />
+                        </div>
+                        <div class="col-md-6">
+                            <label>Food Allow.</label>
+                            <asp:TextBox ID="txtFoodAllowance" runat="server" CssClass="form-control" TextMode="Number" step="0.01" min="0" placeholder="0.00" />
+                        </div>
+                        <div class="col-md-6">
+                            <label>Transport Allow.</label>
+                            <asp:TextBox ID="txtConveyancePercent" runat="server" CssClass="form-control" TextMode="Number" step="0.01" min="0" placeholder="0.00" />
+                        </div>
+                        <div class="col-md-6">
+                            <label>Absent Deduction <span class="text-danger">*</span></label>
+                            <asp:DropDownList ID="ddlAbsentDeduction" runat="server" CssClass="form-select">
+                                <asp:ListItem Text="-- Select --" Value="" />
+                                <asp:ListItem Text="Basic" Value="Basic" />
+                                <asp:ListItem Text="Gross" Value="Gross" />
+                            </asp:DropDownList>
+                        </div>
+                        <div class="col-md-6">
+                            <label>Days</label>
+                            <asp:TextBox ID="txtDays" runat="server" CssClass="form-control" TextMode="Number" min="1" max="31" />
+                        </div>
+                        <div class="col-md-6">
+                            <label>OT Rate <span class="text-danger">*</span></label>
+                            <asp:DropDownList ID="ddlOTRate" runat="server" CssClass="form-select">
+                                <asp:ListItem Text="-- Select --" Value="" />
+                                <asp:ListItem Text="Basic" Value="Basic" />
+                                <asp:ListItem Text="Gross" Value="Gross" />
+                            </asp:DropDownList>
+                        </div>
                         <div class="col-md-6">
                             <div class="form-check mt-4">
-                                <asp:CheckBox ID="chkOTIsActive" runat="server" CssClass="form-check-input" Checked="true" />
-                                <asp:Label runat="server" AssociatedControlID="chkOTIsActive" Text="Is Active Policy" CssClass="form-check-label" />
+                                <asp:CheckBox ID="chkIsActive" runat="server" Checked="true" Text=" Is Active Policy" />
                             </div>
                         </div>
-
-                        <!-- Formula Field with Interactive Suggestion Tags -->
-                        <div class="col-12">
-                            <label>OT Calculation Formula</label>
-                            <asp:TextBox ID="txtOTFormula" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="2" placeholder="e.g., ((Basic / 208) * 1.5) * OTHours" />
-                            
-                            <!-- Suggestions Container -->
-                            <div class="suggestion-box">
-                                <div class="suggestion-title"><i class="bi bi-lightning-charge-fill text-warning me-1"></i> Click tags to insert variables:</div>
-                                <span class="formula-badge" onclick="insertVariable('[Basic]')">[Basic]</span>
-                                <span class="formula-badge" onclick="insertVariable('[Gross]')">[Gross]</span>
-                                <span class="formula-badge" onclick="insertVariable('[OTHours]')">[OTHours]</span>
-                                <span class="formula-badge" onclick="insertVariable('[FixedRate]')">[FixedRate]</span>
-                                <span class="formula-badge" onclick="insertVariable('208')">208 (Std Hours)</span>
-                                <span class="formula-badge" onclick="insertVariable('1.5')">1.5 (Double Rate)</span>
-                            </div>
-                        </div>
-
                     </div>
 
                     <div class="mt-4 d-flex justify-content-between align-items-center action-bar">
-                        <asp:Button ID="btnOTClear" runat="server" Text="Refresh" CssClass="btn btn-secondary" OnClick="btnOTClear_Click" />
-                        <asp:Button ID="btnOTSave" runat="server" Text="Save" CssClass="btn btn-success" OnClick="btnOTSave_Click" />
+                        <asp:Button ID="btnRefresh" runat="server" Text="Refresh" CssClass="btn btn-secondary" OnClick="btnRefresh_Click" CausesValidation="false" />
+                        <asp:Button ID="btnSave" runat="server" Text="Save" CssClass="btn btn-success" OnClick="btnSave_Click" />
                     </div>
 
                 </div>
@@ -415,29 +427,29 @@
 
                 <div class="card-header bg-success text-white">
                     <i class="bi bi-clock-history"></i>
-                    <h4 class="mb-0">Existing Over Time Policies</h4>
+                    <h4 class="mb-0">Existing Breakdown Policies</h4>
                 </div>
 
                 <div class="grid-wrapper">
-                    <asp:GridView ID="gvOTPolicies" 
+                    <asp:GridView ID="gvSalaryPolicy" 
                         runat="server" 
                         AutoGenerateColumns="False" 
                         CssClass="table table-bordered table-hover" 
-                        DataKeyNames="OT_Policy_Code"
+                        DataKeyNames="Brackdown_Code"
                         Width="100%"
-                        OnSelectedIndexChanged="gvOTPolicies_SelectedIndexChanged">
+                        OnSelectedIndexChanged="gvSalaryPolicy_SelectedIndexChanged">
                         
                         <Columns>
                             <asp:CommandField ShowSelectButton="True" SelectText="Select">
                                 <ItemStyle Width="80px" />
                             </asp:CommandField>
 
-                            <asp:BoundField DataField="OT_Policy_Code" HeaderText="Policy ID" />
-                            <asp:BoundField DataField="OT_Policy_Name" HeaderText="OT Policy Name" />
+                            <asp:BoundField DataField="Brackdown_Code" HeaderText="Brackdown Code" />
+                            <asp:BoundField DataField="Brackdown_Name" HeaderText="Name Of Breakdown" />
                         </Columns>
                         <EmptyDataTemplate>
                             <div class="p-4 text-center text-muted">
-                                <i class="bi bi-exclamation-circle me-1"></i> No Over Time policies found.
+                                <i class="bi bi-exclamation-circle me-1"></i> No breakdown policies found.
                             </div>
                         </EmptyDataTemplate>
                     </asp:GridView>
@@ -447,18 +459,6 @@
     </div>
 </div>
 
-    <script type="text/javascript">
-        function insertVariable(val) {
-            var txtFormula = document.getElementById('<%= txtOTFormula.ClientID %>');
-            if (txtFormula) {
-                if (txtFormula.value.length > 0 && !txtFormula.value.endsWith(' ')) {
-                    txtFormula.value += ' ';
-                }
-                txtFormula.value += val + ' ';
-                txtFormula.focus();
-            }
-        }
-    </script>
 </form>
 </body>
 </html>
