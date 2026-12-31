@@ -699,12 +699,14 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="ERPConfiguration\BillingSystem\PaymentSubmit.aspx.cs">
       <DependentUpon>PaymentSubmit.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="ERPConfiguration\BillingSystem\PaymentSubmit.aspx.designer.cs">
       <DependentUpon>PaymentSubmit.aspx</DependentUpon>
     </Compile>
     <Compile Include="ERPConfiguration\BillingSystem\PaymentVerify.aspx.cs">
       <DependentUpon>PaymentVerify.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="ERPConfiguration\BillingSystem\PaymentVerify.aspx.designer.cs">
       <DependentUpon>PaymentVerify.aspx</DependentUpon>
