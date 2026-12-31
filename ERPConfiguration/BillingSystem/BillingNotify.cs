@@ -94,7 +94,8 @@ namespace Nexa_ERP.ERPConfiguration.BillingSystem
                 if (BillingData.Setting(s, "PaymentInfo") != "")
                     doc.Add(new Paragraph("Payment Information:\n" + BillingData.Setting(s, "PaymentInfo"), normal) { SpacingBefore = 14 });
                 doc.Add(new Paragraph("Outstanding balance on " + Date(BillingData.Today) + ": BDT " +
-                        Money(BillingData.Balance(Convert.ToInt32(b["Client_ID"]))), bold) { SpacingBefore = 14 });
+                        Money(BillingData.Balance(Convert.ToInt32(b["Client_ID"]))), bold)
+                { SpacingBefore = 14 });
                 doc.Add(new Paragraph("This is a computer generated invoice.", normal) { SpacingBefore = 30 });
 
                 doc.Close();
@@ -174,9 +175,29 @@ namespace Nexa_ERP.ERPConfiguration.BillingSystem
                            .Replace("{Link}", link);
         }
 
+        private static string BillingConfigPath()
+        {
+            return System.Web.Hosting.HostingEnvironment.MapPath("~/Billing.config");
+        }
+
         private static string Config(string key)
         {
-            return (ConfigurationManager.AppSettings[key] ?? "").Trim();
+            string value = (ConfigurationManager.AppSettings[key] ?? "").Trim();
+            if (value != "") return value;
+
+            // Web.config থেকে না পেলে সরাসরি Billing.config ফাইল পড়া হবে
+            string path = BillingConfigPath();
+            if (path == null || !File.Exists(path)) return "";
+
+            var doc = new System.Xml.XmlDocument();
+            doc.Load(path);
+            foreach (System.Xml.XmlNode node in doc.SelectNodes("/appSettings/add"))
+            {
+                var element = node as System.Xml.XmlElement;
+                if (element != null && element.GetAttribute("key") == key)
+                    return element.GetAttribute("value").Trim();
+            }
+            return "";
         }
 
         private static void Email(DataRow b, Dictionary<string, string> s, string link)
@@ -184,7 +205,8 @@ namespace Nexa_ERP.ERPConfiguration.BillingSystem
             string to = Convert.ToString(b["Send_Email"]).Trim();
             string host = Config("Billing.SmtpHost"), user = Config("Billing.SmtpUser"), from = Config("Billing.SmtpFrom");
             if (to == "") throw new ApplicationException("ক্লায়েন্টের Email নেই");
-            if (host == "" || user == "") throw new ApplicationException("Billing.config-এ SMTP সেটিং নেই");
+            if (host == "" || user == "") throw new ApplicationException("Billing.config-এ SMTP সেটিং নেই। ফাইল খোঁজা হয়েছে: " + BillingConfigPath()
+                    + (File.Exists(BillingConfigPath()) ? " (ফাইল আছে, key মিলছে না)" : " (ফাইল পাওয়া যায়নি)"));
 
             int port;
             if (!int.TryParse(Config("Billing.SmtpPort"), out port)) port = 587;
@@ -203,7 +225,12 @@ namespace Nexa_ERP.ERPConfiguration.BillingSystem
                 smtp.EnableSsl = true;
                 smtp.Credentials = new NetworkCredential(user, Config("Billing.SmtpPassword"));
                 smtp.Timeout = 30000;
-                smtp.Send(mail);
+                // কোন server-এ connect হচ্ছে তা error message-এ দেখানো হয়
+                try { smtp.Send(mail); }
+                catch (SmtpException ex)
+                {
+                    throw new ApplicationException(host + ":" + port + " - " + ex.Message, ex);
+                }
             }
         }
 
