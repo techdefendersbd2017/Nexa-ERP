@@ -221,6 +221,8 @@
     <Content Include="Assets\ReportsHRM.js" />
     <Content Include="Assets\RoleWiseChartOfMenuPermission.js" />
     <Content Include="Assets\StyleInformationForGarments.js" />
+    <Content Include="ERPConfiguration\BillingSystem\PaymentSubmit.aspx" />
+    <Content Include="ERPConfiguration\BillingSystem\PaymentVerify.aspx" />
     <Content Include="ERPConfiguration\UserAuthorization\BranchMenuPermission.aspx" />
     <Content Include="ERPConfiguration\UserAuthorization\ChartOfMenus.aspx" />
     <Content Include="AccountsModule\MasterData\chequeBookRegistration.aspx" />
@@ -694,6 +696,18 @@ function showNotification%28message%29 {
     </Compile>
     <Compile Include="Approval\purchaseRequisitionApproval.aspx.designer.cs">
       <DependentUpon>purchaseRequisitionApproval.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\PaymentSubmit.aspx.cs">
+      <DependentUpon>PaymentSubmit.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\PaymentSubmit.aspx.designer.cs">
+      <DependentUpon>PaymentSubmit.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\PaymentVerify.aspx.cs">
+      <DependentUpon>PaymentVerify.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ERPConfiguration\BillingSystem\PaymentVerify.aspx.designer.cs">
+      <DependentUpon>PaymentVerify.aspx</DependentUpon>
     </Compile>
     <Compile Include="ERPConfiguration\UserAuthorization\BranchMenuPermission.aspx.cs">
       <DependentUpon>BranchMenuPermission.aspx</DependentUpon>

@@ -1,4 +1,4 @@
-<%@ Control Language="C#" AutoEventWireup="true" CodeBehind="BillingPopup.ascx.cs" Inherits="Nexa_ERP.ERPConfiguration.BillingSystem.BillingPopup" %>
+﻿<%@ Control Language="C#" AutoEventWireup="true" CodeBehind="BillingPopup.ascx.cs" Inherits="Nexa_ERP.ERPConfiguration.BillingSystem.BillingPopup" %>
 <asp:Panel ID="pnlBill" runat="server" Visible="false">
     <div id="billOverlay" role="dialog" aria-modal="true" aria-labelledby="billTitle"
          style="position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.65);display:flex;align-items:center;justify-content:center;padding:16px;">
@@ -14,6 +14,8 @@
                 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;">
                     <asp:HyperLink ID="lnkBill" runat="server" Text="&#2476;&#2495;&#2482; &#2465;&#2494;&#2441;&#2472;&#2482;&#2507;&#2465; (PDF)"
                         style="background:#0d6efd;color:#fff;padding:8px 16px;border-radius:8px;text-decoration:none;" />
+                    <a href='<%= ResolveUrl("~/ERPConfiguration/BillingSystem/PaymentSubmit.aspx") %>'
+                        style="background:#15803d;color:#fff;padding:8px 16px;border-radius:8px;text-decoration:none;">পেমেন্ট জানান</a>
                     <% if (!IsLocked) { %>
                     <button type="button" onclick="closeBillPopup()" style="border:1px solid #cbd5e1;background:#fff;padding:8px 16px;border-radius:8px;">&#2476;&#2472;&#2509;&#2471; &#2453;&#2480;&#2497;&#2472;</button>
                     <% } else { %>
